@@ -19,6 +19,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate bundled simulator assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check simulator/app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("simulator/index.html").read_text(encoding="utf-8")
+          js = Path("simulator/app.js").read_text(encoding="utf-8")
+          ids = re.findall(r'\\bid="([^"]+)"', html)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          references = set(re.findall(r'\\$\\("([^"]+)"\\)', js))
+          missing = sorted(references - set(ids))
+          required = ["importProgramBtn", "exportProgramBtn", "importProgramFile", "programEditor"]
+          absent = [item for item in required if item not in ids]
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+          if missing:
+              raise SystemExit("JS references missing HTML IDs: " + ", ".join(missing))
+          if absent:
+              raise SystemExit("Required simulator controls missing: " + ", ".join(absent))
+          if not all(key in js for key in ('default: [...DEFAULT_PROGRAM]', 'pulse: [', 'sequence: [', 'ptp: [')):
+              raise SystemExit("One or more KRL teaching templates are missing")
+          print(f"Simulator assets OK: {len(ids)} unique IDs, {len(references)} literal JS ID references, four templates.")
+          PY
+
       - name: Preserve versioned source overrides
         run: |
           set -e
