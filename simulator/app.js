@@ -52,6 +52,7 @@
   // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
   const limits = [[-185,185],[-5,155],[-350,75],[-350,350],[-125,125],[-350,350]];
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
+  function persistAxes(){try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));}catch(_){}}
   const escapeHtml = (s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   function footer(text){ $("footerMessage").textContent=text; }
@@ -157,6 +158,7 @@
       const next=clamp(state.axes[axis-1]+dir*rate,min,max);
       if(next===state.axes[axis-1]){stopJog();addMessage("0000","Достигнут учебный предел оси A"+axis+".","info");return;}
       state.axes[axis-1]=next;
+      persistAxes();
       render();
     };
     tick();
@@ -169,6 +171,7 @@
     document.querySelectorAll(".jog.pressed").forEach(b=>b.classList.remove("pressed"));
     document.querySelectorAll(".jog").forEach(b=>b._jogActive=false);
     state.activeAxis=null;
+    persistAxes();
     render();
   }
   function stopProgram(message="Программа остановлена."){
@@ -226,6 +229,7 @@
       for(let n=1;n<=20;n++){
         if(token!==state.runToken||state.estop)return false;
         state.axes=state.axes.map((v,i)=>v+(target[i]-v)/(21-n));
+        persistAxes();
         render();
         if(!(await delay(45,token)))return false;
       }
@@ -437,7 +441,7 @@
 
   try{
     const saved=localStorage.getItem("wg_krl_program");
-    if(saved){const lines=saved.split("\n");if(lines.some(s=>/^\s*DEF\b/i.test(s))&&lines.some(s=>/^\s*END\b/i.test(s)))state.programLines=lines.slice(0,300);}
+    if(saved){const lines=saved.replace(/\r/g,"").split("\n");if(!validateProgram(lines))state.programLines=lines;}
     const done=JSON.parse(localStorage.getItem("wg_progress")||"[]");
     document.querySelectorAll("[data-task]").forEach(b=>b.checked=done.includes(b.dataset.task));
     const savedAxes=JSON.parse(localStorage.getItem("wg_axis_values")||"null");
