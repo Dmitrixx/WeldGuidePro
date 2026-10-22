@@ -22,6 +22,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Use a distinct package ID so the test APK can coexist with the already-installed app.
+            applicationIdSuffix = ".kcp2"
+            versionNameSuffix = "-combined"
         }
     }
     compileOptions {
