@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#20262d">
+  <title>KCP2 / KSS 5.x — учебный симулятор</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topline">
+    <div class="brand"><span class="brand-mark">K</span><div><strong>KCP2 TRAINER</strong><small>Учебный симулятор · KSS 5.x</small></div></div>
+    <div class="top-actions"><span class="sim-tag"><i></i> ВИРТУАЛЬНАЯ СРЕДА</span><button id="fullscreenBtn" class="quiet-btn">⛶ На весь экран</button></div>
+  </header>
+  <main class="workspace">
+    <section class="pendant-wrap" aria-label="Виртуальный пульт">
+      <div class="pendant">
+        <div class="pendant-top"><div class="brandplate">KUKA <span>Robotics</span></div><div class="lanyard"></div></div>
+        <div class="panel">
+          <div class="screen-frame">
+            <div class="screen-bezel"><span>KR C2 · SIMULATION</span><span class="bezel-led"></span></div>
+            <div class="hmi" id="hmi">
+              <div class="hmi-header">
+                <div class="hmi-title">KUKA System Software <b>5.x</b></div>
+                <div class="status-row"><span id="driveIndicator" class="status-pill off">I/O</span><span id="modeStatus" class="status-pill">T1</span><span class="status-pill">OV <b id="ovLabel">10%</b></span><span id="runStatus" class="status-pill stop">STOP</span></div>
+              </div>
+              <div class="hmi-tabs"><button class="hmi-tab active" data-view="program">Program</button><button class="hmi-tab" data-view="position">Position</button><button class="hmi-tab" data-view="io">I/O</button><button class="hmi-tab" data-view="messages">Messages <b id="messageCount">1</b></button></div>
+              <div class="hmi-main">
+                <section class="view active" id="view-program">
+                  <div class="pane-title">Program: <b>TRAINER_TEST.SRC</b><span> · read-only demo</span></div>
+                  <pre class="program-code" id="programCode"><span class="line"><i>▶</i><b>1</b> <em>DEF</em> TRAINER_TEST()</span>
+<span class="line"><i></i><b>2</b>   <em>BAS</em>(#INITMOV, 0)</span>
+<span class="line"><i></i><b>3</b>   <em>$OUT</em>[1] = <strong>TRUE</strong></span>
+<span class="line"><i></i><b>4</b>   <em>WAIT</em> SEC 1</span>
+<span class="line"><i></i><b>5</b>   <em>$OUT</em>[1] = <strong>FALSE</strong></span>
+<span class="line"><i></i><b>6</b>   <em>PTP</em> P1</span>
+<span class="line"><i></i><b>7</b> <em>END</em></span></pre>
+                  <div class="program-note">Программа выполняется только внутри симулятора. Реальный робот не подключён.</div>
+                </section>
+                <section class="view" id="view-position">
+                  <div class="pane-title">Actual position <span>· виртуальные значения</span></div>
+                  <div class="position-mode"><button id="axisMode" class="selected">AXIS</button><button id="cartMode">CARTESIAN</button></div>
+                  <div id="axisCoords" class="coords-grid">
+                    <div><span>A1</span><b id="a1">0.0°</b></div><div><span>A2</span><b id="a2">-90.0°</b></div><div><span>A3</span><b id="a3">90.0°</b></div>
+                    <div><span>A4</span><b id="a4">0.0°</b></div><div><span>A5</span><b id="a5">0.0°</b></div><div><span>A6</span><b id="a6">0.0°</b></div>
+                  </div>
+                  <div id="cartCoords" class="coords-grid hidden">
+                    <div><span>X</span><b id="x">500 mm</b></div><div><span>Y</span><b id="y">0 mm</b></div><div><span>Z</span><b id="z">600 mm</b></div>
+                    <div><span>A</span><b id="ca">0.0°</b></div><div><span>B</span><b id="cb">0.0°</b></div><div><span>C</span><b id="cc">0.0°</b></div>
+                  </div>
+                  <p class="subnote">Показания учебные; это не кинематическая модель KR C2.</p>
+                </section>
+                <section class="view" id="view-io">
+                  <div class="pane-title">Digital outputs <span>· виртуальные</span></div>
+                  <div class="io-list" id="ioList"></div>
+                </section>
+                <section class="view" id="view-messages">
+                  <div class="pane-title">Message buffer</div>
+                  <div id="messageList" class="message-list"></div>
+                  <button id="ackBtn" class="ack-btn">ACK / Confirm All</button>
+                </section>
+              </div>
+              <div class="hmi-footer"><span id="footerMessage">Симулятор готов</span><span>TRAINING ONLY</span></div>
+            </div>
+          </div>
+          <div class="softkeys" id="softkeys"><button>Menu</button><button>Display</button><button>Config</button><button>Measure</button><button>Log</button><button>Help</button></div>
+        </div>
+        <div class="hardware-row">
+          <div class="key-column"><div class="key-label">JOG −</div><button class="jog" data-axis="1" data-dir="-1">A1 −</button><button class="jog" data-axis="2" data-dir="-1">A2 −</button><button class="jog" data-axis="3" data-dir="-1">A3 −</button><button class="jog" data-axis="4" data-dir="-1">A4 −</button><button class="jog" data-axis="5" data-dir="-1">A5 −</button><button class="jog" data-axis="6" data-dir="-1">A6 −</button></div>
+          <div class="center-controls">
+            <div class="estop-area"><div class="estop-label">EMERGENCY STOP</div><button id="estopBtn" class="estop" aria-label="Аварийный стоп"><span></span></button><small>Повернуть / нажать для сброса</small></div>
+            <div class="mode-selector"><label for="modeSelect">РЕЖИМ</label><select id="modeSelect"><option>T1</option><option>T2</option><option>AUT</option><option>AUT EXT</option></select></div>
+            <div class="control-buttons"><button id="startBtn" class="hardware start">▶ START</button><button id="stopBtn" class="hardware stop">■ STOP</button><button id="stepBtn" class="hardware">STEP</button><button id="resetBtn" class="hardware">RESET</button></div>
+            <div class="coord-buttons"><button data-frame="JOINT" class="frame selected">JOINT</button><button data-frame="WORLD" class="frame">WORLD</button><button data-frame="TOOL" class="frame">TOOL</button><button data-frame="BASE" class="frame">BASE</button></div>
+          </div>
+          <div class="key-column"><div class="key-label">JOG +</div><button class="jog" data-axis="1" data-dir="1">A1 +</button><button class="jog" data-axis="2" data-dir="1">A2 +</button><button class="jog" data-axis="3" data-dir="1">A3 +</button><button class="jog" data-axis="4" data-dir="1">A4 +</button><button class="jog" data-axis="5" data-dir="1">A5 +</button><button class="jog" data-axis="6" data-dir="1">A6 +</button></div>
+        </div>
+        <div class="pendant-bottom"><span>KR C2 · KCP2 LAYOUT STUDY</span><span>SIMULATED INPUTS ONLY</span></div>
+      </div>
+    </section>
+    <aside class="side-panel">
+      <div class="side-heading"><div><span class="eyebrow">CONTROL DESK</span><h1>Пульт KCP2</h1><p>Интерактивный учебный стенд</p></div><span class="online-dot"></span></div>
+      <div class="safety-card"><span class="safety-icon">ⓘ</span><div><b>Только симуляция</b><p>Стенд не подключён к контроллеру KUKA и не может управлять реальным роботом. Макет не является точной копией сертифицированного пульта.</p></div></div>
+      <div class="metric-grid"><div class="metric"><span>Режим</span><b id="sideMode">T1</b></div><div class="metric"><span>Скорость OV</span><b id="sideOv">10%</b></div><div class="metric"><span>Приводы</span><b id="sideDrives">Выкл.</b></div><div class="metric"><span>Активная ось</span><b id="sideAxis">—</b></div></div>
+      <div class="side-card"><div class="card-heading"><h2>Override скорости</h2><b id="sliderValue">10%</b></div><input id="ovSlider" type="range" min="1" max="100" step="1" value="10"><div class="range-labels"><span>1%</span><span>50%</span><span>100%</span></div></div>
+      <div class="side-card"><div class="card-heading"><h2>Состояние стенда</h2><span class="live-label">LIVE</span></div><div class="state-line"><span class="state-dot" id="stateDot"></span><span id="stateText">Готов к обучению</span></div><div class="state-line"><span class="mini-icon">⌁</span><span id="frameText">Система координат: JOINT</span></div><div class="state-line"><span class="mini-icon">▤</span><span id="runText">Программа остановлена</span></div></div>
+      <div class="side-card"><div class="card-heading"><h2>Быстрый старт</h2></div><ol class="help-list"><li>Выбери режим <b>T1</b>.</li><li>Нажми и удерживай одну из клавиш <b>JOG</b>.</li><li>Отпусти кнопку, чтобы остановить изменение.</li><li>В режиме <b>AUT</b> запусти тестовую программу кнопкой START.</li></ol></div>
+      <button id="resetSimBtn" class="reset-sim">↺ Сбросить симулятор</button>
+      <footer>Учебный проект · без связи с оборудованием</footer>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
