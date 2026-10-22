@@ -46,7 +46,7 @@
     mode:"T1", ov:10, estop:false, drives:false, running:false,
     activeAxis:null, frame:"JOINT", view:"program", coordMode:"axis",
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
-    axes:[0,90,-90,0,0,0], programLines:[...DEFAULT_PROGRAM],
+    axes:[0,90,-90,0,0,0], programLines:[...DEFAULT_PROGRAM], keyboardShift:false,
     motionTimer:null, runTimer:null, runToken:0
   };
   // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
@@ -430,13 +430,47 @@
     try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
     catch(_){footer("Полноэкранный режим недоступен на этом устройстве");}
   });
-  document.querySelectorAll(".keyboard button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".keyboard button,.numeric-cluster button").forEach(b=>b.addEventListener("click",()=>{
     if($("editorArea").classList.contains("hidden"))return;
     const t=$("programEditor"),key=b.textContent.trim();
-    const value=key==="SPACE"?" ":["SHIFT","CTRL","ALT","STR","DEL"].includes(key)?"":key;
-    if(!value)return;
+    if(key==="SHIFT"){
+      state.keyboardShift=!state.keyboardShift;
+      document.querySelectorAll(".keyboard button").forEach(k=>{
+        if(k.textContent.trim()==="SHIFT")k.classList.toggle("active",state.keyboardShift);
+      });
+      footer(state.keyboardShift?"SHIFT включён: следующий символ будет строчным.":"SHIFT выключен.");
+      t.focus();
+      return;
+    }
+    if(key==="DEL"){
+      const start=t.selectionStart,end=t.selectionEnd;
+      if(start!==end)t.setRangeText("",start,end,"end");
+      else if(start>0)t.setRangeText("",start-1,end,"end");
+      t.focus();
+      return;
+    }
+    if(["CTRL","ALT","STR"].includes(key)){
+      footer("Клавиша "+key+" показана для обучения; функция-модификатор не реализована.");
+      t.focus();
+      return;
+    }
+    if(key==="ENTER"){
+      const start=t.selectionStart,end=t.selectionEnd;
+      t.setRangeText("\n",start,end,"end");
+      t.focus();
+      return;
+    }
+    let value=key==="SPACE"?" ":key;
+    if(state.keyboardShift&&/^[A-Z]$/.test(value)){
+      value=value.toLowerCase();
+      state.keyboardShift=false;
+      document.querySelectorAll(".keyboard button").forEach(k=>{
+        if(k.textContent.trim()==="SHIFT")k.classList.remove("active");
+      });
+    }
     const start=t.selectionStart,end=t.selectionEnd;
-    t.setRangeText(value,start,end,"end");t.focus();
+    t.setRangeText(value,start,end,"end");
+    t.focus();
   }));
 
   try{
