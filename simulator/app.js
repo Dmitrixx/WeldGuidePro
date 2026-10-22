@@ -381,7 +381,16 @@
   $("hardwareBack").addEventListener("click",()=>{stopProgram("Переход на предыдущую строку.");state.currentLine=Math.max(0,state.currentLine-1);renderProgram();render();});
   $("ackBtn").addEventListener("click",()=>{state.messages=[];renderMessages();$("messageCount").textContent="0";footer("Сообщения подтверждены в симуляторе");});
   $("enterKey").addEventListener("click",()=>{$("ackBtn").click();});
-  $("yellowEnter").addEventListener("click",()=>{footer("ENTER: подтверждение учебного действия");});
+  $("yellowEnter").addEventListener("click",()=>{
+    if(!$("editorArea").classList.contains("hidden")){
+      const t=$("programEditor"),start=t.selectionStart,end=t.selectionEnd;
+      t.setRangeText("\n",start,end,"end");
+      t.focus();
+      footer("Перенос строки вставлен в редактор");
+    }else{
+      footer("ENTER: подтверждение учебного действия");
+    }
+  });
   document.querySelectorAll(".arrow-pad button").forEach(b=>b.addEventListener("click",()=>{
     if(b.dataset.arrow==="up")state.currentLine=Math.max(0,state.currentLine-1);
     if(b.dataset.arrow==="down")state.currentLine=Math.min(state.programLines.length-1,state.currentLine+1);
