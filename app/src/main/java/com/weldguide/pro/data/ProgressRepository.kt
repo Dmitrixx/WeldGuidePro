@@ -77,7 +77,11 @@ class ProgressRepository(private val context: Context) {
     }
 
     suspend fun resetAll() {
-        context.progressDataStore.edit { it.clear() }
+        context.progressDataStore.edit { prefs ->
+            val favorites = prefs[favoriteIdsKey]
+            prefs.clear()
+            if (!favorites.isNullOrEmpty()) prefs[favoriteIdsKey] = favorites
+        }
     }
 
     suspend fun resetProcedure(procedureId: String) {
