@@ -14,7 +14,7 @@
     mode:"T1", ov:10, estop:false, drives:false, running:false,
     activeAxis:null, frame:"JOINT", view:"program", coordMode:"axis",
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
-    axes:[0,-90,90,0,0,0], programLines:[...DEFAULT_PROGRAM],
+    axes:[0,90,-90,0,0,0], programLines:[...DEFAULT_PROGRAM],
     motionTimer:null, runTimer:null, runToken:0
   };
   // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
@@ -190,7 +190,7 @@
       render();return await delay(seconds*1000,token);
     }else if(/^PTP\s+P1\b/i.test(line)){
       // This is a visual placeholder, not actual KUKA kinematics or a calculated trajectory.
-      const target=[20,-65,75,0,20,0];
+      const target=[20,65,-75,0,20,0];
       for(let n=1;n<=20;n++){
         if(token!==state.runToken||state.estop)return false;
         state.axes=state.axes.map((v,i)=>v+(target[i]-v)/(21-n));
@@ -360,7 +360,7 @@
   $("clearProgressBtn").addEventListener("click",()=>{document.querySelectorAll("[data-task]").forEach(b=>b.checked=false);updateProgress();});
   $("resetSimBtn").addEventListener("click",()=>{
     stopProgram("Симулятор сброшен.");stopJog();
-    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,-90,90,0,0,0];state.frame="JOINT";state.messages=[];
+    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));}catch(_){}state.frame="JOINT";state.messages=[];
     $("editorArea").classList.add("hidden");setView("program");renderProgram();
     addMessage("0000","Симулятор сброшен к исходным значениям.","info");render();
   });
