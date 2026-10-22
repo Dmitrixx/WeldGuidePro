@@ -62,7 +62,9 @@
                     <div class="hmi-tabs"><button class="hmi-tab active" data-view="program">Programm</button><button class="hmi-tab" data-view="position">Position</button><button class="hmi-tab" data-view="io">Ein-/Ausgänge</button><button class="hmi-tab" data-view="messages">Meldungen <b id="messageCount">1</b></button></div>
                     <div class="hmi-main">
                       <section class="view active" id="view-program">
-                        <div class="pane-title">Programm: <b>TRAINER_TEST.SRC</b><span> · Lernbeispiel</span></div>
+                        <div class="pane-title">Programmierung <span>· KRL / SRC</span><span class="program-filename" id="programFilename">TRAINER_TEST.SRC</span></div>
+                        <div class="example-loader"><label for="exampleSelect">Учебный пример</label><select id="exampleSelect"><option value="default">01 · Базовый цикл</option><option value="pulse">02 · Импульс выхода</option><option value="sequence">03 · Последовательность OUT</option><option value="ptp">04 · Перемещение PTP</option></select><button id="loadExampleBtn" type="button">Загрузить</button></div>
+                        <p class="example-description" id="exampleDescription">Включает выход, выдерживает паузу, выключает выход и выполняет условное перемещение.</p>
                         <pre class="program-code" id="programCode"></pre>
                         <div class="editor-area hidden" id="editorArea"><label for="programEditor">Редактор учебной программы KRL</label><textarea id="programEditor" spellcheck="false"></textarea><div class="editor-actions"><button id="applyProgramBtn">Применить код</button><button id="cancelEditBtn">Отмена</button></div></div>
                         <div class="program-actions"><button id="editProgramBtn">Изменить программу</button><button id="saveProgramBtn">Сохранить</button><button id="importProgramBtn">Импорт .SRC</button><button id="exportProgramBtn">Экспорт .SRC</button><input id="importProgramFile" class="hidden" type="file" accept=".src,.txt,text/plain"></div>
