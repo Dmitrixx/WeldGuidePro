@@ -141,6 +141,12 @@ main{max-width:1580px;margin:0 auto;padding:24px}
 .metric{border:1px solid #3c4651;background:#20272f;border-radius:8px;padding:10px}
 .metric span{display:block;color:#a2afba;font-size:10px}.metric b{display:block;font-size:17px;margin-top:2px}
 .side-card{border:1px solid #3b4652;background:#20272f;border-radius:9px;padding:13px;margin-top:11px}
+.robot-card{overflow:hidden;background:linear-gradient(155deg,#202a34,#151b22)}
+#robotCanvas{display:block;width:100%;height:auto;aspect-ratio:42/29;background:#101922;border:1px solid #3b4955;border-radius:8px;box-shadow:inset 0 0 28px #0008}
+.robot-legend{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;color:#b9c5ce;font-size:9px}
+.robot-legend span{display:flex;align-items:center;gap:6px}
+.robot-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f4ad36;box-shadow:0 0 8px #f4ad3655}
+.robot-caption{margin:8px 0 0;color:#8e9ca8;font-size:9px;line-height:1.45}
 .card-heading{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:8px}
 .card-heading h3{font-size:12px;margin:0}.card-heading>b{color:var(--orange);font-size:13px}
 input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
