@@ -243,22 +243,56 @@
     $("programEditor").focus();
     footer("Редактор учебного кода открыт");
   }
+  function validateProgram(lines){
+    if(!Array.isArray(lines)||lines.length>300)return "В программе допускается не более 300 строк.";
+    if(!lines.some(s=>/^\s*DEF\b/i.test(s))||!lines.some(s=>/^\s*END\b/i.test(s)))
+      return "Программа должна содержать строки DEF и END.";
+    for(let i=0;i<lines.length;i++){
+      const line=String(lines[i]).replace(/;.*$/,"").trim();
+      if(!line)continue;
+      if(/^DEF\b/i.test(line)||/^END\s*$/i.test(line)||/^BAS\s*\(/i.test(line)||/^PTP\s+P1\s*$/i.test(line))continue;
+      const out=line.match(/^\$OUT\[(\d+)\]\s*=\s*(TRUE|FALSE)$/i);
+      if(out){
+        const n=Number(out[1]);
+        if(n<1||n>64)return "Строка "+(i+1)+": номер $OUT должен быть от 1 до 64.";
+        continue;
+      }
+      if(/^WAIT\s+SEC\s+(?:\d+(?:\.\d*)?|\.\d+)$/i.test(line))continue;
+      return "Строка "+(i+1)+" вне поддерживаемого учебного подмножества KRL. Сейчас доступны DEF/END, BAS, $OUT[n], WAIT SEC и PTP P1.";
+    }
+    return "";
+  }
   function applyProgram(){
-    const lines=$("programEditor").value.replace(/\r/g,"").split("\n").slice(0,300);
-    if(!lines.some(s=>/^\s*DEF\b/i.test(s))||!lines.some(s=>/^\s*END\b/i.test(s))){
-      addMessage("0004","Программа должна содержать строки DEF и END.","error");return;
-    }
-    const unsupported=lines.findIndex((line,i)=>line.trim() && !/^\s*(DEF\b|END\b|BAS\s*\(|\$OUT\[\d+\]\s*=\s*(TRUE|FALSE)\b|WAIT\s+SEC\s+[\d.]+\b|PTP\s+P1\b|;)/i.test(line));
-    if(unsupported>=0){
-      addMessage("0004","Строка "+(unsupported+1)+" вне поддерживаемого учебного подмножества KRL. Сейчас доступны DEF/END, BAS, $OUT[n], WAIT SEC и PTP P1.","error");
-      return;
-    }
-    state.programLines=lines;
+    const lines=$("programEditor").value.replace(/\r/g,"").split("\n");
+    const error=validateProgram(lines);
+    if(error){addMessage("0004",error,"error");return;}
+    state.programLines=lines.slice(0,300);
     state.currentLine=0;
-    try{localStorage.setItem("wg_krl_program",lines.join("\n"));}catch(_){}
+    try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));}catch(_){}
     $("editorArea").classList.add("hidden");
     renderProgram();render();
     addMessage("0000","Учебная программа обновлена и сохранена на устройстве.","info");
+  }
+  function importProgramFile(file){
+    if(!file)return;
+    if(file.size>65536){addMessage("0004","Файл слишком большой: максимум 64 КБ.","error");return;}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const raw=String(reader.result||"").replace(/^\uFEFF/,"");
+      if(/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(raw)){
+        addMessage("0004","Файл не похож на текстовый KRL .SRC.","error");return;
+      }
+      const lines=raw.replace(/\r/g,"").split("\n");
+      const error=validateProgram(lines);
+      if(error){addMessage("0004","Файл не загружен: "+error,"error");return;}
+      $("programEditor").value=lines.slice(0,300).join("\n");
+      $("editorArea").classList.remove("hidden");
+      $("programEditor").focus();
+      footer("Файл загружен в редактор. Проверьте код и нажмите «Применить код».");
+      addMessage("0000","Файл "+file.name+" загружен в редактор; программа ещё не запущена.","info");
+    };
+    reader.onerror=()=>addMessage("0002","Не удалось прочитать файл.","error");
+    reader.readAsText(file,"UTF-8");
   }
   function updateProgress(){
     const boxes=[...document.querySelectorAll("[data-task]")];
@@ -311,6 +345,11 @@
   });
   window.addEventListener("pointerup",()=>{if(state.motionTimer!==null)endJog();});
   $("editProgramBtn").addEventListener("click",openProgramEditor);
+  $("importProgramBtn").addEventListener("click",()=>$("importProgramFile").click());
+  $("importProgramFile").addEventListener("change",e=>{
+    importProgramFile(e.target.files&&e.target.files[0]);
+    e.target.value="";
+  });
   $("applyProgramBtn").addEventListener("click",applyProgram);
   $("cancelEditBtn").addEventListener("click",()=>{$("editorArea").classList.add("hidden");$("programEditor").value=state.programLines.join("\n");});
   $("saveProgramBtn").addEventListener("click",()=>{try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));footer("Программа сохранена на устройстве");addMessage("0000","Программа сохранена локально.","info");}catch(_){addMessage("0002","Не удалось сохранить программу в хранилище.","error");}});
