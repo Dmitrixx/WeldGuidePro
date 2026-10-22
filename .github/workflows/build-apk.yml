@@ -3,7 +3,7 @@ name: Build WeldGuide Pro APK
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/**" ]
 
 permissions:
   contents: read
