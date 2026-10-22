@@ -12,21 +12,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract full project from zip if present
+      - name: Extract full project from zip
         run: |
-          if [ -f WeldGuidePro_v1.2.zip ]; then
-            echo "Unpacking full source zip..."
-            unzip -o WeldGuidePro_v1.2.zip -d /tmp/weldguide
-            # Copy contents of WeldGuideNative over repo root (keeps workflow)
+          set -e
+          ZIP=""
+          for f in WeldGuidePro_v1.7.1_fixed.zip WeldGuidePro_lite.zip WeldGuidePro_v1.2.zip; do
+            if [ -f "$f" ]; then ZIP="$f"; break; fi
+          done
+          if [ -n "$ZIP" ]; then
+            echo "Unpacking $ZIP..."
+            rm -rf /tmp/weldguide
+            mkdir -p /tmp/weldguide
+            unzip -q -o "$ZIP" -d /tmp/weldguide
             if [ -d /tmp/weldguide/WeldGuideNative ]; then
+              # Keep workflow; overlay project files
               cp -a /tmp/weldguide/WeldGuideNative/. .
             else
               cp -a /tmp/weldguide/. .
             fi
-            echo "Source extracted. Listing app sources:"
-            find app/src -type f | head -40
+            echo "Sources:"
+            find app/src/main -type f | head -50
+            test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
+            test -f app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+            test -f gradlew || true
           else
-            echo "No zip found, using repo tree as-is"
+            echo "ERROR: no source zip found in repo root"
+            ls -la
+            exit 1
           fi
 
       - name: Set up JDK 17
@@ -35,14 +47,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK packages
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -x "$SDKMANAGER" ]; then
-            SDKMANAGER=$(find $ANDROID_HOME -name sdkmanager -type f | head -1)
-          fi
-          echo "y" | $SDKMANAGER --licenses || true
-          $SDKMANAGER "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses || true
 
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
