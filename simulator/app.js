@@ -241,6 +241,8 @@
     return await delay(210,token);
   }
   async function runProgram(singleStep=false){
+    const validationError=validateProgram(state.programLines);
+    if(validationError){addMessage("0004","Запуск заблокирован: "+validationError,"error");return;}
     if(state.estop){blockMovement("Запуск заблокирован: активен E-STOP.");return;}
     if(state.mode!=="AUT"&&state.mode!=="AUT EXT"){blockMovement("Для запуска тестовой программы выбери AUT или AUT EXT.");return;}
     if(!state.drives){blockMovement("Запуск заблокирован: включи виртуальные приводы перед тестовым выполнением.");return;}
@@ -281,20 +283,37 @@
   }
   function validateProgram(lines){
     if(!Array.isArray(lines)||lines.length>300)return "В программе допускается не более 300 строк.";
-    if(!lines.some(s=>/^\s*DEF\b/i.test(s))||!lines.some(s=>/^\s*END\b/i.test(s)))
-      return "Программа должна содержать строки DEF и END.";
+    if(lines.some(s=>String(s).length>500))return "Одна строка не должна превышать 500 символов.";
+    const meaningful=[];
     for(let i=0;i<lines.length;i++){
       const line=String(lines[i]).replace(/;.*$/,"").trim();
-      if(!line)continue;
-      if(/^DEF\b/i.test(line)||/^END\s*$/i.test(line)||/^BAS\s*\(/i.test(line)||/^PTP\s+P1\s*$/i.test(line))continue;
+      if(line)meaningful.push({line,index:i});
+    }
+    if(!meaningful.length)return "Программа пустая.";
+    const defs=meaningful.filter(x=>/^DEF\b/i.test(x.line));
+    const ends=meaningful.filter(x=>/^END\b/i.test(x.line));
+    if(defs.length!==1||ends.length!==1)return "Нужны ровно одна строка DEF и одна строка END.";
+    if(!/^DEF\s+[A-Z_][A-Z0-9_]*\s*\([^)]*\)\s*$/i.test(meaningful[0].line))
+      return "Строка 1 должна начинаться с DEF ИМЯ_ПРОГРАММЫ().";
+    if(!/^END\s*$/i.test(meaningful[meaningful.length-1].line))
+      return "END должен быть последней непустой строкой.";
+    for(const item of meaningful){
+      const line=item.line,i=item.index;
+      if(/^DEF\b/i.test(line)||/^END\s*$/i.test(line))continue;
+      if(/^BAS\s*\(\s*#INITMOV\s*,\s*0\s*\)\s*$/i.test(line))continue;
+      if(/^PTP\s+P1\s*$/i.test(line))continue;
       const out=line.match(/^\$OUT\[(\d+)\]\s*=\s*(TRUE|FALSE)$/i);
       if(out){
         const n=Number(out[1]);
         if(n<1||n>64)return "Строка "+(i+1)+": номер $OUT должен быть от 1 до 64.";
         continue;
       }
-      if(/^WAIT\s+SEC\s+(?:\d+(?:\.\d*)?|\.\d+)$/i.test(line))continue;
-      return "Строка "+(i+1)+" вне поддерживаемого учебного подмножества KRL. Сейчас доступны DEF/END, BAS, $OUT[n], WAIT SEC и PTP P1.";
+      if(/^WAIT\s+SEC\s+(?:\d+(?:\.\d*)?|\.\d+)$/i.test(line)){
+        const seconds=Number(line.match(/[\d.]+$/)[0]);
+        if(seconds>5)return "Строка "+(i+1)+": WAIT SEC ограничен 5 секундами в учебном режиме.";
+        continue;
+      }
+      return "Строка "+(i+1)+" не поддерживается учебным интерпретатором. Доступны DEF/END, BAS(#INITMOV, 0), $OUT[n], WAIT SEC до 5 секунд и PTP P1.";
     }
     return "";
   }
@@ -484,7 +503,7 @@
 
   try{
     const saved=localStorage.getItem("wg_krl_program");
-    if(saved){const lines=saved.replace(/\r/g,"").split("\n");if(!validateProgram(lines))state.programLines=lines;}
+    if(saved){const lines=saved.replace(/\r/g,"").split("\n");const error=validateProgram(lines);if(!error)state.programLines=lines;else addMessage("0004","Сохранённая программа отклонена: "+error,"error");}
     const done=JSON.parse(localStorage.getItem("wg_progress")||"[]");
     document.querySelectorAll("[data-task]").forEach(b=>b.checked=done.includes(b.dataset.task));
     const savedAxes=JSON.parse(localStorage.getItem("wg_axis_values")||"null");
