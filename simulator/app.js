@@ -270,6 +270,7 @@
   $("modeSelect").addEventListener("change",e=>setMode(e.target.value));
   $("modeKnob").addEventListener("click",()=>{const modes=["T1","T2","AUT","AUT EXT"];setMode(modes[(modes.indexOf(state.mode)+1)%modes.length]);});
   $("ovSlider").addEventListener("input",e=>{state.ov=Number(e.target.value);render();});
+  document.querySelectorAll(".frame").forEach(b=>b.addEventListener("click",()=>{state.frame=b.dataset.frame;render();}));
   $("drivesOnBtn").addEventListener("click",resetDrives);
   $("drivesOffBtn").addEventListener("click",()=>{state.drives=false;stopJog();addMessage("0000","Виртуальные приводы выключены.","info");render();});
   $("resetBtn").addEventListener("click",resetDrives);
