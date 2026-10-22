@@ -1,43 +1,55 @@
-name: Build APK
+name: Build WeldGuide Pro APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: ${{ github.workspace }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract full project from zip
+      - name: Preserve versioned source overrides
         run: |
           set -e
-          ZIP=""
-          for f in WeldGuidePro_v1.7.1_fixed.zip WeldGuidePro_lite.zip WeldGuidePro_v1.2.zip; do
-            if [ -f "$f" ]; then ZIP="$f"; break; fi
-          done
-          if [ -z "$ZIP" ]; then
-            echo "ERROR: no source zip in repo root"
-            ls -la
-            exit 1
-          fi
-          echo "Unpacking $ZIP..."
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens
+          mkdir -p /tmp/wgp-overrides/app/src/main/res/values
+          cp app/build.gradle.kts /tmp/wgp-overrides/app/build.gradle.kts
+          cp app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/
+          cp app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/
+          cp app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/
+          cp app/src/main/res/values/strings.xml /tmp/wgp-overrides/app/src/main/res/values/
+          cp README.md /tmp/wgp-overrides/
+
+      - name: Extract complete Android project
+        run: |
+          set -e
+          test -f WeldGuidePro_v1.7.1_fixed.zip
           rm -rf /tmp/weldguide
           mkdir -p /tmp/weldguide
-          unzip -q -o "$ZIP" -d /tmp/weldguide
+          unzip -q -o WeldGuidePro_v1.7.1_fixed.zip -d /tmp/weldguide
           if [ -d /tmp/weldguide/WeldGuideNative ]; then
             cp -a /tmp/weldguide/WeldGuideNative/. .
           else
             cp -a /tmp/weldguide/. .
           fi
+          cp /tmp/wgp-overrides/app/build.gradle.kts app/build.gradle.kts
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          cp /tmp/wgp-overrides/app/src/main/res/values/strings.xml app/src/main/res/values/strings.xml
+          cp /tmp/wgp-overrides/README.md README.md
           test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
-          test -f app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          test -f app/src/main/java/com/weldguide/pro/ui/screens/ProcedureScreen.kt
+          grep -q 'versionName = "2.0.0"' app/build.gradle.kts
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -45,73 +57,28 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android commandlinetools + platform 34
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 build tools
         run: |
-          set -e
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd /tmp
-          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          rm -rf /tmp/cmdtools-out
-          unzip -q cmdtools.zip -d /tmp/cmdtools-out
-          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
-          mv /tmp/cmdtools-out/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-
-          # Pre-accept licenses (common hashes)
-          mkdir -p "$ANDROID_HOME/licenses"
-          cat > "$ANDROID_HOME/licenses/android-sdk-license" << 'EOF'
-          24333f8a63b6825ea9c5514f83c4489b03e40203
-          d56f5187479451eabf01fb78af6dfcb131a6481e
-          84831b9409646a918e30573bab4c9c91346d8abd
-          69431b722dd1a51f2312b9c5d4d93394b3d5c2c2
-          EOF
-          echo -e "\n24333f8a63b6825ea9c5514f83c4489b03e40203" > "$ANDROID_HOME/licenses/android-sdk-license"
-          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
-          echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > "$ANDROID_HOME/licenses/android-sdk-arm-dbt-license"
-          echo -e "\n601085b94cd77f0b54ff86406957099ebe79c4d6" > "$ANDROID_HOME/licenses/android-googletv-license"
-          echo -e "\n33b6a2b64607f11b759f320ef9dff4ae8c47f69719" > "$ANDROID_HOME/licenses/google-gdk-license"
-          echo -e "\ne9acab5b5f89150eec8f2f14f452ad44d4e8f0b4" > "$ANDROID_HOME/licenses/mips-android-sysimage-license"
-
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/tmp/licenses.out 2>&1 || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-          echo "SDK tree:"
-          ls -la "$ANDROID_HOME/platforms/"
-          ls -la "$ANDROID_HOME/platforms/android-34/" | head
-          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
-          # core-for-system-modules is required by AGP 8+
-          ls "$ANDROID_HOME/platforms/android-34/" | grep -i core || true
-          find "$ANDROID_HOME/platforms/android-34" -name '*core*' -o -name '*system*modules*' | head
-
-      - name: Create local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          cat local.properties
-
-      - name: Setup Gradle 8.2
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.2'
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
 
       - name: Build debug APK
         run: |
           set -e
-          export ANDROID_HOME="$ANDROID_HOME"
-          export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
-            chmod +x gradlew || true
-            bash gradlew assembleDebug --no-daemon --stacktrace
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:assembleDebug
           else
-            gradle assembleDebug --no-daemon --stacktrace
+            gradle --no-daemon :app:assembleDebug
           fi
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WeldGuidePro-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: WeldGuidePro-v2.0.0-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30
