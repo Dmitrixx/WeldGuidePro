@@ -1,8 +1,11 @@
 package com.weldguide.pro
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -14,6 +17,11 @@ import android.webkit.WebViewClient
  */
 class SimulatorActivity : Activity() {
     private var simulatorView: WebView? = null
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    companion object {
+        private const val FILE_PICKER_REQUEST = 4217
+    }
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,9 +47,42 @@ class SimulatorActivity : Activity() {
             mediaPlaybackRequiresUserGesture = true
         }
         webView.webViewClient = WebViewClient()
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@SimulatorActivity.fileChooserCallback?.onReceiveValue(null)
+                this@SimulatorActivity.fileChooserCallback = filePathCallback
+                return try {
+                    val intent = fileChooserParams?.createIntent()
+                        ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "text/plain"
+                        }
+                    startActivityForResult(intent, FILE_PICKER_REQUEST)
+                    true
+                } catch (_: Exception) {
+                    this@SimulatorActivity.fileChooserCallback?.onReceiveValue(null)
+                    this@SimulatorActivity.fileChooserCallback = null
+                    false
+                }
+            }
+        }
         setContentView(webView)
         webView.loadUrl("file:///android_asset/simulator/index.html")
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == FILE_PICKER_REQUEST) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            callback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -55,6 +96,8 @@ class SimulatorActivity : Activity() {
     }
 
     override fun onDestroy() {
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         simulatorView?.apply {
             stopLoading()
             loadUrl("about:blank")
