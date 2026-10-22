@@ -10,6 +10,38 @@
     "  PTP P1",
     "END"
   ];
+  const PROGRAM_PRESETS = {
+    default: [...DEFAULT_PROGRAM],
+    pulse: [
+      "DEF PULSE_OUTPUT()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[1] = FALSE",
+      "END"
+    ],
+    sequence: [
+      "DEF OUTPUT_SEQUENCE()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[1] = FALSE",
+      "  $OUT[2] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[2] = FALSE",
+      "  $OUT[3] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[3] = FALSE",
+      "END"
+    ],
+    ptp: [
+      "DEF PTP_DEMO()",
+      "  BAS(#INITMOV, 0)",
+      "  PTP P1",
+      "  WAIT SEC 0.5",
+      "END"
+    ]
+  };
   const state = {
     mode:"T1", ov:10, estop:false, drives:false, running:false,
     activeAxis:null, frame:"JOINT", view:"program", coordMode:"axis",
@@ -371,7 +403,16 @@
   $("cancelEditBtn").addEventListener("click",()=>{$("editorArea").classList.add("hidden");$("programEditor").value=state.programLines.join("\n");});
   $("saveProgramBtn").addEventListener("click",()=>{try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));footer("Программа сохранена на устройстве");addMessage("0000","Программа сохранена локально.","info");}catch(_){addMessage("0002","Не удалось сохранить программу в хранилище.","error");}});
   document.querySelectorAll("[data-open-program]").forEach(b=>b.addEventListener("click",()=>{
-    state.programLines=[...DEFAULT_PROGRAM];state.currentLine=0;renderProgram();setPage("simulator");setView("program");openProgramEditor();
+    const key=b.dataset.openProgram||"default";
+    const selected=PROGRAM_PRESETS[key]||PROGRAM_PRESETS.default;
+    state.programLines=[...selected];
+    state.currentLine=0;
+    try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));}catch(_){}
+    renderProgram();
+    setPage("simulator");
+    setView("program");
+    openProgramEditor();
+    addMessage("0000","Загружен учебный шаблон: "+key+". Проверьте код перед запуском.","info");
   }));
   document.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("change",updateProgress));
   $("clearProgressBtn").addEventListener("click",()=>{document.querySelectorAll("[data-task]").forEach(b=>b.checked=false);updateProgress();});
