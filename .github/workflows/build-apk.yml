@@ -12,20 +12,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Extract full project from zip if present
+        run: |
+          if [ -f WeldGuidePro_v1.2.zip ]; then
+            echo "Unpacking full source zip..."
+            unzip -o WeldGuidePro_v1.2.zip -d /tmp/weldguide
+            # Copy contents of WeldGuideNative over repo root (keeps workflow)
+            if [ -d /tmp/weldguide/WeldGuideNative ]; then
+              cp -a /tmp/weldguide/WeldGuideNative/. .
+            else
+              cp -a /tmp/weldguide/. .
+            fi
+            echo "Source extracted. Listing app sources:"
+            find app/src -type f | head -40
+          else
+            echo "No zip found, using repo tree as-is"
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # Use built-in Android SDK on runner + install only modern packages
       - name: Install Android SDK packages
         run: |
-          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find $ANDROID_HOME -name sdkmanager -type f | head -1)
+          fi
+          echo "y" | $SDKMANAGER --licenses || true
+          $SDKMANAGER "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
@@ -46,4 +63,4 @@ jobs:
         with:
           name: WeldGuidePro-debug-apk
           path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+          if-no-files-found: error
