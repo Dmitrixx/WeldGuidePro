@@ -273,6 +273,22 @@
     renderProgram();render();
     addMessage("0000","Учебная программа обновлена и сохранена на устройстве.","info");
   }
+  function exportProgram(){
+    const source=state.programLines.join("\n")+"\n";
+    if(window.WeldGuideAndroid&&typeof window.WeldGuideAndroid.exportSource==="function"){
+      window.WeldGuideAndroid.exportSource(source);
+      footer("Открыто сохранение KRL-файла .SRC");
+      return;
+    }
+    try{
+      const url=URL.createObjectURL(new Blob([source],{type:"text/plain;charset=utf-8"}));
+      const link=document.createElement("a");
+      link.href=url;link.download="TRAINER_TEST.SRC";link.style.display="none";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      footer("Подготовлен файл TRAINER_TEST.SRC");
+    }catch(_){addMessage("0002","Не удалось экспортировать файл в этом браузере.","error");}
+  }
   function importProgramFile(file){
     if(!file)return;
     if(file.size>65536){addMessage("0004","Файл слишком большой: максимум 64 КБ.","error");return;}
@@ -346,6 +362,7 @@
   window.addEventListener("pointerup",()=>{if(state.motionTimer!==null)endJog();});
   $("editProgramBtn").addEventListener("click",openProgramEditor);
   $("importProgramBtn").addEventListener("click",()=>$("importProgramFile").click());
+  $("exportProgramBtn").addEventListener("click",exportProgram);
   $("importProgramFile").addEventListener("change",e=>{
     importProgramFile(e.target.files&&e.target.files[0]);
     e.target.value="";
