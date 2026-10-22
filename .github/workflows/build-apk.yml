@@ -70,7 +70,7 @@ jobs:
                       android:windowSoftInputMode="adjustResize"
                       android:theme="@style/Theme.WeldGuide" />
               '''
-              xml = xml.replace("</application>", activity + "\\n    </application>")
+              xml = xml.replace("</application>", activity + "\n    </application>")
               p.write_text(xml, encoding="utf-8")
           PY
 
