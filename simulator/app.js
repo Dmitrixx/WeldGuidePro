@@ -17,7 +17,8 @@
     axes:[0,-90,90,0,0,0], programLines:[...DEFAULT_PROGRAM],
     motionTimer:null, runTimer:null, runToken:0
   };
-  const limits = [[-180,180],[-180,180],[-180,180],[-180,180],[-180,180],[-180,180]];
+  // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
+  const limits = [[-185,185],[-5,155],[-350,75],[-350,350],[-125,125],[-350,350]];
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   const escapeHtml = (s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -48,7 +49,7 @@
         .replace(/\b(TRUE|FALSE)\b/gi,"<strong>$1</strong>");
       return '<span class="line'+(i===state.currentLine?' current':'')+'"><i>'+(i===state.currentLine?'▶':'')+'</i><b>'+(i+1)+'</b> '+safe+'</span>';
     }).join("");
-    $("programEditor").value=state.programLines.join("\n");
+    if($("editorArea").classList.contains("hidden")) $("programEditor").value=state.programLines.join("\n");
   }
   function renderOutputs(){
     $("ioList").innerHTML=Object.entries(state.outputs).map(([n,on])=>'<div class="io-row"><span><i class="io-light '+(on?'on':'')+'"></i>$OUT['+n+']</span><b>'+(on?'TRUE':'FALSE')+'</b></div>').join("");
@@ -180,10 +181,12 @@
     const output=line.match(/^\$OUT\[(\d+)\]\s*=\s*(TRUE|FALSE)\b/i);
     if(output){
       const n=Number(output[1]);
-      if(n>=1&&n<=64){state.outputs[n]=output[2].toUpperCase()==="TRUE";if(!(n in state.outputs))state.outputs[n]=output[2].toUpperCase()==="TRUE";}
+      if(n<1||n>64){addMessage("0004","$OUT допускает номера 1–64 в учебном режиме.","error");return false;}
+      state.outputs[n]=output[2].toUpperCase()==="TRUE";
     }else if(/^WAIT\s+SEC\b/i.test(line)){
       const m=line.match(/^WAIT\s+SEC\s+([\d.]+)/i);
-      const seconds=clamp(Number(m?.[1]||1),0,5);
+      if(!m||!Number.isFinite(Number(m[1]))){addMessage("0004","Проверь формат WAIT SEC: например WAIT SEC 1.","error");return false;}
+      const seconds=clamp(Number(m[1]),0,5);
       render();return await delay(seconds*1000,token);
     }else if(/^PTP\s+P1\b/i.test(line)){
       // This is a visual placeholder, not actual KUKA kinematics or a calculated trajectory.
@@ -194,6 +197,9 @@
         render();
         if(!(await delay(45,token)))return false;
       }
+    }else if(line && !/^(DEF\b|END\b|BAS\s*\(|;|\$[A-Z0-9_]+\s*=)/i.test(line)){
+      addMessage("0004","Строка "+(index+1)+" не поддерживается учебным интерпретатором: "+line,"error");
+      return false;
     }
     render();
     return await delay(210,token);
@@ -201,6 +207,7 @@
   async function runProgram(singleStep=false){
     if(state.estop){blockMovement("Запуск заблокирован: активен E-STOP.");return;}
     if(state.mode!=="AUT"&&state.mode!=="AUT EXT"){blockMovement("Для запуска тестовой программы выбери AUT или AUT EXT.");return;}
+    if(!state.drives){blockMovement("Запуск заблокирован: включи виртуальные приводы перед тестовым выполнением.");return;}
     if(state.running)return;
     if(state.currentLine>=state.programLines.length)state.currentLine=0;
     const token=++state.runToken;
@@ -240,6 +247,11 @@
     const lines=$("programEditor").value.replace(/\r/g,"").split("\n").slice(0,300);
     if(!lines.some(s=>/^\s*DEF\b/i.test(s))||!lines.some(s=>/^\s*END\b/i.test(s))){
       addMessage("0004","Программа должна содержать строки DEF и END.","error");return;
+    }
+    const unsupported=lines.findIndex((line,i)=>line.trim() && !/^\s*(DEF\b|END\b|BAS\s*\(|\$OUT\[\d+\]\s*=\s*(TRUE|FALSE)\b|WAIT\s+SEC\s+[\d.]+\b|PTP\s+P1\b|;)/i.test(line));
+    if(unsupported>=0){
+      addMessage("0004","Строка "+(unsupported+1)+" вне поддерживаемого учебного подмножества KRL. Сейчас доступны DEF/END, BAS, $OUT[n], WAIT SEC и PTP P1.","error");
+      return;
     }
     state.programLines=lines;
     state.currentLine=0;
@@ -331,6 +343,10 @@
     if(saved){const lines=saved.split("\n");if(lines.some(s=>/^\s*DEF\b/i.test(s))&&lines.some(s=>/^\s*END\b/i.test(s)))state.programLines=lines.slice(0,300);}
     const done=JSON.parse(localStorage.getItem("wg_progress")||"[]");
     document.querySelectorAll("[data-task]").forEach(b=>b.checked=done.includes(b.dataset.task));
+    const savedAxes=JSON.parse(localStorage.getItem("wg_axis_values")||"null");
+    if(Array.isArray(savedAxes)&&savedAxes.length===6&&savedAxes.every(Number.isFinite)){
+      state.axes=savedAxes.map((v,i)=>clamp(v,limits[i][0],limits[i][1]));
+    }
     const active=localStorage.getItem("wg_active_page");
     if(active&&document.getElementById("page-"+active))setPage(active);
   }catch(_){}
