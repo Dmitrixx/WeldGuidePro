@@ -125,6 +125,7 @@ main{max-width:1580px;margin:0 auto;padding:24px}
 .keyboard{display:grid;gap:5px;min-width:0}
 .key-row{display:flex;gap:4px;justify-content:center}
 .keyboard button,.numeric-cluster button{height:22px;flex:1;min-width:0;border:1px solid #9da39f;border-radius:4px;background:linear-gradient(#f1f0e5,#c7cac1);color:#272e33;font-size:8px;font-weight:850;box-shadow:0 2px 0 #303a43;padding:0 2px}
+.keyboard button.active{background:linear-gradient(#fff36c,#d7bb22);border-color:#9c8c1b;color:#23282c}
 .keyboard .space-key{flex:2.5}
 .numeric-cluster{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .numeric-cluster button{height:20px;font-size:8px}
