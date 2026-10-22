@@ -19,27 +19,24 @@ jobs:
           for f in WeldGuidePro_v1.7.1_fixed.zip WeldGuidePro_lite.zip WeldGuidePro_v1.2.zip; do
             if [ -f "$f" ]; then ZIP="$f"; break; fi
           done
-          if [ -n "$ZIP" ]; then
-            echo "Unpacking $ZIP..."
-            rm -rf /tmp/weldguide
-            mkdir -p /tmp/weldguide
-            unzip -q -o "$ZIP" -d /tmp/weldguide
-            if [ -d /tmp/weldguide/WeldGuideNative ]; then
-              # Keep workflow; overlay project files
-              cp -a /tmp/weldguide/WeldGuideNative/. .
-            else
-              cp -a /tmp/weldguide/. .
-            fi
-            echo "Sources:"
-            find app/src/main -type f | head -50
-            test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
-            test -f app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
-            test -f gradlew || true
-          else
-            echo "ERROR: no source zip found in repo root"
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: no source zip in repo root"
             ls -la
             exit 1
           fi
+          echo "Unpacking $ZIP..."
+          rm -rf /tmp/weldguide
+          mkdir -p /tmp/weldguide
+          unzip -q -o "$ZIP" -d /tmp/weldguide
+          if [ -d /tmp/weldguide/WeldGuideNative ]; then
+            cp -a /tmp/weldguide/WeldGuideNative/. .
+          else
+            cp -a /tmp/weldguide/. .
+          fi
+          echo "Key files:"
+          ls -la app/src/main/java/com/weldguide/pro/data/Procedures.kt
+          ls -la app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          ls app/src/main/res/drawable | head
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -58,16 +55,21 @@ jobs:
       - name: Create local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Setup Gradle
+      - name: Setup Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
 
       - name: Build debug APK
         run: |
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.2
+          # Prefer wrapper if valid; otherwise system Gradle from setup-gradle
+          if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
+            chmod +x gradlew || true
+            bash gradlew assembleDebug --no-daemon --stacktrace
+          else
+            echo "Using Gradle from setup-gradle (wrapper missing/broken)"
+            gradle assembleDebug --no-daemon --stacktrace
           fi
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
