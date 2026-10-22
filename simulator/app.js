@@ -87,6 +87,116 @@
   function renderOutputs(){
     $("ioList").innerHTML=Object.entries(state.outputs).map(([n,on])=>'<div class="io-row"><span><i class="io-light '+(on?'on':'')+'"></i>$OUT['+n+']</span><b>'+(on?'TRUE':'FALSE')+'</b></div>').join("");
   }
+  // Offline pseudo-3D digital twin: educational geometry only, not robot kinematics.
+  function renderRobot(){
+    const canvas = $("robotCanvas");
+    if(!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if(!ctx) return;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    const bg=ctx.createLinearGradient(0,0,w,h);
+    bg.addColorStop(0,"#17232f"); bg.addColorStop(1,"#0b1118");
+    ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
+    const rad=d=>d*Math.PI/180;
+    const project=p=>({x:w*.5+(p.x-p.y)*.72,y:h*.76-p.z*.72+(p.x+p.y)*.18});
+    // Dark shop-floor grid in an isometric projection.
+    ctx.save(); ctx.lineWidth=1; ctx.strokeStyle="#8ba3b31b";
+    for(let v=-170;v<=170;v+=25){
+      let a=project({x:v,y:-170,z:0}),b=project({x:v,y:170,z:0});
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      a=project({x:-170,y:v,z:0});b=project({x:170,y:v,z:0});
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    }
+    ctx.restore();
+    const base=project({x:0,y:0,z:0});
+    ctx.save();ctx.fillStyle="#0008";ctx.beginPath();ctx.ellipse(base.x+4,base.y-1,44,12,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    // Approximate six-axis pose from the training sliders. Angles/lengths are illustrative.
+    const a1=rad(state.axes[0]);
+    const shoulderAngle=rad(state.axes[1]-55);
+    const elbowAngle=rad(state.axes[2]+90-60);
+    const foreAngle=shoulderAngle+elbowAngle;
+    const wristAngle=foreAngle+rad(state.axes[4]);
+    const dir=(length,angle,heading,z)=>({x:length*Math.cos(angle)*Math.cos(heading),y:length*Math.cos(angle)*Math.sin(heading),z:length*Math.sin(angle)});
+    const add=(p,v)=>({x:p.x+v.x,y:p.y+v.y,z:p.z+v.z});
+    const p0={x:0,y:0,z:17};
+    const p1={x:0,y:0,z:43};
+    const p2={x:0,y:0,z:69};
+    const p3=add(p2,dir(78,shoulderAngle,a1,0));
+    const p4=add(p3,dir(66,foreAngle,a1+rad(state.axes[3])*.12,0));
+    const toolHeading=a1+rad(state.axes[5])*.16;
+    const p5=add(p4,dir(28,wristAngle,toolHeading,0));
+    // Pedestal, with layered bevels and highlights.
+    function ellipse(x,y,rx,ry,fill,stroke){
+      ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+    }
+    const b1=project(p0),b2=project(p1);
+    ctx.fillStyle="#4b5967";ctx.beginPath();ctx.moveTo(b1.x-24,b1.y-7);ctx.lineTo(b2.x-19,b2.y);ctx.lineTo(b2.x+19,b2.y);ctx.lineTo(b1.x+24,b1.y-7);ctx.closePath();ctx.fill();
+    ellipse(b1.x,b1.y-7,24,8,"#687786","#263441");
+    ellipse(b2.x,b2.y,19,7,"#778895","#2b3945");
+    const pedestalGrad=ctx.createLinearGradient(b2.x-18,b2.y,b2.x+18,b2.y);
+    pedestalGrad.addColorStop(0,"#3c4a57");pedestalGrad.addColorStop(.45,"#9aa8b0");pedestalGrad.addColorStop(1,"#35424e");
+    ctx.fillStyle=pedestalGrad;ctx.fillRect(b2.x-18,b2.y-18,36,18);
+    ellipse(b2.x,b2.y-18,18,6,"#b7c2c8","#3a4854");
+    // Robot arm links: dark cast body, amber industrial shell, and a light edge.
+    function link(pa,pb,width){
+      const a=project(pa),b=project(pb);
+      ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.shadowColor="#0009";ctx.shadowBlur=5;ctx.shadowOffsetY=3;
+      ctx.strokeStyle="#18222b";ctx.lineWidth=width+8;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      const g=ctx.createLinearGradient(a.x-8,a.y-8,b.x+8,b.y+8);
+      g.addColorStop(0,"#ffd36c");g.addColorStop(.23,"#f7ad32");g.addColorStop(.58,"#d8871e");g.addColorStop(1,"#8d511a");
+      ctx.strokeStyle=g;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      ctx.strokeStyle="#fff0b7a8";ctx.lineWidth=Math.max(2,width*.13);ctx.beginPath();ctx.moveTo(a.x-2,a.y-2);ctx.lineTo(b.x-2,b.y-2);ctx.stroke();
+      // dark seam rings make the links read as mechanical castings
+      for(const t of [.13,.87]){const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;ctx.strokeStyle="#754719";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.stroke();}
+      ctx.restore();
+    }
+    function joint(p,r,label,dx=0,dy=-12){
+      const q=project(p);ctx.save();ctx.shadowColor="#000c";ctx.shadowBlur=7;ctx.shadowOffsetY=2;
+      const g=ctx.createRadialGradient(q.x-r*.35,q.y-r*.42,1,q.x,q.y,r*1.3);
+      g.addColorStop(0,"#d7e0e5");g.addColorStop(.28,"#657582");g.addColorStop(.65,"#293641");g.addColorStop(1,"#111820");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+      ctx.strokeStyle="#c7d3dc";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(q.x,q.y,r*.78,-2.4,.65);ctx.stroke();
+      ctx.strokeStyle="#f4ad36";ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(q.x,q.y,r*.48,-.8,1.1);ctx.stroke();
+      ctx.fillStyle="#e3eaf0";ctx.font="bold 10px system-ui, sans-serif";ctx.textAlign="center";ctx.fillText(label,q.x+dx,q.y+dy);
+      ctx.restore();
+    }
+    // vertical shoulder pedestal / housing
+    link(p1,p2,23);
+    link(p2,p3,23);
+    link(p3,p4,19);
+    link(p4,p5,12);
+    // A dark cable loop along the forearm, clipped visually as a twin routed cable.
+    const q3=project(p3),q4=project(p4);
+    ctx.save();ctx.strokeStyle="#252b30";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();
+    ctx.moveTo(q3.x-5,q3.y+5);ctx.quadraticCurveTo((q3.x+q4.x)/2-12,(q3.y+q4.y)/2+12,q4.x-4,q4.y+4);ctx.stroke();
+    ctx.strokeStyle="#77838a";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q3.x-6,q3.y+4);ctx.quadraticCurveTo((q3.x+q4.x)/2-13,(q3.y+q4.y)/2+11,q4.x-5,q4.y+3);ctx.stroke();ctx.restore();
+    joint(p1,9,"A1",0,-15);joint(p2,14,"A2",-1,-19);joint(p3,12,"A3",0,-17);joint(p4,9,"A4",1,-13);joint(p5,6,"A5",9,-9);
+    // Simple tool flange and welding torch silhouette.
+    const tip=project(p5);
+    const flangeGrad=ctx.createLinearGradient(tip.x-5,tip.y-3,tip.x+8,tip.y+7);
+    flangeGrad.addColorStop(0,"#dce3e8");flangeGrad.addColorStop(.5,"#75838f");flangeGrad.addColorStop(1,"#36424d");
+    ctx.save();ctx.strokeStyle="#17212a";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.lineTo(tip.x+9,tip.y+10);ctx.stroke();
+    ctx.strokeStyle=flangeGrad;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.lineTo(tip.x+9,tip.y+10);ctx.stroke();
+    ctx.strokeStyle="#c5d0d8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tip.x+8,tip.y+9);ctx.lineTo(tip.x+20,tip.y+13);ctx.stroke();
+    ctx.fillStyle="#f4ad36";ctx.beginPath();ctx.arc(tip.x+21,tip.y+13,2.2,0,Math.PI*2);ctx.fill();
+    // TCP marker
+    ctx.strokeStyle="#6ee7ba";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tip.x+13,tip.y+7);ctx.lineTo(tip.x+29,tip.y+19);ctx.moveTo(tip.x+20,tip.y+6);ctx.lineTo(tip.x+20,tip.y+22);ctx.stroke();
+    ctx.restore();
+    // Small world axes and viewport labels.
+    ctx.save();ctx.font="bold 9px system-ui, sans-serif";ctx.textAlign="left";ctx.fillStyle="#a9bac7";ctx.fillText("VIRTUAL CELL",12,19);
+    ctx.font="8px system-ui, sans-serif";ctx.fillStyle="#738594";ctx.fillText("6 AXIS  ·  OFFLINE",12,31);
+    const ax={x:26,y:h-23};ctx.lineWidth=2;ctx.strokeStyle="#e66a6a";ctx.beginPath();ctx.moveTo(ax.x,ax.y);ctx.lineTo(ax.x+20,ax.y);ctx.stroke();ctx.fillStyle="#e66a6a";ctx.fillText("X",ax.x+22,ax.y+3);
+    ctx.strokeStyle="#69b9ff";ctx.beginPath();ctx.moveTo(ax.x,ax.y);ctx.lineTo(ax.x-11,ax.y-8);ctx.stroke();ctx.fillStyle="#69b9ff";ctx.fillText("Y",ax.x-20,ax.y-10);
+    ctx.strokeStyle="#72d6a4";ctx.beginPath();ctx.moveTo(ax.x,ax.y);ctx.lineTo(ax.x,ax.y-20);ctx.stroke();ctx.fillStyle="#72d6a4";ctx.fillText("Z",ax.x+3,ax.y-20);
+    ctx.fillStyle="#a3b3c0";ctx.textAlign="right";ctx.font="8px system-ui, sans-serif";ctx.fillText("POSE PREVIEW",w-10,19);
+    ctx.restore();
+    const readout=$("robotPose");
+    if(readout)readout.textContent=state.axes.map((v,i)=>"A"+(i+1)+" "+v.toFixed(0)+"°").join(" · ");
+  }
+
   function render(){
     $("modeStatus").textContent=state.mode;
     $("sideMode").textContent=state.mode;
@@ -119,6 +229,7 @@
     document.querySelectorAll(".frame").forEach(b=>b.classList.toggle("selected",b.dataset.frame===state.frame));
     document.querySelectorAll(".program-code .line").forEach((el,i)=>el.classList.toggle("current",i===state.currentLine));
     renderOutputs();
+    renderRobot();
   }
   function setView(view){
     state.view=view;
