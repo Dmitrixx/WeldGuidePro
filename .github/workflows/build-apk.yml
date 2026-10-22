@@ -21,11 +21,13 @@ jobs:
           mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data
           mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel
           mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro
           mkdir -p /tmp/wgp-overrides/app/src/main/res/values
           cp app/build.gradle.kts /tmp/wgp-overrides/app/build.gradle.kts
           cp app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/
           cp app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/
           cp app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/
+          cp app/src/main/java/com/weldguide/pro/SimulatorActivity.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/
           cp app/src/main/res/values/strings.xml /tmp/wgp-overrides/app/src/main/res/values/
           cp README.md /tmp/wgp-overrides/
 
@@ -45,10 +47,37 @@ jobs:
           cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt
           cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt
           cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/SimulatorActivity.kt app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
           cp /tmp/wgp-overrides/app/src/main/res/values/strings.xml app/src/main/res/values/strings.xml
           cp /tmp/wgp-overrides/README.md README.md
+
+          # Bundle the interactive simulator into the same APK as the native guide.
+          mkdir -p app/src/main/assets/simulator
+          cp simulator/index.html simulator/style.css simulator/app.js app/src/main/assets/simulator/
+
+          # The source archive supplies the complete original app; add the Activity idempotently.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/AndroidManifest.xml")
+          xml = p.read_text(encoding="utf-8")
+          if 'android:name=".SimulatorActivity"' not in xml:
+              activity = '''
+                  <activity
+                      android:name=".SimulatorActivity"
+                      android:exported="false"
+                      android:screenOrientation="landscape"
+                      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+                      android:windowSoftInputMode="adjustResize"
+                      android:theme="@style/Theme.WeldGuide" />
+              '''
+              xml = xml.replace("</application>", activity + "\\n    </application>")
+              p.write_text(xml, encoding="utf-8")
+          PY
+
           test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
           test -f app/src/main/java/com/weldguide/pro/ui/screens/ProcedureScreen.kt
+          test -f app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          test -s app/src/main/assets/simulator/index.html
           grep -q 'versionName = "2.0.0"' app/build.gradle.kts
 
       - name: Set up JDK 17
@@ -59,6 +88,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android 34 build tools
         run: |
