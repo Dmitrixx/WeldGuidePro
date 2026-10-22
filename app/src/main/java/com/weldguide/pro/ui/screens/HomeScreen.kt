@@ -1,5 +1,7 @@
 package com.weldguide.pro.ui.screens
 
+import android.content.Intent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,10 +24,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weldguide.pro.R
+import com.weldguide.pro.SimulatorActivity
 import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.data.allProcedures
 import com.weldguide.pro.ui.theme.*
@@ -38,6 +42,7 @@ fun HomeScreen(
     onProcedureClick: (String) -> Unit,
     onSettingsClick: () -> Unit
 ) {
+    val context = LocalContext.current
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     val favoriteIds by progressVm.favoriteIds.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
@@ -149,6 +154,55 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item(key = "kcp2_simulator_entry") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable {
+                            context.startActivity(Intent(context, SimulatorActivity::class.java))
+                        },
+                    color = BgCard,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(15.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(KukaOrange.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("K2", color = KukaOrange, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Интерактивный симулятор KCP2",
+                                color = TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = (15 * textScale).sp
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                "KRC2 · KSS 5.x · JOG · KRL · офлайн",
+                                color = TextSecondary,
+                                fontSize = (12 * textScale).sp
+                            )
+                        }
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
             if (selectedChip != "favorites" && searchQuery.isBlank()) {
                 item(key = "overall_progress") {
                     Surface(
