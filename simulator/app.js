@@ -42,6 +42,12 @@
       "END"
     ]
   };
+  const PROGRAM_META = {
+    default:{name:"TRAINER_TEST.SRC",description:"Включает выход, выдерживает паузу, выключает выход и выполняет условное перемещение."},
+    pulse:{name:"PULSE_OUTPUT.SRC",description:"Короткий импульс на $OUT[1]. Пример логики для лампы или учебного сигнала."},
+    sequence:{name:"OUTPUT_SEQUENCE.SRC",description:"Последовательно включает и выключает $OUT[1], $OUT[2] и $OUT[3] с паузой между сигналами."},
+    ptp:{name:"PTP_DEMO.SRC",description:"Показывает строку PTP P1 в учебном интерпретаторе. Точка P1 условная, реальная траектория не рассчитывается."}
+  };
   const state = {
     mode:"T1", ov:10, estop:false, drives:false, running:false,
     activeAxis:null, frame:"JOINT", view:"program", coordMode:"axis",
@@ -83,6 +89,19 @@
       return '<span class="line'+(i===state.currentLine?' current':'')+'"><i>'+(i===state.currentLine?'▶':'')+'</i><b>'+(i+1)+'</b> '+safe+'</span>';
     }).join("");
     if($("editorArea").classList.contains("hidden")) $("programEditor").value=state.programLines.join("\n");
+  }
+  function loadSelectedExample(){
+    const key=$("exampleSelect").value;
+    const selected=PROGRAM_PRESETS[key];
+    if(!selected)return;
+    stopProgram("Загружен новый учебный пример.");
+    state.programLines=[...selected];state.currentLine=0;state.outputs={1:false,2:false,3:false};
+    const meta=PROGRAM_META[key];
+    $("programFilename").textContent=meta.name;
+    $("exampleDescription").textContent=meta.description;
+    try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));}catch(_){}
+    renderProgram();renderOutputs();setView("program");
+    addMessage("0000","Загружен пример: "+meta.name+". Проверьте режим, виртуальные приводы и код перед запуском.","info");
   }
   function renderOutputs(){
     $("ioList").innerHTML=Object.entries(state.outputs).map(([n,on])=>'<div class="io-row"><span><i class="io-light '+(on?'on':'')+'"></i>$OUT['+n+']</span><b>'+(on?'TRUE':'FALSE')+'</b></div>').join("");
@@ -535,6 +554,8 @@
     b.addEventListener("contextmenu",e=>e.preventDefault());
   });
   window.addEventListener("pointerup",()=>{if(state.motionTimer!==null)endJog();});
+  $("loadExampleBtn").addEventListener("click",loadSelectedExample);
+  $("exampleSelect").addEventListener("change",()=>{$("exampleDescription").textContent=(PROGRAM_META[$("exampleSelect").value]||PROGRAM_META.default).description;});
   $("editProgramBtn").addEventListener("click",openProgramEditor);
   $("importProgramBtn").addEventListener("click",()=>$("importProgramFile").click());
   $("exportProgramBtn").addEventListener("click",exportProgram);
