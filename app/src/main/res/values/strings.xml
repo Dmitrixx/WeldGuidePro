@@ -11,6 +11,14 @@
     <string name="chip_wiring">Кабели</string>
     <string name="chip_welding">Инструмент</string>
     <string name="chip_commissioning">Ввод в экспл.</string>
+    <string name="chip_favorites">Избранное</string>
+    <string name="favorite_add">Добавить в избранное</string>
+    <string name="favorite_remove">Убрать из избранного</string>
+    <string name="no_results_title">Ничего не найдено</string>
+    <string name="no_results_text">Измени запрос или выбери другую категорию.</string>
+    <string name="favorites_empty_text">Отмечай звёздочкой нужные инструкции — они появятся здесь.</string>
+    <string name="overall_progress">Общий прогресс</string>
+    <string name="procedures_count">Инструкций: %1$d</string>
     <string name="progress_format">%1$d из %2$d</string>
     <string name="completed">Пройдено</string>
     <string name="reset_progress">Сбросить прогресс</string>
@@ -30,7 +38,7 @@
     <string name="high_contrast">Высокий контраст</string>
     <string name="high_contrast_desc">Для яркого цеха</string>
     <string name="show_captions">Подписи к фото</string>
-    <string name="show_captions_desc">Показывать captions под изображениями</string>
+    <string name="show_captions_desc">Показывать подписи под изображениями</string>
     <string name="glove_mode">Режим перчаток</string>
     <string name="glove_mode_desc">Увеличенные зоны нажатия (56 dp+)</string>
     <string name="confirm_steps">Подтверждение шагов</string>
