@@ -90,7 +90,7 @@ main{max-width:1580px;margin:0 auto;padding:24px}
 .pane-title span{font-weight:400;color:#59656b}
 .program-code{margin:0;background:#e6e9e8;border:1px solid #b1babc;padding:3px 4px;overflow:auto;white-space:pre;font-size:8px;line-height:1.45;min-height:105px}
 .program-code .line{display:block;padding:0 3px;color:#252e33}.program-code .line.current{background:#a9c9dc;outline:1px solid #5c8daf}.program-code .line i{display:inline-block;width:9px;color:#ba3030;font-style:normal}.program-code .line b{display:inline-block;width:16px;color:#777e82;font-weight:400}.program-code em{font-style:normal;color:#225d92;font-weight:800}.program-code strong{color:#168349}
-.program-actions{display:flex;gap:5px;margin-top:5px}
+.program-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.program-actions button{flex:1 1 auto}
 .program-actions button,.editor-actions button,.primary-btn{border:1px solid #858f93;background:linear-gradient(#f5f5ee,#d0d4d2);color:#29343a;border-radius:3px;font-size:8px;padding:4px 7px}
 .program-note,.subnote{font-size:7px;color:#4c5a61;margin-top:5px}
 .editor-area{margin-top:5px;padding:5px;background:#edf0ef;border:1px solid #a3adb1}
