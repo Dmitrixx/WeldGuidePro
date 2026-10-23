@@ -64,6 +64,29 @@
       "  WAIT SEC 0.5",
       "  $OUT[3] = FALSE",
       "END"
+    ],
+    fixture: [
+      "DEF FIXTURE_SEQUENCE()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[2] = TRUE",
+      "  WAIT SEC 1",
+      "  $OUT[2] = FALSE",
+      "  $OUT[1] = FALSE",
+      "END"
+    ],
+    "cell-ready": [
+      "DEF CELL_READY()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = FALSE",
+      "  $OUT[2] = FALSE",
+      "  $OUT[3] = FALSE",
+      "  WAIT SEC 0.5",
+      "  $OUT[3] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[3] = FALSE",
+      "END"
     ]
   };
   const PROGRAM_META = {
@@ -72,7 +95,9 @@
     sequence:{name:"OUTPUT_SEQUENCE.SRC",description:"Последовательно включает и выключает $OUT[1], $OUT[2] и $OUT[3] с паузой между сигналами."},
     ptp:{name:"PTP_DEMO.SRC",description:"Показывает строку PTP P1 в учебном интерпретаторе. Точка P1 условная, реальная траектория не рассчитывается."},
     "signal-seq":{name:"SIGNAL_SEQUENCE.SRC",description:"Одновременно устанавливает два виртуальных выхода, выдерживает паузу и выключает их. Физическое оборудование не подключено."},
-    "io-check":{name:"IO_CHECK.SRC",description:"Последовательно проверяет три виртуальных выхода $OUT[1]–$OUT[3] с короткими паузами."}
+    "io-check":{name:"IO_CHECK.SRC",description:"Последовательно проверяет три виртуальных выхода $OUT[1]–$OUT[3] с короткими паузами."},
+    fixture:{name:"FIXTURE_SEQUENCE.SRC",description:"Учебный сценарий: включить условный зажим OUT 1, затем индикатор цикла OUT 2, выдержать паузу и выключить сигналы. Не подключать к реальной ячейке без проверки I/O-карты."},
+    "cell-ready":{name:"CELL_READY.SRC",description:"Учебная подготовка: сбросить три виртуальных сигнала, выдержать паузу и кратко включить сигнал готовности OUT 3."}
   };
   const state = {
     mode:"T1", ov:10, estop:false, drives:false, running:false,
@@ -144,13 +169,15 @@
     state.programLines=[...selected];state.currentLine=0;state.outputs={1:false,2:false,3:false};
     const meta=PROGRAM_META[key];
     $("programFilename").textContent=meta.name;
+    $("programCode").setAttribute("aria-label","KRL program "+meta.name);
     $("exampleDescription").textContent=meta.description;
     try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));}catch(_){}
     renderProgram();renderOutputs();setView("program");
     addMessage("0000","Загружен пример: "+meta.name+". Проверьте режим, виртуальные приводы и код перед запуском.","info");
   }
   function renderOutputs(){
-    $("ioList").innerHTML=Object.entries(state.outputs).map(([n,on])=>'<div class="io-row"><span><i class="io-light '+(on?'on':'')+'"></i>$OUT['+n+']</span><b>'+(on?'TRUE':'FALSE')+'</b></div>').join("");
+    const labels={1:"Зажим · условно",2:"Индикатор цикла · условно",3:"Готовность · условно"};
+    $("ioList").innerHTML=Object.entries(state.outputs).map(([n,on])=>'<div class="io-row"><span><i class="io-light '+(on?'on':'')+'"></i><span class="io-label">$OUT['+n+'] <small>'+escapeHtml(labels[n]||"Виртуальный сигнал")+'</small></span></span><b>'+(on?'TRUE':'FALSE')+'</b></div>').join("");
   }
   // Offline pseudo-3D digital twin: educational geometry only, not robot kinematics.
   function renderRobot(){
