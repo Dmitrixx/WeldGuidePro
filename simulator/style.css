@@ -275,3 +275,5 @@ input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
 .scenario-footnote{margin:12px 0 0;color:#91a0ac;font-size:10px;line-height:1.5}
 @media(max-width:620px){.pendant-toolbar{gap:6px;padding:7px}.pendant-toolbar>div{width:100%;margin-right:0}.pendant-toolbar button{flex:1}.scenario-deck{padding:11px}.scenario-grid{grid-template-columns:1fr}.scenario-card p{min-height:0}.scenario-heading h2{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.pendant{transition:none}}
+
+#robotCanvas{touch-action:pan-y;cursor:grab}#robotCanvas:active{cursor:grabbing}
