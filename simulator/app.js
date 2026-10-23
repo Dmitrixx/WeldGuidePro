@@ -50,7 +50,7 @@
   };
   const state = {
     mode:"T1", ov:10, estop:false, drives:false, running:false,
-    activeAxis:null, frame:"JOINT", view:"program", coordMode:"axis",
+    activeAxis:null, deadman:false, frame:"JOINT", view:"program", coordMode:"axis",
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
     axes:[0,90,-90,0,0,0], programLines:[...DEFAULT_PROGRAM], keyboardShift:false,
     motionTimer:null, runTimer:null, runToken:0
@@ -227,6 +227,10 @@
     $("driveIndicator").classList.toggle("on",state.drives);
     $("driveIndicator").classList.toggle("off",!state.drives);
     $("sideDrives").textContent=state.drives?"Вкл.":"Выкл.";
+    $("deadmanBtn").classList.toggle("held",state.deadman);
+    $("deadmanBtn").setAttribute("aria-pressed",String(state.deadman));
+    $("deadmanState").textContent=state.deadman?"РАЗРЕШЕНИЕ АКТИВНО · УДЕРЖИВАЙ":"РАЗРЕШЕНИЕ НЕ АКТИВНО";
+    $("deadmanState").classList.toggle("active",state.deadman);
     $("runStatus").textContent=state.running?"RUN":"STOP";
     $("runStatus").classList.toggle("run",state.running);
     $("runStatus").classList.toggle("stop",!state.running);
@@ -277,6 +281,7 @@
   function startJog(axis,dir,button){
     if(state.estop){blockMovement("Движение заблокировано: активен E-STOP.");return;}
     if(state.mode!=="T1"&&state.mode!=="T2"){blockMovement("Ручное перемещение недоступно в режиме "+state.mode+".");return;}
+    if(!state.deadman){blockMovement("JOG запрещён: удерживай виртуальную кнопку разрешения движения.");return;}
     if(!state.drives){blockMovement("Включи виртуальные приводы кнопкой I / RESET.");return;}
     stopJog();
     state.activeAxis=axis;
@@ -516,6 +521,13 @@
   $("cartMode").addEventListener("click",()=>{state.coordMode="cart";$("cartMode").classList.add("selected");$("axisMode").classList.remove("selected");$("cartCoords").classList.remove("hidden");$("axisCoords").classList.add("hidden");});
   $("modeSelect").addEventListener("change",e=>setMode(e.target.value));
   $("modeKnob").addEventListener("click",()=>{const modes=["T1","T2","AUT","AUT EXT"];setMode(modes[(modes.indexOf(state.mode)+1)%modes.length]);});
+  const deadman=$("deadmanBtn");
+  const releaseDeadman=()=>{if(!state.deadman)return;state.deadman=false;stopJog();render();};
+  deadman.addEventListener("pointerdown",e=>{e.preventDefault();state.deadman=true;try{deadman.setPointerCapture(e.pointerId);}catch(_){}render();});
+  deadman.addEventListener("pointerup",releaseDeadman);
+  deadman.addEventListener("pointercancel",releaseDeadman);
+  deadman.addEventListener("lostpointercapture",releaseDeadman);
+  window.addEventListener("blur",releaseDeadman);
   $("ovSlider").addEventListener("input",e=>{state.ov=Number(e.target.value);render();});
   document.querySelectorAll(".frame").forEach(b=>b.addEventListener("click",()=>{state.frame=b.dataset.frame;render();}));
   $("drivesOnBtn").addEventListener("click",resetDrives);
