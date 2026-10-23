@@ -825,6 +825,24 @@
     $("pendant3dBtn").classList.remove("active");
     footer("Ракурс пульта сброшен.");
   });
+  // Drag directly on the offline robot viewport to orbit its camera; keep vertical page scrolling available.
+  const robotViewport=$("robotCanvas");
+  let cameraDrag=null;
+  robotViewport.addEventListener("pointerdown",e=>{
+    cameraDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:state.camera.yaw,zoom:state.camera.zoom};
+    try{robotViewport.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  robotViewport.addEventListener("pointermove",e=>{
+    if(!cameraDrag||cameraDrag.id!==e.pointerId)return;
+    const dx=e.clientX-cameraDrag.x,dy=e.clientY-cameraDrag.y;
+    state.camera.yaw=cameraDrag.yaw+dx*.009;
+    state.camera.zoom=clamp(cameraDrag.zoom-dy*.0015,.72,1.22);
+    renderRobot();
+  });
+  const releaseCameraDrag=e=>{if(cameraDrag&&(!e||cameraDrag.id===e.pointerId))cameraDrag=null;};
+  robotViewport.addEventListener("pointerup",releaseCameraDrag);
+  robotViewport.addEventListener("pointercancel",releaseCameraDrag);
+  robotViewport.addEventListener("lostpointercapture",releaseCameraDrag);
   document.querySelectorAll("[data-camera]").forEach(b=>b.addEventListener("click",()=>{
     switch(b.dataset.camera){
       case "left": state.camera.yaw-=Math.PI/12; break;
