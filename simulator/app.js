@@ -37,8 +37,40 @@
     ptp: [
       "DEF PTP_DEMO()",
       "  BAS(#INITMOV, 0)",
+      "  PTP HOME",
+      "  WAIT SEC 0.5",
       "  PTP P1",
       "  WAIT SEC 0.5",
+      "  PTP HOME",
+      "END"
+    ],
+    positioning: [
+      "DEF POSITIONING_DEMO()",
+      "  BAS(#INITMOV, 0)",
+      "  PTP HOME",
+      "  WAIT SEC 0.5",
+      "  PTP P1",
+      "  WAIT SEC 0.5",
+      "  PTP P2",
+      "  WAIT SEC 0.5",
+      "  PTP HOME",
+      "END"
+    ],
+    "cell-cycle": [
+      "DEF CELL_CYCLE()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = FALSE",
+      "  $OUT[2] = FALSE",
+      "  PTP HOME",
+      "  $OUT[1] = TRUE",
+      "  WAIT SEC 0.5",
+      "  PTP P1",
+      "  $OUT[2] = TRUE",
+      "  WAIT SEC 0.5",
+      "  PTP P2",
+      "  $OUT[2] = FALSE",
+      "  PTP HOME",
+      "  $OUT[1] = FALSE",
       "END"
     ],
     "signal-seq": [
@@ -93,7 +125,9 @@
     default:{name:"TRAINER_TEST.SRC",description:"Включает выход, выдерживает паузу, выключает выход и выполняет условное перемещение."},
     pulse:{name:"PULSE_OUTPUT.SRC",description:"Короткий импульс на $OUT[1]. Пример логики для лампы или учебного сигнала."},
     sequence:{name:"OUTPUT_SEQUENCE.SRC",description:"Последовательно включает и выключает $OUT[1], $OUT[2] и $OUT[3] с паузой между сигналами."},
-    ptp:{name:"PTP_DEMO.SRC",description:"Показывает строку PTP P1 в учебном интерпретаторе. Точка P1 условная, реальная траектория не рассчитывается."},
+    ptp:{name:"PTP_DEMO.SRC",description:"Учебное движение HOME → P1 → HOME. Интерполяция меняет шесть виртуальных осей; это не рассчитанная траектория робота KUKA."},
+    positioning:{name:"POSITIONING_DEMO.SRC",description:"Маршрут HOME → P1 → P2 → HOME. При каждой команде PTP виртуальный манипулятор анимированно меняет позу; все точки условные."},
+    "cell-cycle":{name:"CELL_CYCLE.SRC",description:"Учебный цикл: сбросить сигналы, перейти в HOME, включить условный зажим OUT 1, пройти P1 и P2, затем вернуться в HOME и выключить выходы. Без датчиков и реального оборудования."},
     "signal-seq":{name:"SIGNAL_SEQUENCE.SRC",description:"Одновременно устанавливает два виртуальных выхода, выдерживает паузу и выключает их. Физическое оборудование не подключено."},
     "io-check":{name:"IO_CHECK.SRC",description:"Последовательно проверяет три виртуальных выхода $OUT[1]–$OUT[3] с короткими паузами."},
     fixture:{name:"FIXTURE_SEQUENCE.SRC",description:"Учебный сценарий: включить условный зажим OUT 1, затем индикатор цикла OUT 2, выдержать паузу и выключить сигналы. Не подключать к реальной ячейке без проверки I/O-карты."},
@@ -105,7 +139,8 @@
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
     axes:[0,90,-90,0,0,0], cart:[500,0,600,0,0,0],
     programLines:[...DEFAULT_PROGRAM], keyboardShift:false,
-    motionTimer:null, runTimer:null, runToken:0
+    motionTimer:null, runTimer:null, runToken:0,
+    camera:{yaw:-Math.PI/4,zoom:1}
   };
   // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
   const limits = [[-185,185],[-5,155],[-350,75],[-350,350],[-125,125],[-350,350]];
@@ -191,7 +226,12 @@
     bg.addColorStop(0,"#17232f"); bg.addColorStop(1,"#0b1118");
     ctx.fillStyle=bg; ctx.fillRect(0,0,w,h);
     const rad=d=>d*Math.PI/180;
-    const project=p=>({x:w*.5+(p.x-p.y)*.72,y:h*.76-p.z*.72+(p.x+p.y)*.18});
+    const project=p=>{
+      const yaw=state.camera.yaw,zoom=state.camera.zoom;
+      const rx=p.x*Math.cos(yaw)-p.y*Math.sin(yaw);
+      const ry=p.x*Math.sin(yaw)+p.y*Math.cos(yaw);
+      return {x:w*.5+rx*.72*zoom,y:h*.76-p.z*.72*zoom+ry*.18*zoom};
+    };
     // Dark shop-floor grid in an isometric projection.
     ctx.save(); ctx.lineWidth=1; ctx.strokeStyle="#8ba3b31b";
     for(let v=-170;v<=170;v+=25){
@@ -477,17 +517,26 @@
       if(!m||!Number.isFinite(Number(m[1]))){addMessage("0004","Проверь формат WAIT SEC: например WAIT SEC 1.","error");return false;}
       const seconds=clamp(Number(m[1]),0,5);
       render();return await delay(seconds*1000,token);
-    }else if(/^PTP\s+P1\b/i.test(line)){
-      // This is a visual placeholder, not actual KUKA kinematics or a calculated trajectory.
-      const target=[20,65,-75,0,20,0];
-      const cartTarget=[550,120,500,0,20,0];
-      for(let n=1;n<=20;n++){
+    }else if(/^PTP\s+(?:HOME|P1|P2)\b/i.test(line)){
+      // Interpolate between illustrative waypoints; not real KUKA kinematics or a collision-checked path.
+      const name=line.match(/^PTP\s+(HOME|P1|P2)\b/i)[1].toUpperCase();
+      const waypoints={
+        HOME:{axes:[0,90,-90,0,0,0],cart:[500,0,600,0,0,0]},
+        P1:{axes:[20,65,-75,0,20,0],cart:[550,120,500,0,20,0]},
+        P2:{axes:[-25,45,-50,25,-15,35],cart:[620,-80,430,15,-15,35]}
+      };
+      const target=waypoints[name].axes,cartTarget=waypoints[name].cart;
+      const startAxes=[...state.axes],startCart=[...state.cart];
+      const duration=clamp(70000/Math.max(1,state.ov),650,1800);
+      const frames=24;
+      for(let n=1;n<=frames;n++){
         if(token!==state.runToken||state.estop)return false;
-        state.axes=state.axes.map((v,i)=>v+(target[i]-v)/(21-n));
-        state.cart=state.cart.map((v,i)=>v+(cartTarget[i]-v)/(21-n));
+        const t=n/frames,eased=t*t*(3-2*t);
+        state.axes=target.map((v,i)=>startAxes[i]+(v-startAxes[i])*eased);
+        state.cart=cartTarget.map((v,i)=>startCart[i]+(v-startCart[i])*eased);
         persistAxes();persistCart();
         render();
-        if(!(await delay(45,token)))return false;
+        if(!(await delay(duration/frames,token)))return false;
       }
     }else if(line && !/^(DEF\b|END\b|BAS\s*\(|;|\$[A-Z0-9_]+\s*=)/i.test(line)){
       addMessage("0004","Строка "+(index+1)+" не поддерживается учебным интерпретатором: "+line,"error");
@@ -558,7 +607,7 @@
       const line=item.line,i=item.index;
       if(/^DEF\b/i.test(line)||/^END\s*$/i.test(line))continue;
       if(/^BAS\s*\(\s*#INITMOV\s*,\s*0\s*\)\s*$/i.test(line))continue;
-      if(/^PTP\s+P1\s*$/i.test(line))continue;
+      if(/^PTP\s+(?:HOME|P1|P2)\s*$/i.test(line))continue;
       const out=line.match(/^\$OUT\[(\d+)\]\s*=\s*(TRUE|FALSE)$/i);
       if(out){
         const n=Number(out[1]);
@@ -570,7 +619,7 @@
         if(seconds>5)return "Строка "+(i+1)+": WAIT SEC ограничен 5 секундами в учебном режиме.";
         continue;
       }
-      return "Строка "+(i+1)+" не поддерживается учебным интерпретатором. Доступны DEF/END, BAS(#INITMOV, 0), $OUT[n], WAIT SEC до 5 секунд и PTP P1.";
+      return "Строка "+(i+1)+" не поддерживается учебным интерпретатором. Доступны DEF/END, BAS(#INITMOV, 0), $OUT[n], WAIT SEC до 5 секунд и учебные PTP HOME/P1/P2.";
     }
     return "";
   }
@@ -734,6 +783,14 @@
   $("applyProgramBtn").addEventListener("click",applyProgram);
   $("cancelEditBtn").addEventListener("click",()=>{$("editorArea").classList.add("hidden");$("programEditor").value=state.programLines.join("\n");updateCursorStatus();});
   $("saveProgramBtn").addEventListener("click",()=>{try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));footer("Программа сохранена на устройстве");addMessage("0000","Программа сохранена локально.","info");}catch(_){addMessage("0002","Не удалось сохранить программу в хранилище.","error");}});
+  document.querySelectorAll("[data-load-preset]").forEach(b=>b.addEventListener("click",()=>{
+    const key=b.dataset.loadPreset;
+    if(!PROGRAM_PRESETS[key])return;
+    setPage("simulator");
+    $("exampleSelect").value=key;
+    loadSelectedExample();
+    footer("Загружен практический сценарий: "+PROGRAM_META[key].name+". Выбери AUT, включи виртуальные приводы и нажми START.");
+  }));
   document.querySelectorAll("[data-open-program]").forEach(b=>b.addEventListener("click",()=>{
     const key=b.dataset.openProgram||"default";
     const selected=PROGRAM_PRESETS[key]||PROGRAM_PRESETS.default;
@@ -753,6 +810,38 @@
     state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];state.cart=[500,0,600,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));localStorage.setItem("wg_cart_values",JSON.stringify(state.cart));}catch(_){}state.frame="JOINT";state.messages=[];
     $("editorArea").classList.add("hidden");setView("program");renderProgram();
     addMessage("0000","Симулятор сброшен к исходным значениям.","info");render();
+  });
+  $("pendant3dBtn").addEventListener("click",()=>{
+    const pendant=document.querySelector(".pendant");
+    const enabled=!pendant.classList.contains("view-3d");
+    pendant.classList.toggle("view-3d",enabled);
+    $("pendant3dBtn").setAttribute("aria-pressed",String(enabled));
+    $("pendant3dBtn").classList.toggle("active",enabled);
+    footer(enabled?"Включён перспективный 3D-вид корпуса пульта.":"Обычный вид пульта.");
+  });
+  $("pendantResetViewBtn").addEventListener("click",()=>{
+    document.querySelector(".pendant").classList.remove("view-3d");
+    $("pendant3dBtn").setAttribute("aria-pressed","false");
+    $("pendant3dBtn").classList.remove("active");
+    footer("Ракурс пульта сброшен.");
+  });
+  document.querySelectorAll("[data-camera]").forEach(b=>b.addEventListener("click",()=>{
+    switch(b.dataset.camera){
+      case "left": state.camera.yaw-=Math.PI/12; break;
+      case "right": state.camera.yaw+=Math.PI/12; break;
+      case "zoom-in": state.camera.zoom=clamp(state.camera.zoom+0.1,0.72,1.22); break;
+      case "zoom-out": state.camera.zoom=clamp(state.camera.zoom-0.1,0.72,1.22); break;
+      case "reset": state.camera.yaw=-Math.PI/4;state.camera.zoom=1;break;
+    }
+    renderRobot();
+    footer("Ракурс робота обновлён · "+Math.round(state.camera.zoom*100)+"%");
+  }));
+  // The six physical-looking +/- key pairs act as hold-to-jog keys, as on a training pendant.
+  document.querySelectorAll("[data-status-key]").forEach(b=>{
+    const down=e=>{e.preventDefault();if(b._jogActive)return;const value=b.dataset.statusKey;startJog(Number(value.slice(0,-1)),value.endsWith("+")?1:-1,b);try{b.setPointerCapture(e.pointerId);}catch(_){};};
+    const up=e=>{if(e)e.preventDefault();if(b._jogActive)endJog(b);};
+    b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);
+    b.addEventListener("contextmenu",e=>e.preventDefault());
   });
   $("fullscreenBtn").addEventListener("click",async()=>{
     try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
