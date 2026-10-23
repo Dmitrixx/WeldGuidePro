@@ -230,3 +230,20 @@ input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
 .jog-grid>span.axis-active{color:#ffd1a3;background:#4b3727;box-shadow:inset 0 0 0 1px #9a6436}
 .deadman-button{touch-action:none;user-select:none;-webkit-user-select:none}
 #hmiClock{font:700 6px/1 monospace;color:#bec8ce;letter-spacing:.06em;white-space:nowrap}
+
+/* Tactile pendant finish: raised keys, engraved labels and instrument-like display. */
+.pendant{background:linear-gradient(132deg,#9aa2a8 0%,#707b84 13%,#505c66 56%,#343f49 100%);box-shadow:0 30px 54px #0009,inset 0 2px 2px #ffffff80,inset 0 -9px 18px #1c242b99}
+.pendant-face{position:relative}
+.side-key,.status-keys button,.right-key-pairs button,.arrow-pad button,.yellow-enter,.keyboard button,.numeric-cluster button,.softkey-row button,.top-round,.jog{transition:transform .07s ease,filter .07s ease,box-shadow .07s ease;box-shadow:inset 0 1px 0 #ffffff85,inset 0 -2px 0 #0002,0 2px 2px #0005}
+.side-key:active,.status-keys button:active,.right-key-pairs button:active,.arrow-pad button:active,.yellow-enter:active,.keyboard button:active,.numeric-cluster button:active,.softkey-row button:active,.top-round:active,.jog:active{transform:translateY(2px);filter:brightness(.9);box-shadow:inset 0 2px 4px #0005,0 0 0 #0000}
+.screen-frame{box-shadow:inset 0 0 0 2px #0c1116,inset 0 2px 5px #000b,0 2px 0 #aab1b6}
+.screen-bezel{background:linear-gradient(#1a2025,#0e1317);letter-spacing:.04em}
+.hmi{box-shadow:inset 0 0 0 1px #ffffff28,inset 0 0 16px #0002}
+.hmi-header{background:linear-gradient(#e4e8e7,#c6ccce)}
+.io-row{align-items:center}
+.io-label{display:flex;flex-direction:column;gap:1px}
+.io-label small{font-size:9px;color:var(--muted);font-weight:500}
+.program-note{border-left:3px solid var(--orange);padding:8px 10px;background:#222a32}
+.program-note b{color:#f0b77e}
+.deadman-button:active{transform:translateY(1px);filter:brightness(.92)}
+@media(max-width:620px){.pendant{padding:10px 8px;border-radius:23px 26px 19px 19px}.pendant:before{inset:4px}.io-label small{font-size:8px}}
