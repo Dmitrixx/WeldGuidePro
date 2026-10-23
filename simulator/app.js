@@ -78,13 +78,15 @@
     mode:"T1", ov:10, estop:false, drives:false, running:false,
     activeAxis:null, deadman:false, frame:"JOINT", view:"program", coordMode:"axis",
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
-    axes:[0,90,-90,0,0,0], programLines:[...DEFAULT_PROGRAM], keyboardShift:false,
+    axes:[0,90,-90,0,0,0], cart:[500,0,600,0,0,0],
+    programLines:[...DEFAULT_PROGRAM], keyboardShift:false,
     motionTimer:null, runTimer:null, runToken:0
   };
   // Approximate classroom limits for a KR 16-class arm; not controller calibration data.
   const limits = [[-185,185],[-5,155],[-350,75],[-350,350],[-125,125],[-350,350]];
   const clamp = (n,min,max)=>Math.max(min,Math.min(max,n));
   function persistAxes(){try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));}catch(_){}}
+  function persistCart(){try{localStorage.setItem("wg_cart_values",JSON.stringify(state.cart));}catch(_){}}
   const escapeHtml = (s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   function footer(text){ $("footerMessage").textContent=text; }
@@ -185,10 +187,12 @@
     const p0={x:0,y:0,z:17};
     const p1={x:0,y:0,z:43};
     const p2={x:0,y:0,z:69};
-    const p3=add(p2,dir(78,shoulderAngle,a1,0));
-    const p4=add(p3,dir(66,foreAngle,a1+rad(state.axes[3])*.12,0));
-    const toolHeading=a1+rad(state.axes[5])*.16;
-    const p5=add(p4,dir(28,wristAngle,toolHeading,0));
+    const cartShift={x:(state.cart[0]-500)*.12,y:state.cart[1]*.12,z:(state.cart[2]-600)*.12};
+    let p3=add(p2,dir(78,shoulderAngle,a1,0));
+    let p4=add(p3,dir(66,foreAngle,a1+rad(state.axes[3])*.12,0));
+    const toolHeading=a1+rad(state.axes[5])*.16+rad(state.cart[5])*.12;
+    let p5=add(p4,dir(28,wristAngle+rad(state.cart[4])*.12,toolHeading,0));
+    p3=add(p3,cartShift);p4=add(p4,cartShift);p5=add(p5,cartShift);
     // Pedestal, with layered bevels and highlights.
     function ellipse(x,y,rx,ry,fill,stroke){
       ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
@@ -278,19 +282,28 @@
     $("runStatus").textContent=state.running?"RUN":"STOP";
     $("runStatus").classList.toggle("run",state.running);
     $("runStatus").classList.toggle("stop",!state.running);
-    $("sideAxis").textContent=state.activeAxis?"A"+state.activeAxis:"—";
+    const jogLabels=state.frame==="JOINT"?["A1","A2","A3","A4","A5","A6"]:["X","Y","Z","A","B","C"];
+    document.querySelectorAll("[data-axis-label]").forEach(el=>{
+      const axis=Number(el.dataset.axisLabel);
+      el.textContent=jogLabels[axis-1];
+      el.classList.toggle("axis-active",state.activeAxis===axis);
+    });
+    $("jogTypeLabel").textContent=state.frame==="JOINT"?"JOINT":"CARTESIAN";
+    $("sideAxis").textContent=state.activeAxis?jogLabels[state.activeAxis-1]:"—";
     $("sideAxis").style.color=state.activeAxis?"var(--orange)":"";
     $("stateText").textContent=state.estop?"Аварийный стоп активен":state.running?"Выполняется тестовая программа":state.drives?"Виртуальные приводы включены":"Готов к обучению";
     $("stateDot").className="state-dot"+(state.estop?" error":state.running||state.drives?"":" warning");
     $("frameText").textContent="Система координат: "+state.frame;
     $("runText").textContent=state.running?"Программа выполняется":"Программа остановлена";
     state.axes.forEach((v,i)=>$("a"+(i+1)).textContent=v.toFixed(1)+"°");
-    $("x").textContent=(500+state.axes[0]*2).toFixed(0)+" mm";
-    $("y").textContent=(state.axes[1]*3).toFixed(0)+" mm";
-    $("z").textContent=(600+state.axes[2]*1.5).toFixed(0)+" mm";
-    $("ca").textContent=state.axes[3].toFixed(1)+"°";
-    $("cb").textContent=state.axes[4].toFixed(1)+"°";
-    $("cc").textContent=state.axes[5].toFixed(1)+"°";
+    $("x").textContent=state.cart[0].toFixed(1)+" mm";
+    $("y").textContent=state.cart[1].toFixed(1)+" mm";
+    $("z").textContent=state.cart[2].toFixed(1)+" mm";
+    $("ca").textContent=state.cart[3].toFixed(1)+"°";
+    $("cb").textContent=state.cart[4].toFixed(1)+"°";
+    $("cc").textContent=state.cart[5].toFixed(1)+"°";
+    const clock=$("hmiClock");
+    if(clock)clock.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
     $("modeSelect").value=state.mode;
     $("estopBtn").classList.toggle("active",state.estop);
     document.querySelectorAll(".frame").forEach(b=>b.classList.toggle("selected",b.dataset.frame===state.frame));
@@ -356,16 +369,22 @@
     if(!state.deadman){blockMovement("JOG запрещён: удерживай виртуальную кнопку разрешения движения.");return;}
     if(!state.drives){blockMovement("Включи виртуальные приводы кнопкой I / RESET.");return;}
     stopJog();
+    const jointMode=state.frame==="JOINT";
     state.activeAxis=axis;
     button.classList.add("pressed");button._jogActive=true;
     const tick=()=>{
       if(state.activeAxis!==axis||state.estop||!state.drives||!button._jogActive){stopJog();return;}
-      const rate=(state.ov/100)*1.4;
-      const [min,max]=limits[axis-1];
-      const next=clamp(state.axes[axis-1]+dir*rate,min,max);
-      if(next===state.axes[axis-1]){stopJog();addMessage("0000","Достигнут учебный предел оси A"+axis+".","info");return;}
-      state.axes[axis-1]=next;
-      persistAxes();
+      const values=jointMode?state.axes:state.cart;
+      const rate=(state.ov/100)*(jointMode||axis>=4?1.4:3.0);
+      const [min,max]=jointMode?limits[axis-1]:[[-1000,1000],[-1000,1000],[0,1800],[-360,360],[-180,180],[-360,360]][axis-1];
+      const next=clamp(values[axis-1]+dir*rate,min,max);
+      if(next===values[axis-1]){
+        stopJog();
+        addMessage("0000","Достигнут учебный предел "+(jointMode?"оси ":"координаты ")+(jointMode?"A":"XYZABC")[axis-1]+axis+".","info");
+        return;
+      }
+      values[axis-1]=next;
+      if(jointMode)persistAxes();else persistCart();
       render();
     };
     tick();
@@ -433,10 +452,12 @@
     }else if(/^PTP\s+P1\b/i.test(line)){
       // This is a visual placeholder, not actual KUKA kinematics or a calculated trajectory.
       const target=[20,65,-75,0,20,0];
+      const cartTarget=[550,120,500,0,20,0];
       for(let n=1;n<=20;n++){
         if(token!==state.runToken||state.estop)return false;
         state.axes=state.axes.map((v,i)=>v+(target[i]-v)/(21-n));
-        persistAxes();
+        state.cart=state.cart.map((v,i)=>v+(cartTarget[i]-v)/(21-n));
+        persistAxes();persistCart();
         render();
         if(!(await delay(45,token)))return false;
       }
@@ -701,7 +722,7 @@
   $("clearProgressBtn").addEventListener("click",()=>{document.querySelectorAll("[data-task]").forEach(b=>b.checked=false);updateProgress();});
   $("resetSimBtn").addEventListener("click",()=>{
     stopProgram("Симулятор сброшен.");stopJog();
-    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));}catch(_){}state.frame="JOINT";state.messages=[];
+    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];state.cart=[500,0,600,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));localStorage.setItem("wg_cart_values",JSON.stringify(state.cart));}catch(_){}state.frame="JOINT";state.messages=[];
     $("editorArea").classList.add("hidden");setView("program");renderProgram();
     addMessage("0000","Симулятор сброшен к исходным значениям.","info");render();
   });
@@ -709,7 +730,7 @@
     try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}
     catch(_){footer("Полноэкранный режим недоступен на этом устройстве");}
   });
-  document.querySelectorAll(".keyboard button,.numeric-cluster button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".keyboard button,.numeric-cluster button,.status-keys button").forEach(b=>b.addEventListener("click",()=>{
     if($("editorArea").classList.contains("hidden"))return;
     const t=$("programEditor"),key=b.textContent.trim();
     if(key==="SHIFT"){
@@ -763,6 +784,11 @@
     const savedAxes=JSON.parse(localStorage.getItem("wg_axis_values")||"null");
     if(Array.isArray(savedAxes)&&savedAxes.length===6&&savedAxes.every(Number.isFinite)){
       state.axes=savedAxes.map((v,i)=>clamp(v,limits[i][0],limits[i][1]));
+    }
+    const savedCart=JSON.parse(localStorage.getItem("wg_cart_values")||"null");
+    const cartLimits=[[-1000,1000],[-1000,1000],[0,1800],[-360,360],[-180,180],[-360,360]];
+    if(Array.isArray(savedCart)&&savedCart.length===6&&savedCart.every(Number.isFinite)){
+      state.cart=savedCart.map((v,i)=>clamp(v,cartLimits[i][0],cartLimits[i][1]));
     }
     const active=localStorage.getItem("wg_active_page");
     if(active&&document.getElementById("page-"+active))setPage(active);
