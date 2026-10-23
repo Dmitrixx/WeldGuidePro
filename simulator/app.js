@@ -79,6 +79,23 @@
     if(!state.messages.length){list.innerHTML='<div class="message info">Нет активных сообщений</div>';return;}
     list.innerHTML=state.messages.map(m=>'<div class="message '+m.type+'"><b>'+escapeHtml(m.code)+': '+escapeHtml(m.text)+'</b><small>'+escapeHtml(m.time)+'</small></div>').join("");
   }
+  function updateCursorStatus(){
+    const strip=$("programCursorStatus");
+    if(!strip)return;
+    if(!$("editorArea").classList.contains("hidden")){
+      const editor=$("programEditor");
+      const before=editor.value.slice(0,editor.selectionStart);
+      const lineNo=before.split("\n").length;
+      const column=before.length-before.lastIndexOf("\n");
+      const lineCount=Math.max(1,editor.value.split("\n").length);
+      const selected=editor.selectionStart!==editor.selectionEnd?" · RANGE":"";
+      strip.textContent="EDIT · ZEILE "+String(lineNo).padStart(2,"0")+"/"+String(lineCount).padStart(2,"0")+" · SPALTE "+String(column).padStart(2,"0")+selected;
+    }else{
+      const total=Math.max(1,state.programLines.length);
+      const line=clamp(state.currentLine,0,total-1)+1;
+      strip.textContent=(state.running?"RUN":"PROGRAM")+" · ZEILE "+String(line).padStart(2,"0")+"/"+String(total).padStart(2,"0")+" · "+(state.running?"ACTIVE":"READY");
+    }
+  }
   function renderProgram(){
     const pre=$("programCode");
     pre.innerHTML=state.programLines.map((line,i)=>{
@@ -89,6 +106,7 @@
       return '<span class="line'+(i===state.currentLine?' current':'')+'"><i>'+(i===state.currentLine?'▶':'')+'</i><b>'+(i+1)+'</b> '+safe+'</span>';
     }).join("");
     if($("editorArea").classList.contains("hidden")) $("programEditor").value=state.programLines.join("\n");
+    updateCursorStatus();
   }
   function loadSelectedExample(){
     const key=$("exampleSelect").value;
@@ -253,6 +271,34 @@
     document.querySelectorAll(".program-code .line").forEach((el,i)=>el.classList.toggle("current",i===state.currentLine));
     renderOutputs();
     renderRobot();
+    updateCursorStatus();
+  }
+  function focusProgramLine(){
+    const lines=$("programCode").querySelectorAll(".line");
+    const target=lines[clamp(state.currentLine,0,Math.max(0,lines.length-1))];
+    if(target)target.scrollIntoView({block:"nearest",inline:"nearest"});
+    updateCursorStatus();
+  }
+  function moveEditorCaret(direction){
+    const t=$("programEditor"),value=t.value,pos=t.selectionStart;
+    let next=pos;
+    if(direction==="left")next=Math.max(0,pos-1);
+    else if(direction==="right")next=Math.min(value.length,pos+1);
+    else{
+      const lineStart=value.lastIndexOf("\n",pos-1)+1;
+      const column=pos-lineStart;
+      const lineIndex=value.slice(0,pos).split("\n").length-1;
+      const starts=[0];
+      for(let i=0;i<value.length;i++)if(value[i]==="\n")starts.push(i+1);
+      const targetLine=clamp(lineIndex+(direction==="up"?-1:1),0,starts.length-1);
+      const targetStart=starts[targetLine];
+      const targetEnd=value.indexOf("\n",targetStart);
+      const targetLength=(targetEnd<0?value.length:targetEnd)-targetStart;
+      next=targetStart+Math.min(column,targetLength);
+    }
+    t.setSelectionRange(next,next);
+    t.focus();
+    updateCursorStatus();
   }
   function setView(view){
     state.view=view;
@@ -539,25 +585,40 @@
   $("startBtn").addEventListener("click",()=>runProgram(false));
   $("hardwareStart").addEventListener("click",()=>runProgram(false));
   $("stepBtn").addEventListener("click",()=>runProgram(true));
-  $("hardwareBack").addEventListener("click",()=>{stopProgram("Переход на предыдущую строку.");state.currentLine=Math.max(0,state.currentLine-1);renderProgram();render();});
+  $("hardwareBack").addEventListener("click",()=>{stopProgram("Переход на предыдущую строку.");state.currentLine=Math.max(0,state.currentLine-1);renderProgram();render();focusProgramLine();});
   $("ackBtn").addEventListener("click",()=>{state.messages=[];renderMessages();$("messageCount").textContent="0";footer("Сообщения подтверждены в симуляторе");});
-  $("enterKey").addEventListener("click",()=>{$("ackBtn").click();});
+  $("enterKey").addEventListener("click",()=>{$("yellowEnter").click();});
   $("yellowEnter").addEventListener("click",()=>{
     if(!$("editorArea").classList.contains("hidden")){
       const t=$("programEditor"),start=t.selectionStart,end=t.selectionEnd;
       t.setRangeText("\n",start,end,"end");
       t.focus();
+      updateCursorStatus();
       footer("Перенос строки вставлен в редактор");
+    }else if(state.view==="messages"){
+      $("ackBtn").click();
+    }else if(state.view==="program"){
+      openProgramEditor();
     }else{
-      footer("ENTER: подтверждение учебного действия");
+      footer("ENTER · подтверждено окно "+state.view.toUpperCase());
     }
   });
   document.querySelectorAll(".arrow-pad button").forEach(b=>b.addEventListener("click",()=>{
-    if(b.dataset.arrow==="up")state.currentLine=Math.max(0,state.currentLine-1);
-    if(b.dataset.arrow==="down")state.currentLine=Math.min(state.programLines.length-1,state.currentLine+1);
-    if(b.dataset.arrow==="left")setView("program");
-    if(b.dataset.arrow==="right")setView("position");
-    renderProgram();render();footer("Навигация по учебному экрану");
+    const direction=b.dataset.arrow;
+    if(!$("editorArea").classList.contains("hidden")){
+      moveEditorCaret(direction);
+      footer("Курсор редактора: "+$("programCursorStatus").textContent);
+      return;
+    }
+    if(direction==="up")state.currentLine=Math.max(0,state.currentLine-1);
+    if(direction==="down")state.currentLine=Math.min(state.programLines.length-1,state.currentLine+1);
+    if(direction==="left"||direction==="right"){
+      const views=["program","position","io","messages"];
+      const index=Math.max(0,views.indexOf(state.view));
+      const delta=direction==="left"?-1:1;
+      setView(views[(index+delta+views.length)%views.length]);
+    }
+    renderProgram();render();focusProgramLine();footer("Навигация KSS · "+$("programCursorStatus").textContent);
   }));
   document.querySelectorAll(".jog").forEach(b=>{
     const down=e=>{e.preventDefault();if(b._jogActive)return;startJog(Number(b.dataset.axis),Number(b.dataset.dir),b);};
@@ -569,6 +630,16 @@
   $("loadExampleBtn").addEventListener("click",loadSelectedExample);
   $("exampleSelect").addEventListener("change",()=>{$("exampleDescription").textContent=(PROGRAM_META[$("exampleSelect").value]||PROGRAM_META.default).description;});
   $("editProgramBtn").addEventListener("click",openProgramEditor);
+  $("programCode").addEventListener("click",e=>{
+    if(!$("editorArea").classList.contains("hidden"))return;
+    const line=e.target.closest(".line");
+    if(!line)return;
+    state.currentLine=Array.prototype.indexOf.call($("programCode").children,line);
+    renderProgram();render();focusProgramLine();
+    footer("Выбрана строка KRL "+String(state.currentLine+1).padStart(2,"0"));
+  });
+  const cursorEditor=$("programEditor");
+  ["input","keyup","click","select","mouseup"].forEach(eventName=>cursorEditor.addEventListener(eventName,updateCursorStatus));
   $("importProgramBtn").addEventListener("click",()=>$("importProgramFile").click());
   $("exportProgramBtn").addEventListener("click",exportProgram);
   $("importProgramFile").addEventListener("change",e=>{
@@ -576,7 +647,7 @@
     e.target.value="";
   });
   $("applyProgramBtn").addEventListener("click",applyProgram);
-  $("cancelEditBtn").addEventListener("click",()=>{$("editorArea").classList.add("hidden");$("programEditor").value=state.programLines.join("\n");});
+  $("cancelEditBtn").addEventListener("click",()=>{$("editorArea").classList.add("hidden");$("programEditor").value=state.programLines.join("\n");updateCursorStatus();});
   $("saveProgramBtn").addEventListener("click",()=>{try{localStorage.setItem("wg_krl_program",state.programLines.join("\n"));footer("Программа сохранена на устройстве");addMessage("0000","Программа сохранена локально.","info");}catch(_){addMessage("0002","Не удалось сохранить программу в хранилище.","error");}});
   document.querySelectorAll("[data-open-program]").forEach(b=>b.addEventListener("click",()=>{
     const key=b.dataset.openProgram||"default";
@@ -630,6 +701,7 @@
       const start=t.selectionStart,end=t.selectionEnd;
       t.setRangeText("\n",start,end,"end");
       t.focus();
+      updateCursorStatus();
       return;
     }
     let value=key==="SPACE"?" ":key;
@@ -643,6 +715,7 @@
     const start=t.selectionStart,end=t.selectionEnd;
     t.setRangeText(value,start,end,"end");
     t.focus();
+    updateCursorStatus();
   }));
 
   try{
