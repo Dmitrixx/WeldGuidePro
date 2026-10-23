@@ -217,3 +217,10 @@ input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
 .deadman-button b,.deadman-button small{display:block}.deadman-button b{font-size:11px}.deadman-button small{margin-top:2px;color:#aebac4;font-size:9px}
 .deadman-state{margin-top:8px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.08em;color:#e3b66d}
 .deadman-state.active{color:#43d49a}
+
+
+/* KSS-style program cursor / editor location strip. */
+.program-cursor-status{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:19px;padding:3px 6px;border:1px solid #aab5b8;border-top:0;background:linear-gradient(#c2cbce,#aebbc0);color:#27343b;font:700 7px/1.2 "Lucida Console",Consolas,monospace;letter-spacing:.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.program-code .line{cursor:pointer}
+.program-code .line:active{background:#c2d8e6}
+@media(max-width:680px){.program-cursor-status{min-height:16px;font-size:6px;padding:2px 4px}}
