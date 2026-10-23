@@ -224,3 +224,9 @@ input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
 .program-code .line{cursor:pointer}
 .program-code .line:active{background:#c2d8e6}
 @media(max-width:680px){.program-cursor-status{min-height:16px;font-size:6px;padding:2px 4px}}
+
+/* More tactile control feedback and frame-specific JOG labels. */
+.jog-grid>span[data-axis-label]{border-radius:4px;padding:3px 5px;transition:background .12s,color .12s}
+.jog-grid>span.axis-active{color:#ffd1a3;background:#4b3727;box-shadow:inset 0 0 0 1px #9a6436}
+.deadman-button{touch-action:none;user-select:none;-webkit-user-select:none}
+#hmiClock{font:700 6px/1 monospace;color:#bec8ce;letter-spacing:.06em;white-space:nowrap}
