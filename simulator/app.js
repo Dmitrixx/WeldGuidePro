@@ -460,6 +460,7 @@
   function openProgramEditor(){
     $("editorArea").classList.remove("hidden");
     $("programEditor").focus();
+    updateCursorStatus();
     footer("Редактор учебного кода открыт");
   }
   function validateProgram(lines){
@@ -690,6 +691,7 @@
       if(start!==end)t.setRangeText("",start,end,"end");
       else if(start>0)t.setRangeText("",start-1,end,"end");
       t.focus();
+      updateCursorStatus();
       return;
     }
     if(["CTRL","ALT","STR"].includes(key)){
