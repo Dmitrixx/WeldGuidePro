@@ -40,13 +40,39 @@
       "  PTP P1",
       "  WAIT SEC 0.5",
       "END"
+    ],
+    "signal-seq": [
+      "DEF SIGNAL_SEQUENCE()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = TRUE",
+      "  $OUT[2] = TRUE",
+      "  WAIT SEC 1",
+      "  $OUT[1] = FALSE",
+      "  $OUT[2] = FALSE",
+      "END"
+    ],
+    "io-check": [
+      "DEF IO_CHECK()",
+      "  BAS(#INITMOV, 0)",
+      "  $OUT[1] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[1] = FALSE",
+      "  $OUT[2] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[2] = FALSE",
+      "  $OUT[3] = TRUE",
+      "  WAIT SEC 0.5",
+      "  $OUT[3] = FALSE",
+      "END"
     ]
   };
   const PROGRAM_META = {
     default:{name:"TRAINER_TEST.SRC",description:"Включает выход, выдерживает паузу, выключает выход и выполняет условное перемещение."},
     pulse:{name:"PULSE_OUTPUT.SRC",description:"Короткий импульс на $OUT[1]. Пример логики для лампы или учебного сигнала."},
     sequence:{name:"OUTPUT_SEQUENCE.SRC",description:"Последовательно включает и выключает $OUT[1], $OUT[2] и $OUT[3] с паузой между сигналами."},
-    ptp:{name:"PTP_DEMO.SRC",description:"Показывает строку PTP P1 в учебном интерпретаторе. Точка P1 условная, реальная траектория не рассчитывается."}
+    ptp:{name:"PTP_DEMO.SRC",description:"Показывает строку PTP P1 в учебном интерпретаторе. Точка P1 условная, реальная траектория не рассчитывается."},
+    "signal-seq":{name:"SIGNAL_SEQUENCE.SRC",description:"Одновременно устанавливает два виртуальных выхода, выдерживает паузу и выключает их. Физическое оборудование не подключено."},
+    "io-check":{name:"IO_CHECK.SRC",description:"Последовательно проверяет три виртуальных выхода $OUT[1]–$OUT[3] с короткими паузами."}
   };
   const state = {
     mode:"T1", ov:10, estop:false, drives:false, running:false,
@@ -563,7 +589,16 @@
     else setView("program");
   }));
   document.querySelectorAll(".hmi-tab").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
-  document.querySelectorAll("[data-soft]").forEach(b=>b.addEventListener("click",()=>{setView(b.dataset.soft);footer("Выбрано окно: "+b.textContent);}));
+  document.querySelectorAll("[data-soft]").forEach(b=>b.addEventListener("click",()=>{
+    if(b.classList.contains("esc-key")){
+      if(!$("editorArea").classList.contains("hidden"))$("cancelEditBtn").click();
+      else setView("messages");
+      footer("ESC · возврат из текущего действия");
+      return;
+    }
+    setView(b.dataset.soft);
+    footer("Выбрано окно: "+b.textContent);
+  }));
   $("axisMode").addEventListener("click",()=>{state.coordMode="axis";$("axisMode").classList.add("selected");$("cartMode").classList.remove("selected");$("axisCoords").classList.remove("hidden");$("cartCoords").classList.add("hidden");});
   $("cartMode").addEventListener("click",()=>{state.coordMode="cart";$("cartMode").classList.add("selected");$("axisMode").classList.remove("selected");$("cartCoords").classList.remove("hidden");$("axisCoords").classList.add("hidden");});
   $("modeSelect").addEventListener("change",e=>setMode(e.target.value));
