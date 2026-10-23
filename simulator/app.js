@@ -380,7 +380,8 @@
       const next=clamp(values[axis-1]+dir*rate,min,max);
       if(next===values[axis-1]){
         stopJog();
-        addMessage("0000","Достигнут учебный предел "+(jointMode?"оси ":"координаты ")+(jointMode?"A":"XYZABC")[axis-1]+axis+".","info");
+        const itemLabel=jointMode?"A"+axis:["X","Y","Z","A","B","C"][axis-1];
+        addMessage("0000","Достигнут учебный предел "+(jointMode?"оси ":"координаты ")+itemLabel+".","info");
         return;
       }
       values[axis-1]=next;
