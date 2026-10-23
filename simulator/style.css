@@ -208,3 +208,12 @@ input[type=range]{width:100%;accent-color:var(--orange);margin:3px 0}
   .side-panel{display:block;padding:12px}.side-heading h2{font-size:16px}.card-grid,.two-cards{grid-template-columns:1fr}.info-card{padding:15px}.table-card th,.table-card td{padding:10px}.step-list>div{gap:8px;padding:10px}.step-list button{font-size:9px;padding:6px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Hold-to-enable control: educational imitation of the KCP enabling switch. */
+.deadman-button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:1px solid #6e7c87;border-radius:7px;background:linear-gradient(180deg,#3a4651,#252d35);color:#edf2f5;box-shadow:inset 0 1px #ffffff14,0 3px 0 #12171b}
+.deadman-button:active,.deadman-button.held{transform:translateY(2px);box-shadow:inset 0 2px 5px #0008;background:linear-gradient(180deg,#26332f,#1c2724)}
+.deadman-lamp{width:12px;height:12px;flex:none;border-radius:50%;background:#64717a;border:2px solid #1a2025;box-shadow:0 0 0 2px #4b5861}
+.deadman-button.held .deadman-lamp{background:#43d49a;box-shadow:0 0 9px #43d49a,0 0 0 2px #4b5861}
+.deadman-button b,.deadman-button small{display:block}.deadman-button b{font-size:11px}.deadman-button small{margin-top:2px;color:#aebac4;font-size:9px}
+.deadman-state{margin-top:8px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.08em;color:#e3b66d}
+.deadman-state.active{color:#43d49a}
