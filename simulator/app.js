@@ -134,7 +134,7 @@
     "cell-ready":{name:"CELL_READY.SRC",description:"Учебная подготовка: сбросить три виртуальных сигнала, выдержать паузу и кратко включить сигнал готовности OUT 3."}
   };
   const state = {
-    mode:"T1", ov:10, estop:false, drives:false, running:false,
+    mode:"T1", ov:10, estop:false, drives:false, running:false, paused:false,
     activeAxis:null, deadman:false, frame:"JOINT", view:"program", coordMode:"axis",
     currentLine:0, messages:[], outputs:{1:false,2:false,3:false},
     axes:[0,90,-90,0,0,0], cart:[500,0,600,0,0,0],
@@ -346,9 +346,12 @@
     $("deadmanBtn").setAttribute("aria-pressed",String(state.deadman));
     $("deadmanState").textContent=state.deadman?"РАЗРЕШЕНИЕ АКТИВНО · УДЕРЖИВАЙ":"РАЗРЕШЕНИЕ НЕ АКТИВНО";
     $("deadmanState").classList.toggle("active",state.deadman);
-    $("runStatus").textContent=state.running?"RUN":"STOP";
-    $("runStatus").classList.toggle("run",state.running);
+    $("runStatus").textContent=state.paused?"PAUSE":state.running?"RUN":"STOP";
+    $("runStatus").classList.toggle("run",state.running&&!state.paused);
     $("runStatus").classList.toggle("stop",!state.running);
+    $("runStatus").classList.toggle("paused",state.paused);
+    const pauseBtn=$("pauseBtn");
+    if(pauseBtn){pauseBtn.textContent=state.paused?"▶ RESUME":"Ⅱ PAUSE";pauseBtn.classList.toggle("active",state.paused);pauseBtn.setAttribute("aria-pressed",String(state.paused));}
     const jogLabels=state.frame==="JOINT"?["A1","A2","A3","A4","A5","A6"]:["X","Y","Z","A","B","C"];
     document.querySelectorAll("[data-axis-label]").forEach(el=>{
       const axis=Number(el.dataset.axisLabel);
@@ -358,10 +361,10 @@
     $("jogTypeLabel").textContent=state.frame==="JOINT"?"JOINT":"CARTESIAN";
     $("sideAxis").textContent=state.activeAxis?jogLabels[state.activeAxis-1]:"—";
     $("sideAxis").style.color=state.activeAxis?"var(--orange)":"";
-    $("stateText").textContent=state.estop?"Аварийный стоп активен":state.running?"Выполняется тестовая программа":state.drives?"Виртуальные приводы включены":"Готов к обучению";
+    $("stateText").textContent=state.estop?"Аварийный стоп активен":state.paused?"Программа приостановлена":state.running?"Выполняется тестовая программа":state.drives?"Виртуальные приводы включены":"Готов к обучению";
     $("stateDot").className="state-dot"+(state.estop?" error":state.running||state.drives?"":" warning");
     $("frameText").textContent="Система координат: "+state.frame;
-    $("runText").textContent=state.running?"Программа выполняется":"Программа остановлена";
+    $("runText").textContent=state.paused?"Программа на паузе":state.running?"Программа выполняется":"Программа остановлена";
     state.axes.forEach((v,i)=>$("a"+(i+1)).textContent=v.toFixed(1)+"°");
     $("x").textContent=state.cart[0].toFixed(1)+" mm";
     $("y").textContent=state.cart[1].toFixed(1)+" mm";
@@ -471,6 +474,7 @@
   function stopProgram(message="Программа остановлена."){
     state.runToken++;
     state.running=false;
+    state.paused=false;
     if(state.runTimer!==null){clearTimeout(state.runTimer);state.runTimer=null;}
     stopJog();
     render();
@@ -495,11 +499,24 @@
   }
   function delay(ms,token){
     return new Promise(resolve=>{
-      state.runTimer=setTimeout(()=>{
-        state.runTimer=null;
-        resolve(token===state.runToken&&!state.estop);
-      },ms);
+      let remaining=ms;
+      let previous=performance.now();
+      const tick=()=>{
+        if(token!==state.runToken||state.estop){state.runTimer=null;resolve(false);return;}
+        const now=performance.now();
+        if(!state.paused)remaining-=now-previous;
+        previous=now;
+        if(remaining<=0){state.runTimer=null;resolve(true);return;}
+        state.runTimer=setTimeout(tick,35);
+      };
+      state.runTimer=setTimeout(tick,35);
     });
+  }
+  function togglePause(){
+    if(!state.running){addMessage("0004","Пауза доступна только во время выполнения программы.","warning");return;}
+    state.paused=!state.paused;
+    addMessage("0000",state.paused?"Выполнение приостановлено. Нажми PAUSE / RESUME для продолжения.":"Выполнение продолжено.","info");
+    render();
   }
   async function executeLine(index,token){
     if(token!==state.runToken||state.estop)return false;
@@ -718,6 +735,7 @@
   $("hardwareStop").addEventListener("click",()=>{stopProgram("Программа остановлена кнопкой STOP.");addMessage("0000","Программа остановлена кнопкой STOP.","info");});
   $("startBtn").addEventListener("click",()=>runProgram(false));
   $("hardwareStart").addEventListener("click",()=>runProgram(false));
+  $("pauseBtn").addEventListener("click",togglePause);
   $("stepBtn").addEventListener("click",()=>runProgram(true));
   $("hardwareBack").addEventListener("click",()=>{stopProgram("Переход на предыдущую строку.");state.currentLine=Math.max(0,state.currentLine-1);renderProgram();render();focusProgramLine();});
   $("ackBtn").addEventListener("click",()=>{state.messages=[];renderMessages();$("messageCount").textContent="0";footer("Сообщения подтверждены в симуляторе");});
@@ -807,7 +825,7 @@
   $("clearProgressBtn").addEventListener("click",()=>{document.querySelectorAll("[data-task]").forEach(b=>b.checked=false);updateProgress();});
   $("resetSimBtn").addEventListener("click",()=>{
     stopProgram("Симулятор сброшен.");stopJog();
-    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];state.cart=[500,0,600,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));localStorage.setItem("wg_cart_values",JSON.stringify(state.cart));}catch(_){}state.frame="JOINT";state.messages=[];
+    state.mode="T1";state.ov=10;state.estop=false;state.drives=false;state.paused=false;state.currentLine=0;state.outputs={1:false,2:false,3:false};state.axes=[0,90,-90,0,0,0];state.cart=[500,0,600,0,0,0];try{localStorage.setItem("wg_axis_values",JSON.stringify(state.axes));localStorage.setItem("wg_cart_values",JSON.stringify(state.cart));}catch(_){}state.frame="JOINT";state.messages=[];
     $("editorArea").classList.add("hidden");setView("program");renderProgram();
     addMessage("0000","Симулятор сброшен к исходным значениям.","info");render();
   });
