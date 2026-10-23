@@ -11,8 +11,8 @@ android {
         applicationId = "com.weldguide.pro"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.7.1"
+        versionCode = 11
+        versionName = "2.0.0"
     }
 
     buildTypes {
@@ -22,6 +22,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Use a distinct package ID so the test APK can coexist with the already-installed app.
+            applicationIdSuffix = ".kcp2"
+            versionNameSuffix = "-combined"
         }
     }
     compileOptions {

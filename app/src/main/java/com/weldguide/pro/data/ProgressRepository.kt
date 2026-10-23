@@ -40,6 +40,21 @@ class ProgressRepository(private val context: Context) {
             .toSet()
     }
 
+    private val favoriteIdsKey = stringSetPreferencesKey("favorite_procedure_ids")
+
+    /** Favorites are kept on this device and are available offline. */
+    val favoriteIds: Flow<Set<String>> = context.progressDataStore.data.map { prefs ->
+        prefs[favoriteIdsKey] ?: emptySet()
+    }
+
+    suspend fun toggleFavorite(procedureId: String) {
+        context.progressDataStore.edit { prefs ->
+            val favorites = prefs[favoriteIdsKey]?.toMutableSet() ?: mutableSetOf()
+            if (!favorites.add(procedureId)) favorites.remove(procedureId)
+            prefs[favoriteIdsKey] = favorites
+        }
+    }
+
     suspend fun saveStep(procedureId: String, step: Int) {
         context.progressDataStore.edit {
             it[intPreferencesKey("step_$procedureId")] = step
@@ -62,7 +77,11 @@ class ProgressRepository(private val context: Context) {
     }
 
     suspend fun resetAll() {
-        context.progressDataStore.edit { it.clear() }
+        context.progressDataStore.edit { prefs ->
+            val favorites = prefs[favoriteIdsKey]
+            prefs.clear()
+            if (!favorites.isNullOrEmpty()) prefs[favoriteIdsKey] = favorites
+        }
     }
 
     suspend fun resetProcedure(procedureId: String) {

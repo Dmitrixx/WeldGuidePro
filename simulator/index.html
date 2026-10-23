@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#252b32">
+  <title>WeldGuide Pro — KCP2 / KSS 5.x</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topline">
+    <div class="brand"><span class="brand-mark">WG</span><div><strong>WELDGUIDE PRO</strong><small>KUKA KCP2 · KRC2 · KSS 5.x · OFFLINE TRAINING</small></div></div>
+    <nav class="app-nav" aria-label="Разделы приложения">
+      <button class="app-tab active" data-page="simulator">ПУЛЬТ KCP2</button>
+      <button class="app-tab" data-page="guide">РУКОВОДСТВО</button>
+      <button class="app-tab" data-page="krl">KRL СПРАВОЧНИК</button>
+      <button class="app-tab" data-page="practice">ПРАКТИКА</button>
+    </nav>
+    <div class="top-actions"><span class="sim-tag"><i></i> OFFLINE</span><button id="fullscreenBtn" class="quiet-btn">⛶</button></div>
+  </header>
+
+  <main>
+    <section id="page-simulator" class="app-page active">
+      <div class="page-heading"><div><span class="eyebrow">ВИРТУАЛЬНЫЙ УЧЕБНЫЙ СТЕНД</span><h1>Пульт KCP2 и интерфейс KSS 5.x</h1><p>Классическая компоновка KCP2 для контроллера KR C2. Кнопки работают только внутри тренажёра.</p></div><span class="layout-badge">KCP2 · CLASSIC</span></div>
+      <div class="workspace">
+        <section class="pendant-stage" aria-label="Виртуальный пульт KCP2">
+          <div class="pendant-toolbar"><div><b>Визуализация пульта</b><small>Переключи перспективу, чтобы увидеть объём корпуса.</small></div><button id="pendant3dBtn" type="button" aria-pressed="false">3D-вид</button><button id="pendantResetViewBtn" type="button">Сброс ракурса</button></div>
+          <div class="pendant">
+            <div class="pendant-top">
+              <div class="brandplate">KUKA <span>Robotics</span><small>KCP2</small></div>
+              <div class="top-controls">
+                <div class="selector-label">MODE</div>
+                <button id="modeKnob" class="mode-knob" title="Переключение режима"><span></span></button>
+                <select id="modeSelect" aria-label="Режим работы"><option>T1</option><option>T2</option><option>AUT</option><option>AUT EXT</option></select>
+                <button id="drivesOnBtn" class="top-round drives-on" title="Приводы включить">I</button>
+                <button id="drivesOffBtn" class="top-round drives-off" title="Приводы выключить">O</button>
+                <div class="estop-area"><button id="estopBtn" class="estop" aria-label="Аварийный стоп"><span></span></button><small>E-STOP</small></div>
+              </div>
+            </div>
+
+            <div class="pendant-face">
+              <div class="left-bank">
+                <button class="side-key esc-key" data-soft="messages" title="ESC">ESC</button>
+                <button class="side-key window-key" data-soft="program" title="Выбор окна">▣</button>
+                <button class="side-key stop-key" id="hardwareStop" title="STOP">■</button>
+                <button class="side-key start-key" id="hardwareStart" title="START">▶</button>
+                <button class="side-key back-key" id="hardwareBack" title="Пуск назад">◀</button>
+                <div class="status-keys"><button>7</button><button>8</button><button>9</button><button>4</button><button>5</button><button>6</button><button>1</button><button>2</button><button>3</button></div>
+              </div>
+
+              <div class="screen-column">
+                <div class="softkey-row top-softkeys">
+                  <button data-soft="program">F1</button><button data-soft="program">F2</button><button data-soft="position">F3</button><button data-soft="position">F4</button><button data-soft="io">F5</button><button data-soft="io">F6</button><button data-soft="messages">F7</button><button data-soft="messages">F8</button>
+                </div>
+                <div class="screen-frame">
+                  <div class="screen-bezel"><span>KUKA SYSTEM SOFTWARE · KR C2</span><span id="hmiClock">--:--</span><span class="bezel-led"></span></div>
+                  <div class="hmi" id="hmi">
+                    <div class="hmi-header">
+                      <div class="hmi-title">KUKA System Software <b>5.5</b></div>
+                      <div class="status-row"><span id="driveIndicator" class="status-pill off">O</span><span id="modeStatus" class="status-pill">T1</span><span class="status-pill">OV <b id="ovLabel">10%</b></span><span id="runStatus" class="status-pill stop">STOP</span></div>
+                    </div>
+                    <div class="hmi-menu"><span>Datei</span><span>Bearbeiten</span><span>Konfiguration</span><span>Anzeige</span><span>Inbetriebn.</span><span>Hilfe</span></div>
+                    <div class="hmi-tabs"><button class="hmi-tab active" data-view="program">Programm</button><button class="hmi-tab" data-view="position">Position</button><button class="hmi-tab" data-view="io">Ein-/Ausgänge</button><button class="hmi-tab" data-view="messages">Meldungen <b id="messageCount">1</b></button></div>
+                    <div class="hmi-main">
+                      <section class="view active" id="view-program">
+                        <div class="pane-title">Programmierung <span>· KRL / SRC</span><span class="program-filename" id="programFilename">TRAINER_TEST.SRC</span></div>
+                        <div class="example-loader"><label for="exampleSelect">Учебный пример</label><select id="exampleSelect"><option value="default">01 · Базовый цикл</option><option value="pulse">02 · Импульс выхода</option><option value="sequence">03 · Последовательность OUT</option><option value="ptp">04 · Перемещение PTP</option><option value="signal-seq">05 · Два виртуальных выхода</option><option value="io-check">06 · Проверка трёх OUT</option><option value="fixture">07 · Последовательность зажима</option><option value="cell-ready">08 · Подготовка ячейки</option><option value="positioning">09 · Маршрут HOME → P1 → P2</option><option value="cell-cycle">10 · Учебный цикл с зажимом</option></select><button id="loadExampleBtn" type="button">Загрузить</button></div>
+                        <p class="example-description" id="exampleDescription">Включает выход, выдерживает паузу, выключает выход и выполняет условное перемещение.</p>
+                        <pre class="program-code" id="programCode"></pre>
+                        <div class="program-cursor-status" id="programCursorStatus" aria-live="polite">PROGRAM · ZEILE 01/07 · READY</div>
+                        <div class="editor-area hidden" id="editorArea"><label for="programEditor">Редактор учебной программы KRL</label><textarea id="programEditor" spellcheck="false"></textarea><div class="editor-actions"><button id="applyProgramBtn">Применить код</button><button id="cancelEditBtn">Отмена</button></div></div>
+                        <div class="program-actions"><button id="editProgramBtn">Изменить программу</button><button id="saveProgramBtn">Сохранить</button><button id="importProgramBtn">Импорт .SRC</button><button id="exportProgramBtn">Экспорт .SRC</button><input id="importProgramFile" class="hidden" type="file" accept=".src,.txt,text/plain"></div>
+                        <div class="program-note"><b>Учебная ячейка:</b> OUT 1 — зажим, OUT 2 — индикатор цикла, OUT 3 — сигнал готовности. Это условные имена сигналов: реальная конфигурация зависит от проекта робота.</div>
+                      </section>
+                      <section class="view" id="view-position">
+                        <div class="pane-title">Istposition <span>· учебные значения</span></div>
+                        <div class="position-mode"><button id="axisMode" class="selected">AXIS</button><button id="cartMode">CARTESIAN</button></div>
+                        <div id="axisCoords" class="coords-grid"><div><span>A1</span><b id="a1">0.0°</b></div><div><span>A2</span><b id="a2">-90.0°</b></div><div><span>A3</span><b id="a3">90.0°</b></div><div><span>A4</span><b id="a4">0.0°</b></div><div><span>A5</span><b id="a5">0.0°</b></div><div><span>A6</span><b id="a6">0.0°</b></div></div>
+                        <div id="cartCoords" class="coords-grid hidden"><div><span>X</span><b id="x">500 mm</b></div><div><span>Y</span><b id="y">0 mm</b></div><div><span>Z</span><b id="z">600 mm</b></div><div><span>A</span><b id="ca">0.0°</b></div><div><span>B</span><b id="cb">0.0°</b></div><div><span>C</span><b id="cc">0.0°</b></div></div>
+                        <p class="subnote">Координаты не рассчитываются кинематически и не соответствуют реальному KR 16.</p>
+                      </section>
+                      <section class="view" id="view-io"><div class="pane-title">Digitale Ausgänge <span>· виртуальные</span></div><div class="io-list" id="ioList"></div></section>
+                      <section class="view" id="view-messages"><div class="pane-title">Meldungen / Message buffer</div><div id="messageList" class="message-list"></div><button id="ackBtn" class="ack-btn">ACK / Квитировать</button></section>
+                    </div>
+                    <div class="hmi-footer"><span id="footerMessage">Симулятор готов</span><span>SIM</span></div>
+                  </div>
+                </div>
+                <div class="softkey-row bottom-softkeys">
+                  <button data-soft="program">Select</button><button data-soft="position">Measure</button><button data-soft="io">I/O</button><button data-soft="messages">Help</button><button data-soft="program">Config</button><button data-soft="position">Display</button><button data-soft="messages">Log</button><button id="enterKey" class="enter-key">↵</button>
+                </div>
+              </div>
+
+              <div class="right-bank">
+                <div class="right-key-pairs" aria-label="Правые статусные клавиши">
+                  <div class="key-pair"><button data-status-key="1+" title="Статусная клавиша">＋</button><button data-status-key="1-" title="Статусная клавиша">−</button></div>
+                  <div class="key-pair"><button data-status-key="2+" title="Статусная клавиша">＋</button><button data-status-key="2-" title="Статусная клавиша">−</button></div>
+                  <div class="key-pair"><button data-status-key="3+" title="Статусная клавиша">＋</button><button data-status-key="3-" title="Статусная клавиша">−</button></div>
+                  <div class="key-pair"><button data-status-key="4+" title="Статусная клавиша">＋</button><button data-status-key="4-" title="Статусная клавиша">−</button></div>
+                  <div class="key-pair"><button data-status-key="5+" title="Статусная клавиша">＋</button><button data-status-key="5-" title="Статусная клавиша">−</button></div>
+                  <div class="key-pair"><button data-status-key="6+" title="Статусная клавиша">＋</button><button data-status-key="6-" title="Статусная клавиша">−</button></div>
+                </div>
+                <div class="arrow-pad"><button data-arrow="up">▲</button><div><button data-arrow="left">◀</button><button data-arrow="right">▶</button></div><button data-arrow="down">▼</button></div>
+                <button class="yellow-enter" id="yellowEnter">↵</button>
+                <div class="space-mouse" title="Внешний 6D Space Mouse — условная модель"><div class="mouse-cap"></div><small>SPACE<br>MOUSE</small></div>
+              </div>
+
+              <div class="keyboard-area">
+                <div class="keyboard">
+                  <div class="key-row"><button>Q</button><button>W</button><button>E</button><button>R</button><button>T</button><button>Y</button><button>U</button><button>I</button><button>O</button><button>P</button></div>
+                  <div class="key-row"><button>A</button><button>S</button><button>D</button><button>F</button><button>G</button><button>H</button><button>J</button><button>K</button><button>L</button></div>
+                  <div class="key-row"><button>SHIFT</button><button>Z</button><button>X</button><button>C</button><button>V</button><button>B</button><button>N</button><button>M</button><button>SHIFT</button></div>
+                  <div class="key-row"><button>STR</button><button>CTRL</button><button>ALT</button><button class="space-key">SPACE</button><button>DEL</button><button>ALT</button></div>
+                </div>
+                <div class="numeric-cluster"><button>7</button><button>8</button><button>9</button><button>4</button><button>5</button><button>6</button><button>1</button><button>2</button><button>3</button><button>0</button><button>.</button><button>−</button></div>
+              </div>
+            </div>
+            <div class="pendant-bottom"><span>KCP2 · KR C2 CLASSIC PANEL STUDY</span><span>SIMULATED INPUTS ONLY</span></div>
+          </div>
+        </section>
+
+        <aside class="side-panel">
+          <div class="side-heading"><div><span class="eyebrow">SIMULATION CONTROL</span><h2>Учебное управление</h2><p>Не является оригинальной HMI</p></div><span class="online-dot"></span></div>
+          <div class="safety-card"><span class="safety-icon">ⓘ</span><div><b>Без связи с роботом</b><p>Макет воспроизводит общую компоновку классического KCP2. Это не точная копия оригинального оборудования и не средство управления роботом.</p></div></div>
+          <div class="metric-grid"><div class="metric"><span>Режим</span><b id="sideMode">T1</b></div><div class="metric"><span>Override</span><b id="sideOv">10%</b></div><div class="metric"><span>Приводы</span><b id="sideDrives">Выкл.</b></div><div class="metric"><span>Активная ось</span><b id="sideAxis">—</b></div></div>
+          <div class="side-card"><div class="card-heading"><h3>Override скорости</h3><b id="sliderValue">10%</b></div><input id="ovSlider" type="range" min="1" max="100" step="1" value="10"><div class="range-labels"><span>1%</span><span>50%</span><span>100%</span></div></div>
+          <div class="side-card"><div class="card-heading"><h3>Разрешение движения</h3><span class="live-label">ENABLE</span></div><p class="small-copy">Удерживай кнопку разрешения и одновременно нажимай JOG. При отпускании разрешение снимается. Упрощённая учебная модель deadman, не реальная цепь безопасности.</p><button id="deadmanBtn" class="deadman-button" type="button" aria-pressed="false"><span class="deadman-lamp"></span><span><b>Разрешение удерживается</b><small>Нажать и удерживать</small></span></button><div class="deadman-state" id="deadmanState">РАЗРЕШЕНИЕ НЕ АКТИВНО</div></div>
+          <div class="side-card"><div class="card-heading"><h3>Ручное перемещение JOG</h3><span class="live-label" id="jogTypeLabel">JOINT</span></div><p class="small-copy">JOINT: оси A1–A6. В WORLD / TOOL / BASE кнопки меняют учебные координаты X/Y/Z/A/B/C. Удерживай ENABLE и +/−; отпускание останавливает движение.</p><div class="jog-grid"><span></span><b>−</b><b>+</b><span data-axis-label="1">A1</span><button class="jog" data-axis="1" data-dir="-1">−</button><button class="jog" data-axis="1" data-dir="1">＋</button><span data-axis-label="2">A2</span><button class="jog" data-axis="2" data-dir="-1">−</button><button class="jog" data-axis="2" data-dir="1">＋</button><span data-axis-label="3">A3</span><button class="jog" data-axis="3" data-dir="-1">−</button><button class="jog" data-axis="3" data-dir="1">＋</button><span data-axis-label="4">A4</span><button class="jog" data-axis="4" data-dir="-1">−</button><button class="jog" data-axis="4" data-dir="1">＋</button><span data-axis-label="5">A5</span><button class="jog" data-axis="5" data-dir="-1">−</button><button class="jog" data-axis="5" data-dir="1">＋</button><span data-axis-label="6">A6</span><button class="jog" data-axis="6" data-dir="-1">−</button><button class="jog" data-axis="6" data-dir="1">＋</button></div>
+          <div class="frame-controls"><span>Система координат</span><div><button class="frame selected" data-frame="JOINT">JOINT</button><button class="frame" data-frame="WORLD">WORLD</button><button class="frame" data-frame="TOOL">TOOL</button><button class="frame" data-frame="BASE">BASE</button></div></div><div class="control-row"><button id="resetBtn" class="hardware">I DRIVES / RESET</button><button id="stopBtn" class="hardware stop">■ STOP</button><button id="pauseBtn" class="hardware" aria-pressed="false">Ⅱ PAUSE</button><button id="stepBtn" class="hardware">STEP</button><button id="startBtn" class="hardware start">▶ START</button></div></div>
+          <div class="side-card"><div class="card-heading"><h3>Состояние стенда</h3><span class="live-label">LIVE</span></div><div class="state-line"><span class="state-dot warning" id="stateDot"></span><span id="stateText">Готов к обучению</span></div><div class="state-line"><span class="mini-icon">⌁</span><span id="frameText">Система координат: JOINT</span></div><div class="state-line"><span class="mini-icon">▤</span><span id="runText">Программа остановлена</span></div></div>
+          <div class="side-card robot-card"><div class="card-heading"><h3>Виртуальный манипулятор</h3><span class="live-label">LIVE AXES</span></div><div class="robot-view-controls" aria-label="Управление 3D-ракурсом робота"><button type="button" data-camera="left" aria-label="Повернуть камеру влево">↶</button><button type="button" data-camera="right" aria-label="Повернуть камеру вправо">↷</button><button type="button" data-camera="zoom-in" aria-label="Приблизить">＋</button><button type="button" data-camera="zoom-out" aria-label="Отдалить">−</button><button type="button" data-camera="reset">Сброс ракурса</button></div><canvas id="robotCanvas" width="420" height="290" role="img" aria-label="Схематичная объёмная модель шестикоординатного робота"></canvas><div class="robot-legend"><span><i class="robot-dot"></i>Манипулятор</span><span id="robotPose">A1 0.0° · учебная поза</span></div><p class="robot-caption">Поза меняется вместе с виртуальными осями A1–A6. Кинематика и геометрия условные.</p></div>
+          <button id="resetSimBtn" class="reset-sim">↺ Сбросить симулятор</button>
+          <footer>Все значения виртуальные · работа офлайн</footer>
+        </aside>
+      </div>
+    </section>
+
+    <section id="page-guide" class="app-page content-page">
+      <div class="page-heading"><div><span class="eyebrow">КРАТКОЕ РУКОВОДСТВО</span><h1>Знакомство с KCP2 / KSS 5.x</h1><p>Памятка по назначению элементов и режимам. Для реального оборудования используйте руководство именно вашей версии KR C2/KSS.</p></div><span class="layout-badge">ОБУЧЕНИЕ</span></div>
+      <div class="card-grid">
+        <article class="info-card"><div class="card-icon">▣</div><h2>Экран и softkeys</h2><p>Центральный цветной дисплей показывает текущие окна KSS. Ряд кнопок вокруг дисплея связан с экранными функциями; назначение может меняться в зависимости от активного окна.</p></article>
+        <article class="info-card"><div class="card-icon">⌨</div><h2>Клавиатура</h2><p>Мембранная клавиатура используется для ввода имён программ, команд и чисел. Клавиши навигации позволяют перемещаться по меню и редактору.</p></article>
+        <article class="info-card"><div class="card-icon">◉</div><h2>Режимы работы</h2><p><b>T1</b> — ручной режим с ограниченной скоростью. <b>T2</b> — тестовый ручной режим. <b>AUT</b> — автоматический режим. <b>AUT EXT</b> — автоматический режим с внешним запуском. Доступность зависит от конфигурации и цепей безопасности.</p></article>
+        <article class="info-card"><div class="card-icon danger">■</div><h2>E-STOP и безопасность</h2><p>Аварийная остановка реального контроллера — аппаратная функция. Кнопка в этом приложении изменяет только виртуальное состояние. Не используйте тренажёр для проверки цепей безопасности.</p></article>
+      </div>
+      <div class="notice-card"><b>Правило для реального робота</b><p>Перед работой пройдите обучение, проверьте защитные ограждения, enabling switch (deadman), выбранный режим и инструкции предприятия. Симулятор не моделирует аппаратную цепь enabling device и безопасность контроллера.</p></div>
+      <h2 class="section-title">Что можно попробовать в симуляторе</h2>
+      <div class="step-list"><div><b>01</b><span><strong>Выбери T1</strong><small>Ручной режим для учебного JOG.</small></span><button data-goto="simulator">Открыть пульт</button></div><div><b>02</b><span><strong>Включи виртуальные приводы</strong><small>Кнопка I / RESET в верхней части и в учебной панели.</small></span><button data-goto="simulator">К управлению</button></div><div><b>03</b><span><strong>Открой позицию</strong><small>Сверь значения AXIS и условные CARTESIAN.</small></span><button data-goto="simulator" data-subview="position">Позиция</button></div><div><b>04</b><span><strong>Запусти пример KRL</strong><small>Для выполнения учебной программы сначала выбери AUT.</small></span><button data-goto="simulator">Программа</button></div></div>
+    </section>
+
+    <section id="page-krl" class="app-page content-page">
+      <div class="page-heading"><div><span class="eyebrow">СПРАВОЧНИК</span><h1>Основы KRL</h1><p>Примеры синтаксиса для знакомства. Интерпретатор внутри APK поддерживает только ограниченный набор команд.</p></div><span class="layout-badge">KRL / KSS 5.x</span></div>
+      <div class="table-card"><table><thead><tr><th>Команда</th><th>Назначение</th><th>Пример</th></tr></thead><tbody>
+        <tr><td><code>DEF ... END</code></td><td>Начало и конец программы</td><td><code>DEF TEST()<br> ...<br>END</code></td></tr>
+        <tr><td><code>$OUT[n]</code></td><td>Установка цифрового выхода</td><td><code>$OUT[1] = TRUE</code></td></tr>
+        <tr><td><code>WAIT SEC</code></td><td>Задержка по времени</td><td><code>WAIT SEC 1</code></td></tr>
+        <tr><td><code>PTP</code></td><td>Анимированный учебный переход между условными точками</td><td><code>PTP HOME</code><br><code>PTP P1</code><br><code>PTP P2</code></td></tr>
+        <tr><td><code>LIN</code></td><td>Линейное движение TCP к точке</td><td><code>LIN P2</code></td></tr>
+        <tr><td><code>BAS</code></td><td>Вызов базовых настроек KSS</td><td><code>BAS(#INITMOV, 0)</code></td></tr>
+      </tbody></table></div>
+      <div class="two-cards"><article class="info-card"><h2>Пример программы</h2><pre class="krl-sample">DEF TRAINER_TEST()
+  BAS(#INITMOV, 0)
+  $OUT[1] = TRUE
+  WAIT SEC 1
+  $OUT[1] = FALSE
+  PTP P1
+END</pre><div class="template-actions">
+          <button class="primary-btn" data-open-program="default">Базовый пример</button>
+          <button class="primary-btn" data-open-program="pulse">Импульс выхода</button>
+          <button class="primary-btn" data-open-program="sequence">Последовательность 3 выходов</button>
+          <button class="primary-btn" data-open-program="ptp">Демонстрация PTP</button>
+        </div></article><article class="info-card"><h2>Границы учебного интерпретатора</h2><p>Сейчас исполняются присваивания <code>$OUT[n]</code>, задержки <code>WAIT SEC</code> и анимированные учебные переходы между условными точками <code>PTP HOME</code>, <code>PTP P1</code> и <code>PTP P2</code>. Команды <code>LIN</code>, циклы, триггеры, реальные параметры движения, обратная кинематика и проверка столкновений не моделируются.</p><p>Не переносите код из тренажёра в работающую ячейку без проверки инженером-наладчиком.</p></article></div>
+    </section>
+
+    <section id="page-practice" class="app-page content-page">
+      <div class="page-heading"><div><span class="eyebrow">ПЛАН ОБУЧЕНИЯ</span><h1>Практические задания</h1><p>Отмечай пройденные упражнения. Отметки сохраняются локально на устройстве.</p></div><span class="layout-badge" id="progressBadge">0 / 5</span></div>
+      <div class="progress-track"><div id="progressBar"></div></div>
+      <div class="scenario-deck"><div class="scenario-heading"><div><h2>Практика на виртуальной ячейке</h2><p>Загрузи программу, переключись в AUT, включи виртуальные приводы и наблюдай за текущей строкой, выходами и манипулятором.</p></div><span class="scenario-tag">OFFLINE</span></div><div class="scenario-grid"><article class="scenario-card"><span class="scenario-number">09</span><h3>Позиционирование</h3><p>Робот последовательно отрабатывает условные точки HOME, P1, P2 и возвращается в HOME. Смотри, как изменяются углы осей.</p><button type="button" data-load-preset="positioning">Загрузить маршрут</button></article><article class="scenario-card"><span class="scenario-number">10</span><h3>Цикл с зажимом</h3><p>Виртуальный OUT 1 обозначает зажим, OUT 2 — индикатор цикла. На экране видно исполнение строк и смену сигналов.</p><button type="button" data-load-preset="cell-cycle">Загрузить цикл</button></article></div><p class="scenario-footnote">Точки и выходы вымышлены для обучения. Это не расчёт кинематики KUKA и не готовая программа для реального оборудования.</p></div>
+      <div class="exercise-list">
+        <label class="exercise"><input type="checkbox" data-task="mode"><span><b>1. Режимы T1 / T2 / AUT</b><small>Переключи режимы и понаблюдай за разрешёнными действиями.</small></span></label>
+        <label class="exercise"><input type="checkbox" data-task="jog"><span><b>2. Виртуальный JOG</b><small>В T1 включи приводы и удерживай +/− по оси A1. В AUT ручное перемещение блокируется.</small></span></label>
+        <label class="exercise"><input type="checkbox" data-task="position"><span><b>3. Отображение позиции</b><small>Открой Position и переключи AXIS / CARTESIAN.</small></span></label>
+        <label class="exercise"><input type="checkbox" data-task="output"><span><b>4. Цифровой выход</b><small>Измени учебную программу так, чтобы $OUT[1] включался, затем выключался.</small></span></label>
+        <label class="exercise"><input type="checkbox" data-task="stop"><span><b>5. STOP и E-STOP</b><small>Проверь блокировку виртуального движения и сброс тренажёра.</small></span></label>
+      </div>
+      <div class="notice-card"><b>Важное ограничение</b><p>Выполнение упражнений здесь не подтверждает квалификацию оператора и не заменяет инструктаж по конкретному роботу KUKA KR C2/KSS 5.x.</p></div>
+      <button id="clearProgressBtn" class="quiet-large">Сбросить отметки обучения</button>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

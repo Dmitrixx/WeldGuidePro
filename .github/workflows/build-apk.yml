@@ -1,43 +1,115 @@
-name: Build APK
+name: Build WeldGuide Pro APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "main", "feature/**" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weldguide-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: ${{ github.workspace }}/android-sdk
-      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract full project from zip
+      - name: Validate bundled simulator assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check simulator/app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("simulator/index.html").read_text(encoding="utf-8")
+          js = Path("simulator/app.js").read_text(encoding="utf-8")
+          ids = re.findall(r'\bid="([^"]+)"', html)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          references = set(re.findall(r'\$\("([^"]+)"\)', js))
+          missing = sorted(references - set(ids))
+          required = ["importProgramBtn", "exportProgramBtn", "importProgramFile", "programEditor"]
+          absent = [item for item in required if item not in ids]
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+          if missing:
+              raise SystemExit("JS references missing HTML IDs: " + ", ".join(missing))
+          if absent:
+              raise SystemExit("Required simulator controls missing: " + ", ".join(absent))
+          if not all(key in js for key in ('default: [...DEFAULT_PROGRAM]', 'pulse: [', 'sequence: [', 'ptp: [')):
+              raise SystemExit("One or more KRL teaching templates are missing")
+          print(f"Simulator assets OK: {len(ids)} unique IDs, {len(references)} literal JS ID references, four templates.")
+          PY
+
+      - name: Preserve versioned source overrides
         run: |
           set -e
-          ZIP=""
-          for f in WeldGuidePro_v1.7.1_fixed.zip WeldGuidePro_lite.zip WeldGuidePro_v1.2.zip; do
-            if [ -f "$f" ]; then ZIP="$f"; break; fi
-          done
-          if [ -z "$ZIP" ]; then
-            echo "ERROR: no source zip in repo root"
-            ls -la
-            exit 1
-          fi
-          echo "Unpacking $ZIP..."
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens
+          mkdir -p /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro
+          mkdir -p /tmp/wgp-overrides/app/src/main/res/values
+          cp app/build.gradle.kts /tmp/wgp-overrides/app/build.gradle.kts
+          cp app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/
+          cp app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/
+          cp app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/
+          cp app/src/main/java/com/weldguide/pro/SimulatorActivity.kt /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/
+          cp app/src/main/res/values/strings.xml /tmp/wgp-overrides/app/src/main/res/values/
+          cp README.md /tmp/wgp-overrides/
+
+      - name: Extract complete Android project
+        run: |
+          set -e
+          test -f WeldGuidePro_v1.7.1_fixed.zip
           rm -rf /tmp/weldguide
           mkdir -p /tmp/weldguide
-          unzip -q -o "$ZIP" -d /tmp/weldguide
+          unzip -q -o WeldGuidePro_v1.7.1_fixed.zip -d /tmp/weldguide
           if [ -d /tmp/weldguide/WeldGuideNative ]; then
             cp -a /tmp/weldguide/WeldGuideNative/. .
           else
             cp -a /tmp/weldguide/. .
           fi
+          cp /tmp/wgp-overrides/app/build.gradle.kts app/build.gradle.kts
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt app/src/main/java/com/weldguide/pro/data/ProgressRepository.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt app/src/main/java/com/weldguide/pro/viewmodel/ProgressViewModel.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          cp /tmp/wgp-overrides/app/src/main/java/com/weldguide/pro/SimulatorActivity.kt app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          cp /tmp/wgp-overrides/app/src/main/res/values/strings.xml app/src/main/res/values/strings.xml
+          cp /tmp/wgp-overrides/README.md README.md
+
+          # Bundle the interactive simulator into the same APK as the native guide.
+          mkdir -p app/src/main/assets/simulator
+          cp simulator/index.html simulator/style.css simulator/app.js app/src/main/assets/simulator/
+
+          # The source archive supplies the complete original app; add the Activity idempotently.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/AndroidManifest.xml")
+          xml = p.read_text(encoding="utf-8")
+          if 'android:name=".SimulatorActivity"' not in xml:
+              activity = '''
+                  <activity
+                      android:name=".SimulatorActivity"
+                      android:exported="false"
+                      android:screenOrientation="landscape"
+                      android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+                      android:windowSoftInputMode="adjustResize"
+                      android:theme="@style/Theme.WeldGuide" />
+              '''
+              xml = xml.replace("</application>", activity + "\n    </application>")
+              p.write_text(xml, encoding="utf-8")
+          PY
+
           test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
-          test -f app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          test -f app/src/main/java/com/weldguide/pro/ui/screens/ProcedureScreen.kt
+          test -f app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          test -s app/src/main/assets/simulator/index.html
+          grep -q 'versionName = "2.0.0"' app/build.gradle.kts
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -45,73 +117,43 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android commandlinetools + platform 34
+      - name: Verify Android SDK and install required API level
+        shell: bash
         run: |
-          set -e
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          cd /tmp
-          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          rm -rf /tmp/cmdtools-out
-          unzip -q cmdtools.zip -d /tmp/cmdtools-out
-          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
-          mv /tmp/cmdtools-out/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
           test -x "$SDKMANAGER"
-
-          # Pre-accept licenses (common hashes)
-          mkdir -p "$ANDROID_HOME/licenses"
-          cat > "$ANDROID_HOME/licenses/android-sdk-license" << 'EOF'
-          24333f8a63b6825ea9c5514f83c4489b03e40203
-          d56f5187479451eabf01fb78af6dfcb131a6481e
-          84831b9409646a918e30573bab4c9c91346d8abd
-          69431b722dd1a51f2312b9c5d4d93394b3d5c2c2
-          EOF
-          echo -e "\n24333f8a63b6825ea9c5514f83c4489b03e40203" > "$ANDROID_HOME/licenses/android-sdk-license"
-          echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
-          echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > "$ANDROID_HOME/licenses/android-sdk-arm-dbt-license"
-          echo -e "\n601085b94cd77f0b54ff86406957099ebe79c4d6" > "$ANDROID_HOME/licenses/android-googletv-license"
-          echo -e "\n33b6a2b64607f11b759f320ef9dff4ae8c47f69719" > "$ANDROID_HOME/licenses/google-gdk-license"
-          echo -e "\ne9acab5b5f89150eec8f2f14f452ad44d4e8f0b4" > "$ANDROID_HOME/licenses/mips-android-sysimage-license"
-
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/tmp/licenses.out 2>&1 || true
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-          echo "SDK tree:"
-          ls -la "$ANDROID_HOME/platforms/"
-          ls -la "$ANDROID_HOME/platforms/android-34/" | head
+          if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ] || [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          fi
           test -f "$ANDROID_HOME/platforms/android-34/android.jar"
-          # core-for-system-modules is required by AGP 8+
-          ls "$ANDROID_HOME/platforms/android-34/" | grep -i core || true
-          find "$ANDROID_HOME/platforms/android-34" -name '*core*' -o -name '*system*modules*' | head
-
-      - name: Create local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          cat local.properties
-
-      - name: Setup Gradle 8.2
+      - name: Set up compatible Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.2'
+          gradle-version: '8.9'
 
       - name: Build debug APK
         run: |
           set -e
-          export ANDROID_HOME="$ANDROID_HOME"
-          export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
-            chmod +x gradlew || true
-            bash gradlew assembleDebug --no-daemon --stacktrace
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:assembleDebug
           else
-            gradle assembleDebug --no-daemon --stacktrace
+            gradle --no-daemon :app:assembleDebug
           fi
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WeldGuidePro-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: WeldGuidePro-v2.0.0-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 30

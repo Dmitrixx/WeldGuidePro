@@ -14,8 +14,12 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
     val completedIds: StateFlow<Set<String>> = repo.allCompletedIds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    fun progressFlow(id: String) = repo.progressFlow(id)
+    val favoriteIds: StateFlow<Set<String>> = repo.favoriteIds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    fun toggleFavorite(id: String) = viewModelScope.launch { repo.toggleFavorite(id) }
+
+    fun progressFlow(id: String) = repo.progressFlow(id)
     fun saveStep(id: String, step: Int) = viewModelScope.launch { repo.saveStep(id, step) }
     fun toggleCheck(id: String, key: String, checked: Boolean) =
         viewModelScope.launch { repo.toggleCheck(id, key, checked) }
