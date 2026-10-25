@@ -15,7 +15,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract full project from zip
+      - name: Merge zip resources (repo Kotlin wins)
         run: |
           set -e
           ZIP=""
@@ -23,21 +23,26 @@ jobs:
             if [ -f "$f" ]; then ZIP="$f"; break; fi
           done
           if [ -z "$ZIP" ]; then
-            echo "ERROR: no source zip in repo root"
-            ls -la
-            exit 1
-          fi
-          echo "Unpacking $ZIP..."
-          rm -rf /tmp/weldguide
-          mkdir -p /tmp/weldguide
-          unzip -q -o "$ZIP" -d /tmp/weldguide
-          if [ -d /tmp/weldguide/WeldGuideNative ]; then
-            cp -a /tmp/weldguide/WeldGuideNative/. .
+            echo "No zip — relying on full tree in repo"
           else
-            cp -a /tmp/weldguide/. .
+            echo "Merging resources from $ZIP (git sources take precedence)..."
+            rm -rf /tmp/weldguide_merge
+            mkdir -p /tmp/weldguide_merge
+            unzip -q -o "$ZIP" -d /tmp/weldguide_merge
+            SRC=/tmp/weldguide_merge
+            if [ -d /tmp/weldguide_merge/WeldGuideNative ]; then
+              SRC=/tmp/weldguide_merge/WeldGuideNative
+            fi
+            (cd "$SRC" && find . -type f | while read -r f; do
+              if [ ! -f "$GITHUB_WORKSPACE/$f" ]; then
+                mkdir -p "$GITHUB_WORKSPACE/$(dirname "$f")"
+                cp "$SRC/$f" "$GITHUB_WORKSPACE/$f"
+              fi
+            done)
           fi
           test -f app/src/main/java/com/weldguide/pro/data/Procedures.kt
           test -f app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt
+          ls -la app/src/main/java/com/weldguide/pro/data/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -57,40 +62,18 @@ jobs:
           mv /tmp/cmdtools-out/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-
-          # Pre-accept licenses (common hashes)
           mkdir -p "$ANDROID_HOME/licenses"
-          cat > "$ANDROID_HOME/licenses/android-sdk-license" << 'EOF'
-          24333f8a63b6825ea9c5514f83c4489b03e40203
-          d56f5187479451eabf01fb78af6dfcb131a6481e
-          84831b9409646a918e30573bab4c9c91346d8abd
-          69431b722dd1a51f2312b9c5d4d93394b3d5c2c2
-          EOF
           echo -e "\n24333f8a63b6825ea9c5514f83c4489b03e40203" > "$ANDROID_HOME/licenses/android-sdk-license"
           echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
-          echo -e "\nd56f5187479451eabf01fb78af6dfcb131a6481e" > "$ANDROID_HOME/licenses/android-sdk-arm-dbt-license"
-          echo -e "\n601085b94cd77f0b54ff86406957099ebe79c4d6" > "$ANDROID_HOME/licenses/android-googletv-license"
-          echo -e "\n33b6a2b64607f11b759f320ef9dff4ae8c47f69719" > "$ANDROID_HOME/licenses/google-gdk-license"
-          echo -e "\ne9acab5b5f89150eec8f2f14f452ad44d4e8f0b4" > "$ANDROID_HOME/licenses/mips-android-sysimage-license"
-
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/tmp/licenses.out 2>&1 || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
             "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0"
-
-          echo "SDK tree:"
-          ls -la "$ANDROID_HOME/platforms/"
-          ls -la "$ANDROID_HOME/platforms/android-34/" | head
           test -f "$ANDROID_HOME/platforms/android-34/android.jar"
-          # core-for-system-modules is required by AGP 8+
-          ls "$ANDROID_HOME/platforms/android-34/" | grep -i core || true
-          find "$ANDROID_HOME/platforms/android-34" -name '*core*' -o -name '*system*modules*' | head
 
       - name: Create local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          cat local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Setup Gradle 8.2
         uses: gradle/actions/setup-gradle@v4
