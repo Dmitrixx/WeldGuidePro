@@ -145,3 +145,17 @@ object SmartGuide {
         }
     }
 }
+
+    /** Простые подсказки по типичным сообщениям KSS 5.5 (учебные). */
+    val kssHints: Map<String, String> = mapOf(
+        "EMT" to "Проверьте mastering и RDC. См. процедуру mastering.",
+        "Drives" to "Убедитесь, что enabling switch в среднем положении и Drives ON.",
+        "Safety" to "Проверьте E-STOP, режимы T1/T2, кабели безопасности.",
+        "Optics" to "Для сварки проверьте калибровку инструмента и оптику.",
+        "Load data" to "Загрузите данные инструмента/базы после mastering."
+    )
+
+    fun hintFor(query: String): String? {
+        val q = query.lowercase()
+        return kssHints.entries.firstOrNull { q.contains(it.key.lowercase()) }?.value
+    }
