@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,11 @@ data class ProcedureProgress(
 )
 
 class ProgressRepository(private val context: Context) {
+
+    private object Keys {
+        val LAST_OPENED = stringPreferencesKey("last_opened_id")
+        val BOOKMARKS = stringSetPreferencesKey("bookmarks")
+    }
 
     fun progressFlow(procedureId: String): Flow<ProcedureProgress> {
         val stepKey = intPreferencesKey("step_$procedureId")
@@ -40,9 +46,37 @@ class ProgressRepository(private val context: Context) {
             .toSet()
     }
 
+    val allSteps: Flow<Map<String, Int>> = context.progressDataStore.data.map { prefs ->
+        prefs.asMap().entries
+            .filter { it.key.name.startsWith("step_") && (it.value as? Int ?: 0) > 0 }
+            .associate { it.key.name.removePrefix("step_") to (it.value as Int) }
+    }
+
+    val lastOpenedId: Flow<String?> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.LAST_OPENED]
+    }
+
+    val bookmarks: Flow<Set<String>> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.BOOKMARKS] ?: emptySet()
+    }
+
     suspend fun saveStep(procedureId: String, step: Int) {
         context.progressDataStore.edit {
             it[intPreferencesKey("step_$procedureId")] = step
+        }
+    }
+
+    suspend fun setLastOpened(procedureId: String) {
+        context.progressDataStore.edit {
+            it[Keys.LAST_OPENED] = procedureId
+        }
+    }
+
+    suspend fun toggleBookmark(procedureId: String) {
+        context.progressDataStore.edit { prefs ->
+            val current = prefs[Keys.BOOKMARKS]?.toMutableSet() ?: mutableSetOf()
+            if (procedureId in current) current.remove(procedureId) else current.add(procedureId)
+            prefs[Keys.BOOKMARKS] = current
         }
     }
 
