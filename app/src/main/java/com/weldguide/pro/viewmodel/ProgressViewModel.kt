@@ -14,14 +14,41 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
     val completedIds: StateFlow<Set<String>> = repo.allCompletedIds
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
-    fun progressFlow(id: String) = repo.progressFlow(id)
+    val allSteps: StateFlow<Map<String, Int>> = repo.allSteps
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    fun saveStep(id: String, step: Int) = viewModelScope.launch { repo.saveStep(id, step) }
-    fun toggleCheck(id: String, key: String, checked: Boolean) =
-        viewModelScope.launch { repo.toggleCheck(id, key, checked) }
-    fun setCompleted(id: String, completed: Boolean) =
-        viewModelScope.launch { repo.setCompleted(id, completed) }
+    val lastOpenedId: StateFlow<String?> = repo.lastOpenedId
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    val bookmarks: StateFlow<Set<String>> = repo.bookmarks
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun progressFlow(procedureId: String) = repo.progressFlow(procedureId)
+
+    fun saveStep(procedureId: String, step: Int) = viewModelScope.launch {
+        repo.saveStep(procedureId, step)
+        repo.setLastOpened(procedureId)
+    }
+
+    fun markOpened(procedureId: String) = viewModelScope.launch {
+        repo.setLastOpened(procedureId)
+    }
+
+    fun toggleBookmark(procedureId: String) = viewModelScope.launch {
+        repo.toggleBookmark(procedureId)
+    }
+
+    fun toggleCheck(procedureId: String, checkKey: String, checked: Boolean) =
+        viewModelScope.launch { repo.toggleCheck(procedureId, checkKey, checked) }
+
+    fun setCompleted(procedureId: String, completed: Boolean) =
+        viewModelScope.launch { repo.setCompleted(procedureId, completed) }
+
     fun resetAll() = viewModelScope.launch { repo.resetAll() }
+
+    fun resetProcedure(procedureId: String) = viewModelScope.launch {
+        repo.resetProcedure(procedureId)
+    }
 }
 
 class ProgressViewModelFactory(private val context: Context) : ViewModelProvider.Factory {
