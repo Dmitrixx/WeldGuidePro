@@ -1030,6 +1030,41 @@
   setAppOrientation(orientationSaved==="portrait"?"portrait":"landscape");
   $("orientationToggleBtn").addEventListener("click",()=>setAppOrientation(state.appOrientation==="landscape"?"portrait":"landscape"));
   document.querySelectorAll("[data-guided-lesson]").forEach(b=>b.addEventListener("click",()=>startGuidedLesson(b.dataset.guidedLesson)));
+
+  // Search the offline lesson library without storing learning progress or sending data.
+  const lessonSearch=$("lessonSearch");
+  const lessonSearchCount=$("lessonSearchCount");
+  const lessonSearchClear=$("lessonSearchClear");
+  const lessonCards=[...document.querySelectorAll("#page-guide .lesson-card")];
+  function filterLessonLibrary(){
+    if(!lessonSearch)return;
+    const query=lessonSearch.value.trim().toLocaleLowerCase("ru");
+    let visible=0;
+    lessonCards.forEach(card=>{
+      const match=!query||card.textContent.toLocaleLowerCase("ru").includes(query)||!!card.querySelector("img")&&card.querySelector("img").alt.toLocaleLowerCase("ru").includes(query);
+      card.hidden=!match;
+      if(match)visible++;
+    });
+    if(lessonSearchCount)lessonSearchCount.textContent=visible+" из "+lessonCards.length+" уроков";
+    if(lessonSearchClear)lessonSearchClear.disabled=!query;
+  }
+  if(lessonSearch){
+    lessonSearch.addEventListener("input",filterLessonLibrary);
+    lessonSearch.addEventListener("keydown",event=>{
+      if(event.key==="Enter"){
+        const first=lessonCards.find(card=>!card.hidden);
+        const button=first&&first.querySelector("[data-guided-lesson]");
+        if(button)button.click();
+      }
+    });
+  }
+  if(lessonSearchClear)lessonSearchClear.addEventListener("click",()=>{
+    lessonSearch.value="";
+    filterLessonLibrary();
+    lessonSearch.focus();
+  });
+  filterLessonLibrary();
+
   document.addEventListener("click",observeGuidedAction);
   document.addEventListener("change",observeGuidedAction);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&activeGuidedLesson)finishGuidedLesson();});
