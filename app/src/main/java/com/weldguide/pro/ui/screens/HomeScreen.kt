@@ -53,9 +53,10 @@ fun HomeScreen(
         selectedChip == "all" || proc.category == selectedChip
     }
 
-    val nextRec = SmartGuide.nextRecommended(completedIds)
+    val nextRec = SmartGuide.adaptiveNext(completedIds)
     val inProg = SmartGuide.inProgress(completedIds, lastOpenedId, allSteps)
     val bookmarkedProcs = bookmarks.mapNotNull { id -> allProcedures.find { it.id == id } }
+    val kssHint = if (searchQuery.isNotBlank()) SmartGuide.hintFor(searchQuery) else null
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Top bar
@@ -147,7 +148,7 @@ fun HomeScreen(
             
             // === SMART RECOMMENDATIONS ===
             if (searchQuery.isBlank() && selectedChip == "all") {
-                // Next recommended
+                // Next recommended (adaptive)
                 nextRec?.let { rec ->
                     item {
                         Text("Рекомендуем продолжить", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
@@ -214,6 +215,23 @@ fun HomeScreen(
                 }
 
                 item { Spacer(Modifier.height(8.dp)) }
+            }
+
+            // KSS Hint if searching
+            kssHint?.let { hint ->
+                item {
+                    Surface(
+                        color = Info.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Подсказка KSS", color = Info, fontWeight = FontWeight.Bold, fontSize = (12 * textScale).sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(hint, color = TextPrimary, fontSize = (13 * textScale).sp)
+                        }
+                    }
+                }
             }
 
 items(filtered) { proc ->
