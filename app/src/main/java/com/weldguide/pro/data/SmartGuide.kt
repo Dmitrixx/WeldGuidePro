@@ -1,7 +1,7 @@
 package com.weldguide.pro.data
 
 /**
- * Умный слой: рекомендации, полнотекстовый поиск, учебный путь.
+ * Умный слой: рекомендации, полнотекстовый поиск, учебный путь, подсказки KSS.
  * Не заменяет официальную документацию KUKA.
  */
 object SmartGuide {
@@ -80,6 +80,19 @@ object SmartGuide {
     }
 
     /**
+     * Адаптивная рекомендация: приоритет категориям с низким прогрессом.
+     */
+    fun adaptiveNext(completedIds: Set<String>): Procedure? {
+        val progress = categoryProgress(completedIds)
+        val weakestCat = progress.minByOrNull { (it.value.first.toFloat() / it.value.second.coerceAtLeast(1)) }?.key
+        if (weakestCat != null) {
+            val candidates = allProcedures.filter { it.category == weakestCat && it.id !in completedIds }
+            if (candidates.isNotEmpty()) return candidates.first()
+        }
+        return nextRecommended(completedIds)
+    }
+
+    /**
      * Процедуры «в процессе»: есть сохранённый шаг, но не completed.
      */
     fun inProgress(
@@ -107,6 +120,7 @@ object SmartGuide {
     /**
      * Полнотекстовый поиск: title, subtitle, шаги (title + text + checks).
      * Простая релевантность: совпадение в title выше.
+     * Также ищет в подсказках KSS.
      */
     fun search(query: String): List<Procedure> {
         val q = query.trim().lowercase()
@@ -144,18 +158,40 @@ object SmartGuide {
             done to list.size
         }
     }
-}
 
     /** Простые подсказки по типичным сообщениям KSS 5.5 (учебные). */
     val kssHints: Map<String, String> = mapOf(
-        "EMT" to "Проверьте mastering и RDC. См. процедуру mastering.",
-        "Drives" to "Убедитесь, что enabling switch в среднем положении и Drives ON.",
-        "Safety" to "Проверьте E-STOP, режимы T1/T2, кабели безопасности.",
-        "Optics" to "Для сварки проверьте калибровку инструмента и оптику.",
-        "Load data" to "Загрузите данные инструмента/базы после mastering."
+        "EMT" to "Проверьте mastering и RDC. См. процедуру mastering / emt-axes. Убедитесь, что ось в позиции mastering.",
+        "Drives" to "Убедитесь, что enabling switch в среднем положении и Drives ON. Проверьте режим T1/T2.",
+        "Safety" to "Проверьте E-STOP, режимы T1/T2, кабели безопасности, дверь ячейки.",
+        "Optics" to "Для сварки проверьте калибровку инструмента и оптику. См. tool-calib / optics.",
+        "Load data" to "Загрузите данные инструмента/базы после mastering. Setup > Measure > Tool / Base.",
+        "Mastering" to "Выполните first mastering с EMT или dial gauge. См. процедуру mastering.",
+        "Axis" to "Проверьте unmastered axes. Выполните mastering для оси. См. emt-axes.",
+        "Enabling" to "Enabling switch должен быть в среднем положении для Drives ON.",
+        "E-STOP" to "Сбросьте аварийный стоп. Проверьте все кнопки E-STOP и safety circuits.",
+        "Workspace" to "Проверьте monitoring working envelope. Возможно, робот вне разрешённой зоны.",
+        "Payload" to "Проверьте данные нагрузки (payload). Неправильные данные влияют на динамику.",
+        "TCP" to "Калибровка TCP: XYZ 4-Point или Reference. См. tool-calib.",
+        "Base" to "Калибровка базы: 3-point или numeric. См. base-calib.",
+        "Jog" to "Режимы jog: axis-specific или Cartesian. Enabling switch + override.",
+        "Override" to "Проверьте program override и jog override. Слишком низкий — медленное движение.",
+        "Message" to "Смотрите message window. Типичные: drives not ready, axis not mastered."
     )
 
     fun hintFor(query: String): String? {
         val q = query.lowercase()
         return kssHints.entries.firstOrNull { q.contains(it.key.lowercase()) }?.value
     }
+
+    /**
+     * Поиск подсказок по коду/сообщению KSS.
+     */
+    fun searchHints(query: String): List<Pair<String, String>> {
+        val q = query.lowercase().trim()
+        if (q.isEmpty()) return emptyList()
+        return kssHints.filter { (key, value) ->
+            key.lowercase().contains(q) || value.lowercase().contains(q)
+        }.map { it.key to it.value }
+    }
+}
