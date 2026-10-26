@@ -181,7 +181,12 @@ object SmartGuide {
         "01413" to "Not defined acceleration (\$ACC). Инициализируйте \$ACC.CP / \$ACC.PTP перед относительным движением.",
         "01415" to "Not defined velocity (\$VEL). Инициализируйте \$VEL.CP / \$VEL.PTP перед LIN_REL / PTP_REL.",
         "00020" to "External E-STOP. Проверьте внешние safety circuits и X11.",
-        "Drives not ready" to "Проверьте enabling switch (среднее положение), режим T1/T2, Drives ON и safety."
+        "Drives not ready" to "Проверьте enabling switch (среднее положение), режим T1/T2, Drives ON и safety.",
+        "Battery" to "Проверьте батареи энкодеров и RDC. Замена при сообщениях 314/250.",
+        "Encoder" to "Ошибки энкодера требуют mastering и проверки кабелей RDW/X11.",
+        "X11" to "Проверьте подключения X11, safety и внешние цепи E-STOP.",
+        "RDC" to "Resolver Digital Converter — ключевой для mastering. Проверьте подключение и батареи.",
+        "Unmastered" to "Оси не отмастерены. Выполните mastering перед движением. Код 1380."
     )
 
     fun hintFor(query: String): String? {
@@ -198,17 +203,21 @@ object SmartGuide {
     }
 
     /**
-     * Генерирует простые учебные вопросы по пройденным процедурам (для квиза).
-     * Корректный correctIndex после перемешивания.
+     * Генерирует учебные вопросы по пройденным процедурам с реалистичными дистракторами из других процедур.
      */
     fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5): List<QuizQuestion> {
         val candidates = allProcedures.filter { it.id in completedIds }
         if (candidates.isEmpty()) return emptyList()
+        val allPossibleChecks = allProcedures.flatMap { proc ->
+            proc.steps.flatMap { it.checks }
+        }.distinct().filter { it.isNotBlank() }.shuffled()
         val questions = mutableListOf<QuizQuestion>()
-        candidates.shuffled().take(count).forEach { proc ->
+        candidates.shuffled().take(count * 2).forEach { proc ->
+            if (questions.size >= count) return@forEach
             val step = proc.steps.randomOrNull() ?: return@forEach
-            val correct = step.checks.firstOrNull() ?: step.title
-            val wrongs = listOf("Неверно", "Пропустить", "Другое", "Не применимо").shuffled().take(3)
+            val correct = step.checks.firstOrNull { it.isNotBlank() } ?: step.title
+            val wrongs = allPossibleChecks.filter { it != correct && it.length > 5 }.shuffled().take(3)
+            if (wrongs.size < 3) return@forEach
             val options = (listOf(correct) + wrongs).shuffled()
             val correctIndex = options.indexOf(correct)
             questions.add(
@@ -220,7 +229,7 @@ object SmartGuide {
                 )
             )
         }
-        return questions
+        return questions.take(count)
     }
 }
 
