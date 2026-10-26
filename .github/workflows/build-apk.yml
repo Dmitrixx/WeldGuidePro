@@ -59,6 +59,15 @@ jobs:
           html = Path("simulator/index.html").read_text(encoding="utf-8")
           js = Path("simulator/app.js").read_text(encoding="utf-8")
           css = Path("simulator/style.css").read_text(encoding="utf-8")
+          lesson_ids = ("orientation", "mode", "drives", "position", "program", "run", "diagnostics", "welding", "route", "recovery", "input-wait")
+          lesson_assets = Path("simulator/assets/lessons")
+          missing_art = [name for name in lesson_ids if not (lesson_assets / f"{name}.svg").is_file()]
+          if missing_art:
+              raise SystemExit("Missing offline lesson illustrations: " + ", ".join(missing_art))
+          if len(re.findall(r'class="lesson-visual"', html)) != 11 or len(re.findall(r'class="lesson-theory"', html)) != 11:
+              raise SystemExit("Every lesson must have an illustration and expandable theory panel")
+          if 'id="lessonSearch"' not in html or "function filterLessonLibrary()" not in js:
+              raise SystemExit("Searchable lesson library is missing")
           ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = sorted({item for item in ids if ids.count(item) > 1})
           refs = set(re.findall(r'\$\("([^"]+)"\)', js))
@@ -90,6 +99,9 @@ jobs:
           PY
           mkdir -p app/src/main/assets/simulator
           cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
+          mkdir -p app/src/main/assets/simulator/assets/lessons
+          cp simulator/assets/lessons/*.svg app/src/main/assets/simulator/assets/lessons/
+          test "$(find app/src/main/assets/simulator/assets/lessons -maxdepth 1 -name '*.svg' | wc -l)" -eq 11
           test -s app/src/main/assets/simulator/index.html
           test -s app/src/main/assets/simulator/robot-kinematics.js
           grep -q 'android:name=".SimulatorActivity"' app/src/main/AndroidManifest.xml
