@@ -46,7 +46,7 @@ for (const name of imageNames) {
   assert.match(svg, /<title\b/, name + ' needs an accessible title');
   assert.match(svg, /<desc\b/, name + ' needs an accessible description');
   assert.match(svg, /viewBox=/, name + ' needs a responsive viewBox');
-  assert.doesNotMatch(svg, /(?:https?:)?\/\//i, name + ' must not use external resources');
+  assert.doesNotMatch(svg, /\b(?:href|src)\s*=\s*["'](?:https?:)?\/\//i, name + ' must not use external resources');
 }
 
 assert.match(html, /id="lessonSearch"/, 'Lesson search field is missing');
