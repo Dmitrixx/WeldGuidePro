@@ -53,13 +53,15 @@ private fun PhoneLayout(
     settings: com.weldguide.pro.data.AppSettings
 ) {
     val navController = rememberNavController()
+    val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
             HomeScreen(
                 settings = settings,
                 progressVm = progressVm,
                 onProcedureClick = { id -> navController.navigate("procedure/$id") },
-                onSettingsClick = { navController.navigate("settings") }
+                onSettingsClick = { navController.navigate("settings") },
+                onQuizClick = { navController.navigate("quiz") }
             )
         }
         composable(
@@ -83,6 +85,12 @@ private fun PhoneLayout(
                 onBack = { navController.popBackStack() }
             )
         }
+        composable("quiz") {
+            QuizScreen(
+                completedIds = completedIds,
+                onBack = { navController.popBackStack() }
+            )
+        }
     }
 }
 
@@ -94,6 +102,8 @@ private fun TabletLayout(
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showQuiz by rememberSaveable { mutableStateOf(false) }
+    val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
 
     if (showSettings) {
         SettingsScreen(
@@ -104,6 +114,10 @@ private fun TabletLayout(
         )
         return
     }
+    if (showQuiz) {
+        QuizScreen(completedIds = completedIds, onBack = { showQuiz = false })
+        return
+    }
 
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.width(360.dp)) {
@@ -111,7 +125,8 @@ private fun TabletLayout(
                 settings = settings,
                 progressVm = progressVm,
                 onProcedureClick = { id -> selectedId = id },
-                onSettingsClick = { showSettings = true }
+                onSettingsClick = { showSettings = true },
+                onQuizClick = { showQuiz = true }
             )
         }
         VerticalDivider(color = Border, thickness = 1.dp)
