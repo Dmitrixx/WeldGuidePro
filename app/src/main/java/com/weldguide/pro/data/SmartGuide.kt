@@ -1,7 +1,7 @@
 package com.weldguide.pro.data
 
 /**
- * Умный слой: рекомендации, полнотекстовый поиск, учебный путь, подсказки KSS, квизы.
+ * Умный слой: рекомендации, полнотекстовый поиск, учебный путь, подсказки KSS, квизы, персональные инсайты.
  * Не заменяет официальную документацию KUKA.
  */
 object SmartGuide {
@@ -79,12 +79,10 @@ object SmartGuide {
      * Адаптивная рекомендация: приоритет слабым категориям (из квиза или прогресса), затем учебный путь.
      */
     fun adaptiveNext(completedIds: Set<String>, weakCategories: Set<String> = emptySet()): Procedure? {
-        // Сначала слабые категории из квиза
         for (cat in weakCategories) {
             val candidates = allProcedures.filter { it.category == cat && it.id !in completedIds }
             if (candidates.isNotEmpty()) return candidates.first()
         }
-        // Затем по прогрессу категорий
         val progress = categoryProgress(completedIds)
         val weakest = progress.minByOrNull { (_, pair) ->
             pair.first.toFloat() / pair.second.coerceAtLeast(1)
@@ -156,6 +154,28 @@ object SmartGuide {
         }
     }
 
+    fun overallProgress(completedIds: Set<String>): Pair<Int, Int> =
+        completedIds.size to allProcedures.size
+
+    /**
+     * Персональный инсайт на основе прогресса и результатов квиза.
+     */
+    fun smartInsight(
+        completedIds: Set<String>,
+        weakCategories: Set<String>,
+        lastScore: Int,
+        lastTotal: Int
+    ): String {
+        val (done, total) = overallProgress(completedIds)
+        val pct = if (total > 0) done * 100 / total else 0
+        return when {
+            weakCategories.isNotEmpty() -> "Фокус: ${weakCategories.joinToString(", ")} (последний квиз $lastScore/$lastTotal). Продолжайте практики по слабым темам."
+            pct >= 80 -> "Отличный прогресс ($pct%)! Рекомендуем закрепить знания квизом и симулятором."
+            pct >= 40 -> "Хороший темп ($pct%). Следуйте рекомендациям — это ускорит освоение."
+            else -> "Начните с safety и обзора пульта. Учебный путь подскажет порядок."
+        }
+    }
+
     /** Расширенные учебные подсказки по типичным сообщениям и кодам KSS 5.5. */
     val kssHints: Map<String, String> = mapOf(
         "EMT" to "Проверьте mastering и RDC. См. процедуру mastering / emt-axes. Убедитесь, что ось в позиции mastering.",
@@ -184,8 +204,8 @@ object SmartGuide {
         "250" to "Incorrect servo parameters. Часто после потери данных энкодера или батареи. Проверьте RDW кабели и mastering.",
         "314" to "Encoder battery fault. Замените батареи энкодеров (Saft LS14250). Проверьте RDW.",
         "310" to "Safety circuit for drives not ready. Проверьте E-STOP chain, safety relay, Drive Ready.",
-        "01413" to "Not defined acceleration (\\$ACC). Инициализируйте \\$ACC.CP / \\$ACC.PTP перед относительным движением.",
-        "01415" to "Not defined velocity (\\$VEL). Инициализируйте \\$VEL.CP / \\$VEL.PTP перед LIN_REL / PTP_REL.",
+        "01413" to "Not defined acceleration (\$ACC). Инициализируйте \$ACC.CP / \$ACC.PTP перед относительным движением.",
+        "01415" to "Not defined velocity (\$VEL). Инициализируйте \$VEL.CP / \$VEL.PTP перед LIN_REL / PTP_REL.",
         "00020" to "External E-STOP. Проверьте внешние safety circuits и X11.",
         "Drives not ready" to "Проверьте enabling switch (среднее положение), режим T1/T2, Drives ON и safety.",
         "Battery" to "Проверьте батареи энкодеров и RDC. Замена при сообщениях 314/250.",
@@ -195,7 +215,13 @@ object SmartGuide {
         "Unmastered" to "Оси не отмастерены. Выполните mastering перед движением. Код 1380.",
         "01500" to "Collision detected or workspace violation. Check monitoring and reduce speed.",
         "I/O" to "Проверьте цифровые входы/выходы, сварку и внешние устройства.",
-        "Weld" to "Для сварки: проверьте газ, проволоку, калибровку инструмента и параметры."
+        "Weld" to "Для сварки: проверьте газ, проволоку, калибровку инструмента и параметры.",
+        "Brake" to "Ошибка тормоза. Проверьте механику оси, кабели и конфигурацию.",
+        "Motor" to "Проблема с мотором. Проверьте температуру, ток и кабели RDW.",
+        "Collision" to "Обнаружено столкновение. Снизьте скорость, проверьте workspace monitoring.",
+        "100" to "Общая ошибка системы. Смотрите подробности в message window и логах.",
+        "1378" to "Ось заблокирована или не готова. Проверьте mastering и enabling.",
+        "Config" to "Ошибка конфигурации. Проверьте machine data, tool/base и load."
     )
 
     fun hintFor(query: String): String? {

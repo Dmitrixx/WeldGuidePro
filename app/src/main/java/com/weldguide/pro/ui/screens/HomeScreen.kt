@@ -48,6 +48,9 @@ fun HomeScreen(
     val allSteps by progressVm.allSteps.collectAsStateWithLifecycle()
     val lastOpenedId by progressVm.lastOpenedId.collectAsStateWithLifecycle()
     val bookmarks by progressVm.bookmarks.collectAsStateWithLifecycle()
+    val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
+    val lastQuizScore by progressVm.lastQuizScore.collectAsStateWithLifecycle()
+    val lastQuizTotal by progressVm.lastQuizTotal.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var selectedChip by remember { mutableStateOf("all") }
 
@@ -60,11 +63,14 @@ fun HomeScreen(
         selectedChip == "all" || proc.category == selectedChip
     }
 
-    val nextRec = SmartGuide.adaptiveNext(completedIds)
+    val nextRec = SmartGuide.adaptiveNext(completedIds, weakCategories)
     val inProg = SmartGuide.inProgress(completedIds, lastOpenedId, allSteps)
     val bookmarkedProcs = bookmarks.mapNotNull { id -> allProcedures.find { it.id == id } }
     val kssHint = if (searchQuery.isNotBlank()) SmartGuide.hintFor(searchQuery) else null
     val catProgress = SmartGuide.categoryProgress(completedIds)
+    val insight = SmartGuide.smartInsight(completedIds, weakCategories, lastQuizScore, lastQuizTotal)
+    val (done, total) = SmartGuide.overallProgress(completedIds)
+    val overallPct = if (total > 0) done * 100 / total else 0
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(color = BgPanel, shadowElevation = 4.dp) {
@@ -186,14 +192,39 @@ fun HomeScreen(
             }
 
             if (searchQuery.isBlank() && selectedChip == "all") {
+                // Overall progress + smart insight
+                item {
+                    Surface(
+                        color = Info.copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("Умный обзор", color = Info, fontWeight = FontWeight.Bold, fontSize = (12 * textScale).sp)
+                            Spacer(Modifier.height(4.dp))
+                            Text(insight, color = TextPrimary, fontSize = (13 * textScale).sp)
+                            if (total > 0) {
+                                Spacer(Modifier.height(8.dp))
+                                LinearProgressIndicator(
+                                    progress = { overallPct / 100f },
+                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                    color = KukaOrange,
+                                    trackColor = BgElevated
+                                )
+                                Text("$done / $total ($overallPct%)", color = TextMuted, fontSize = (11 * textScale).sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                }
+
                 // Category progress overview
                 if (catProgress.isNotEmpty()) {
                     item {
                         Text("Прогресс по разделам", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             catProgress.forEach { (cat, pair) ->
-                                val (done, total) = pair
-                                val pct = if (total > 0) done * 100 / total else 0
+                                val (d, t) = pair
+                                val pct = if (t > 0) d * 100 / t else 0
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(cat, color = TextSecondary, fontSize = (12 * textScale).sp, modifier = Modifier.width(100.dp))
                                     LinearProgressIndicator(
@@ -203,7 +234,7 @@ fun HomeScreen(
                                         trackColor = BgElevated
                                     )
                                     Spacer(Modifier.width(8.dp))
-                                    Text("$done/$total", color = TextMuted, fontSize = (11 * textScale).sp)
+                                    Text("$d/$t", color = TextMuted, fontSize = (11 * textScale).sp)
                                 }
                             }
                         }
@@ -286,7 +317,7 @@ fun HomeScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("Учебный квиз", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = (15 * textScale).sp)
-                                    Text("По пройденным процедурам", color = TextSecondary, fontSize = (12 * textScale).sp)
+                                    Text("По пройденным процедурам · адаптивно", color = TextSecondary, fontSize = (12 * textScale).sp)
                                 }
                                 Icon(Icons.Rounded.ChevronRight, null, tint = Info)
                             }
