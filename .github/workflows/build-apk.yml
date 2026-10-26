@@ -53,6 +53,7 @@ jobs:
           node --check simulator/app.js
           node --check simulator/upgrade-v3.js
           node simulator/tests/kinematics.test.js
+          node simulator/tests/lesson-library.test.js
           python3 - <<'PY'
           from pathlib import Path
           import re
