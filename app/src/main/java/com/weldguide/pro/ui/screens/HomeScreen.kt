@@ -62,9 +62,9 @@ fun HomeScreen(
     val inProg = SmartGuide.inProgress(completedIds, lastOpenedId, allSteps)
     val bookmarkedProcs = bookmarks.mapNotNull { id -> allProcedures.find { it.id == id } }
     val kssHint = if (searchQuery.isNotBlank()) SmartGuide.hintFor(searchQuery) else null
+    val catProgress = SmartGuide.categoryProgress(completedIds)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top bar
         Surface(color = BgPanel, shadowElevation = 4.dp) {
             Column(Modifier.statusBarsPadding()) {
                 Row(
@@ -96,7 +96,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Search
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -116,7 +115,6 @@ fun HomeScreen(
                     shape = RoundedCornerShape(12.dp)
                 )
 
-                // Chips
                 val chips = listOf(
                     "all" to R.string.chip_all,
                     "interface" to R.string.chip_interface,
@@ -180,12 +178,34 @@ fun HomeScreen(
                 }
             }
 
-            // === SMART RECOMMENDATIONS ===
             if (searchQuery.isBlank() && selectedChip == "all") {
-                // Next recommended (adaptive)
+                // Category progress overview
+                if (catProgress.isNotEmpty()) {
+                    item {
+                        Text("Прогресс по разделам", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            catProgress.forEach { (cat, pair) ->
+                                val (done, total) = pair
+                                val pct = if (total > 0) done * 100 / total else 0
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(cat, color = TextSecondary, fontSize = (12 * textScale).sp, modifier = Modifier.width(100.dp))
+                                    LinearProgressIndicator(
+                                        progress = { pct / 100f },
+                                        modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                        color = KukaOrange,
+                                        trackColor = BgElevated
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("$done/$total", color = TextMuted, fontSize = (11 * textScale).sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 nextRec?.let { rec ->
                     item {
-                        Text("Рекомендуем продолжить", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
+                        Text("Рекомендуем продолжить", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
                         Surface(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onProcedureClick(rec.id) },
                             color = KukaOrange.copy(alpha = 0.15f),
@@ -204,7 +224,6 @@ fun HomeScreen(
                     }
                 }
 
-                // In progress
                 if (inProg.isNotEmpty()) {
                     item {
                         Text("Продолжить", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
@@ -228,7 +247,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Bookmarks
                 if (bookmarkedProcs.isNotEmpty()) {
                     item {
                         Text("Закладки", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
@@ -251,7 +269,6 @@ fun HomeScreen(
                 item { Spacer(Modifier.height(8.dp)) }
             }
 
-            // KSS Hint if searching
             kssHint?.let { hint ->
                 item {
                     Surface(
@@ -268,7 +285,7 @@ fun HomeScreen(
                 }
             }
 
-items(filtered) { proc ->
+            items(filtered) { proc ->
                 val isDone = proc.id in completedIds
                 Surface(
                     modifier = Modifier
