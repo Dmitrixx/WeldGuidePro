@@ -548,7 +548,7 @@
     dock.setAttribute("role","dialog");
     dock.setAttribute("aria-live","polite");
     dock.setAttribute("aria-label","Подсказка интерактивного урока");
-    dock.innerHTML='<div class="lesson-guide-copy"><span id="lessonGuideKicker">ИНТЕРАКТИВНЫЙ УРОК</span><h2 id="lessonGuideTitle"></h2><p id="lessonGuideText"></p><small id="lessonGuideStatus"></small></div><div class="lesson-guide-actions"><button type="button" id="lessonGuideBack">← Назад</button><button type="button" id="lessonGuideNext">Дальше →</button><button type="button" id="lessonGuideClose" aria-label="Закрыть подсказку">✕</button></div>';
+    dock.innerHTML='<div class="lesson-guide-copy"><span id="lessonGuideKicker">ИНТЕРАКТИВНЫЙ УРОК</span><h2 id="lessonGuideTitle"></h2><img id="lessonGuideArt" class="lesson-guide-art" alt="" width="380" height="150" hidden><p id="lessonGuideText"></p><div class="lesson-guide-progress" role="progressbar" aria-label="Шаги урока" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="lessonGuideProgress"></span></div><small id="lessonGuideStatus"></small></div><div class="lesson-guide-actions"><button type="button" id="lessonGuideBack">← Назад</button><button type="button" id="lessonGuideNext">Дальше →</button><button type="button" id="lessonGuideClose" aria-label="Закрыть подсказку">✕</button></div>';
     document.body.appendChild(dock);
     $("lessonGuideBack").addEventListener("click",()=>{if(activeGuideStep>0){activeGuideStep--;persistGuidedLesson();renderGuideStep();}});
     $("lessonGuideNext").addEventListener("click",()=>advanceGuidedLesson(true));
@@ -566,6 +566,13 @@
     $("lessonGuideTitle").textContent=step.title||activeGuidedLesson.title||"Следующий шаг";
     $("lessonGuideText").textContent=step.text||"Нажми подсвеченный элемент и следуй инструкции.";
     $("lessonGuideStatus").textContent="Шаг "+(activeGuideStep+1)+" из "+steps.length+" · "+(activeGuidedLesson.title||"Пульт KCP2");
+    const lessonArt=$("lessonGuideArt");
+    const hasLessonArt=activeGuidedLesson.id!=="__cue"&&!!document.querySelector('#page-guide [data-guided-lesson="'+activeGuidedLesson.id+'"]');
+    lessonArt.hidden=!hasLessonArt;
+    if(hasLessonArt){lessonArt.src="assets/lessons/"+activeGuidedLesson.id+".svg";lessonArt.alt="Схема урока: "+(activeGuidedLesson.title||"KCP2");}
+    const progress=Math.round(((activeGuideStep+1)/steps.length)*100);
+    $("lessonGuideProgress").style.width=progress+"%";
+    $("lessonGuideProgress").parentElement.setAttribute("aria-valuenow",String(progress));
     $("lessonGuideBack").disabled=activeGuideStep===0;
     $("lessonGuideNext").textContent=activeGuideStep===steps.length-1?"Завершить ✓":"Дальше →";
     const target=step.selector?document.querySelector(step.selector):null;
