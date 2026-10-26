@@ -71,7 +71,7 @@ jobs:
           ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = sorted({item for item in ids if ids.count(item) > 1})
           refs = set(re.findall(r'\$\("([^"]+)"\)', js))
-          dynamic_ids = {"lessonGuideDock", "lessonGuideKicker", "lessonGuideTitle", "lessonGuideText", "lessonGuideStatus", "lessonGuideBack", "lessonGuideNext", "lessonGuideClose"}
+          dynamic_ids = {"lessonGuideDock", "lessonGuideKicker", "lessonGuideTitle", "lessonGuideText", "lessonGuideStatus", "lessonGuideBack", "lessonGuideNext", "lessonGuideClose", "lessonGuideArt", "lessonGuideProgress"}
           missing = sorted(refs - set(ids) - dynamic_ids)
           if duplicates:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
