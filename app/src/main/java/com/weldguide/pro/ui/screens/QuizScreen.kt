@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.ui.theme.*
 import com.weldguide.pro.viewmodel.ProgressViewModel
@@ -32,7 +33,11 @@ fun QuizScreen(
     var wrongProcs by remember { mutableStateOf(setOf<String>()) }
 
     if (questions.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             Text("Нет пройденных процедур для квиза.", color = TextSecondary)
             Spacer(Modifier.height(16.dp))
             Button(onClick = onBack) { Text("Назад") }
@@ -41,10 +46,31 @@ fun QuizScreen(
     }
 
     if (finished) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val weakCats = wrongProcs.mapNotNull { id -> allProcedures.find { it.id == id }?.category }.toSet()
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             Text("Квиз завершён!", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Spacer(Modifier.height(8.dp))
             Text("Результат: $score / ${questions.size}", color = KukaOrange, fontSize = 18.sp)
+            if (weakCats.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Слабые темы: ${weakCats.joinToString(", ")}",
+                    color = TextSecondary,
+                    fontSize = 14.sp
+                )
+                Text(
+                    "На главном экране появятся рекомендации на повторение.",
+                    color = TextMuted,
+                    fontSize = 12.sp
+                )
+            } else {
+                Spacer(Modifier.height(8.dp))
+                Text("Отличный результат — слабых тем нет.", color = Success, fontSize = 14.sp)
+            }
             Spacer(Modifier.height(24.dp))
             Button(onClick = {
                 questions = SmartGuide.generateQuizQuestions(completedIds, 5, weakCategories)
@@ -64,11 +90,19 @@ fun QuizScreen(
 
     Column(Modifier.fillMaxSize()) {
         Surface(color = BgPanel) {
-            Row(Modifier.statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.statusBarsPadding().padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = TextPrimary)
                 }
-                Text("Учебный квиз ${currentIndex + 1}/${questions.size}", color = TextPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(
+                    "Учебный квиз ${currentIndex + 1}/${questions.size}",
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -105,7 +139,10 @@ fun QuizScreen(
         }
 
         Surface(color = BgPanel) {
-            Row(Modifier.navigationBarsPadding().padding(12.dp), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.navigationBarsPadding().padding(12.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
                 Button(
                     onClick = {
                         if (selected != null) {
@@ -114,8 +151,9 @@ fun QuizScreen(
                                 selected = null
                             } else {
                                 finished = true
-                                // Сохраняем результат и слабые категории
-                                val weakCats = wrongProcs.mapNotNull { id -> allProcedures.find { it.id == id }?.category }.toSet()
+                                val weakCats = wrongProcs
+                                    .mapNotNull { id -> allProcedures.find { it.id == id }?.category }
+                                    .toSet()
                                 progressVm.saveQuizResult(score, questions.size, weakCats)
                             }
                         }

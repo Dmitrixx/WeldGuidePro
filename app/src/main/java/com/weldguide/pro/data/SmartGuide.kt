@@ -76,23 +76,93 @@ object SmartGuide {
     }
 
     /**
-     * Адаптивная рекомендация: приоритет слабым категориям (из квиза или прогресса), затем учебный путь.
+     * Адаптивная рекомендация: приоритет слабым категориям (из квиза),
+     * внутри категории — порядок learningPath, затем учебный путь.
      */
     fun adaptiveNext(completedIds: Set<String>, weakCategories: Set<String> = emptySet()): Procedure? {
-        for (cat in weakCategories) {
-            val candidates = allProcedures.filter { it.category == cat && it.id !in completedIds }
-            if (candidates.isNotEmpty()) return candidates.first()
+        // 1) Слабые категории из квиза — в порядке learningPath
+        if (weakCategories.isNotEmpty()) {
+            val byPath = learningPath.mapNotNull { id ->
+                allProcedures.find { it.id == id && it.category in weakCategories && it.id !in completedIds }
+            }
+            if (byPath.isNotEmpty()) return byPath.first()
+            val anyWeak = allProcedures.filter { it.category in weakCategories && it.id !in completedIds }
+            if (anyWeak.isNotEmpty()) return anyWeak.first()
         }
+        // 2) Самая слабая категория по прогрессу
         val progress = categoryProgress(completedIds)
         val weakest = progress.minByOrNull { (_, pair) ->
             pair.first.toFloat() / pair.second.coerceAtLeast(1)
         }
         if (weakest != null && weakest.value.first < weakest.value.second) {
             val cat = weakest.key
+            val byPath = learningPath.mapNotNull { id ->
+                allProcedures.find { it.id == id && it.category == cat && it.id !in completedIds }
+            }
+            if (byPath.isNotEmpty()) return byPath.first()
             val candidates = allProcedures.filter { it.category == cat && it.id !in completedIds }
             if (candidates.isNotEmpty()) return candidates.first()
         }
         return nextRecommended(completedIds)
+    }
+
+    /**
+     * Персональный учебный план: 3–5 следующих шагов с краткой причиной.
+     */
+    data class PlanItem(val procedure: Procedure, val reason: String)
+
+    fun learningPlan(
+        completedIds: Set<String>,
+        weakCategories: Set<String> = emptySet(),
+        count: Int = 4
+    ): List<PlanItem> {
+        val result = mutableListOf<PlanItem>()
+        val taken = completedIds.toMutableSet()
+
+        // Сначала закрываем слабые категории
+        if (weakCategories.isNotEmpty()) {
+            for (id in learningPath) {
+                if (result.size >= count) break
+                val proc = allProcedures.find { it.id == id && it.category in weakCategories && it.id !in taken }
+                    ?: continue
+                result.add(PlanItem(proc, "Слабая тема из квиза: ${proc.category}"))
+                taken.add(proc.id)
+            }
+        }
+
+        // Затем учебный путь
+        for (id in learningPath) {
+            if (result.size >= count) break
+            if (id in taken) continue
+            val proc = allProcedures.find { it.id == id } ?: continue
+            result.add(PlanItem(proc, "Следующий шаг учебного пути"))
+            taken.add(proc.id)
+        }
+
+        // Добор из незавершённых
+        if (result.size < count) {
+            allProcedures.filter { it.id !in taken }.take(count - result.size).forEach { proc ->
+                result.add(PlanItem(proc, "Дополнительная тема"))
+            }
+        }
+        return result
+    }
+
+    /**
+     * Рекомендации на повторение: уже пройденные процедуры из слабых категорий
+     * (spaced review после квиза).
+     */
+    fun reviewRecommendations(
+        completedIds: Set<String>,
+        weakCategories: Set<String>,
+        count: Int = 3
+    ): List<Procedure> {
+        if (weakCategories.isEmpty() || completedIds.isEmpty()) return emptyList()
+        return learningPath.mapNotNull { id ->
+            allProcedures.find { it.id == id && it.id in completedIds && it.category in weakCategories }
+        }.take(count).ifEmpty {
+            allProcedures.filter { it.id in completedIds && it.category in weakCategories }.take(count)
+        }
     }
 
     fun inProgress(
@@ -168,11 +238,17 @@ object SmartGuide {
     ): String {
         val (done, total) = overallProgress(completedIds)
         val pct = if (total > 0) done * 100 / total else 0
+        val plan = learningPlan(completedIds, weakCategories, 2)
+        val nextHint = plan.firstOrNull()?.let { " Следующее: «${it.procedure.title}» (${it.reason.lowercase()})." } ?: ""
         return when {
-            weakCategories.isNotEmpty() -> "Фокус: ${weakCategories.joinToString(", ")} (последний квиз $lastScore/$lastTotal). Продолжайте практики по слабым темам."
-            pct >= 80 -> "Отличный прогресс ($pct%)! Рекомендуем закрепить знания квизом и симулятором."
-            pct >= 40 -> "Хороший темп ($pct%). Следуйте рекомендациям — это ускорит освоение."
-            else -> "Начните с safety и обзора пульта. Учебный путь подскажет порядок."
+            weakCategories.isNotEmpty() ->
+                "Фокус: ${weakCategories.joinToString(", ")} (квиз $lastScore/$lastTotal).$nextHint"
+            pct >= 80 ->
+                "Отличный прогресс ($pct%)! Закрепите знания квизом и симулятором KCP2.$nextHint"
+            pct >= 40 ->
+                "Хороший темп ($pct%). Следуйте плану — это ускорит освоение.$nextHint"
+            else ->
+                "Начните с safety и обзора пульта. Учебный путь подскажет порядок.$nextHint"
         }
     }
 
@@ -221,7 +297,13 @@ object SmartGuide {
         "Collision" to "Обнаружено столкновение. Снизьте скорость, проверьте workspace monitoring.",
         "100" to "Общая ошибка системы. Смотрите подробности в message window и логах.",
         "1378" to "Ось заблокирована или не готова. Проверьте mastering и enabling.",
-        "Config" to "Ошибка конфигурации. Проверьте machine data, tool/base и load."
+        "Config" to "Ошибка конфигурации. Проверьте machine data, tool/base и load.",
+        "RDW" to "Resolver Digital Wiring / RDW-кабели. Проверьте разъёмы, экранирование и батареи энкодеров.",
+        "Softkey" to "Softkeys зависят от текущего экрана KSS. Смотрите подсказки внизу экрана HMI.",
+        "T1" to "T1 — test mode 1 (ручной, ограниченная скорость). Enabling обязателен.",
+        "T2" to "T2 — test mode 2 (ручной, повышенная скорость). Осторожно, проверяйте workspace.",
+        "AUT" to "Automatic mode. Программа выполняется без enabling; safety-цепи критичны.",
+        "EXT" to "External automatic. Управление от PLC/верхнего уровня через I/O."
     )
 
     fun hintFor(query: String): String? {
@@ -238,14 +320,20 @@ object SmartGuide {
     }
 
     /**
-     * Генерирует учебные вопросы по пройденным процедурам с реалистичными дистракторами из других процедур.
+     * Генерирует учебные вопросы по пройденным процедурам с реалистичными дистракторами.
      * Приоритет слабым категориям если указаны.
      */
-    fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5, weakCategories: Set<String> = emptySet()): List<QuizQuestion> {
+    fun generateQuizQuestions(
+        completedIds: Set<String>,
+        count: Int = 5,
+        weakCategories: Set<String> = emptySet()
+    ): List<QuizQuestion> {
         var candidates = allProcedures.filter { it.id in completedIds }
         if (weakCategories.isNotEmpty()) {
             val weakFirst = candidates.filter { it.category in weakCategories }
-            if (weakFirst.isNotEmpty()) candidates = weakFirst + candidates.filter { it.category !in weakCategories }
+            if (weakFirst.isNotEmpty()) {
+                candidates = weakFirst + candidates.filter { it.category !in weakCategories }
+            }
         }
         if (candidates.isEmpty()) return emptyList()
         val allPossibleChecks = allProcedures.flatMap { proc ->
