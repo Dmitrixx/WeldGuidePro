@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Help
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -40,7 +41,8 @@ fun HomeScreen(
     settings: AppSettings,
     progressVm: ProgressViewModel,
     onProcedureClick: (String) -> Unit,
-    onSettingsClick: () -> Unit
+    onSettingsClick: () -> Unit,
+    onQuizClick: () -> Unit = {}
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     val allSteps by progressVm.allSteps.collectAsStateWithLifecycle()
@@ -90,6 +92,11 @@ fun HomeScreen(
                             color = TextSecondary,
                             fontSize = (11 * textScale).sp
                         )
+                    }
+                    if (completedIds.isNotEmpty()) {
+                        IconButton(onClick = onQuizClick, modifier = Modifier.size(minTouch)) {
+                            Icon(Icons.Rounded.Help, "Квиз", tint = KukaOrange)
+                        }
                     }
                     IconButton(onClick = onSettingsClick, modifier = Modifier.size(minTouch)) {
                         Icon(Icons.Rounded.Settings, stringResource(R.string.settings), tint = TextSecondary)
@@ -261,6 +268,27 @@ fun HomeScreen(
                                 Icon(Icons.Rounded.Bookmark, null, tint = KukaOrange, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(proc.title, color = TextPrimary, fontSize = (14 * textScale).sp, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                if (completedIds.isNotEmpty()) {
+                    item {
+                        Text("Проверка знаний", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onQuizClick() },
+                            color = Info.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Help, null, tint = Info, modifier = Modifier.size(28.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Учебный квиз", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = (15 * textScale).sp)
+                                    Text("По пройденным процедурам", color = TextSecondary, fontSize = (12 * textScale).sp)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, null, tint = Info)
                             }
                         }
                     }
