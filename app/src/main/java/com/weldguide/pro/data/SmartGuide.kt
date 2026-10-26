@@ -174,7 +174,14 @@ object SmartGuide {
         "Workspace monitoring" to "Робот вышел за разрешённую рабочую зону. Проверьте настройки monitoring.",
         "Payload too high" to "Превышена допустимая нагрузка. Проверьте данные tool и payload.",
         "Singularity" to "Поза близка к сингулярности. Измените ориентацию или используйте PTP.",
-        "KRL" to "Ошибка синтаксиса KRL. Проверьте команды PTP/LIN/CIRC и переменные."
+        "KRL" to "Ошибка синтаксиса KRL. Проверьте команды PTP/LIN/CIRC и переменные.",
+        "250" to "Incorrect servo parameters. Часто после потери данных энкодера или батареи. Проверьте RDW кабели и mastering.",
+        "314" to "Encoder battery fault. Замените батареи энкодеров (Saft LS14250). Проверьте RDW.",
+        "310" to "Safety circuit for drives not ready. Проверьте E-STOP chain, safety relay, Drive Ready.",
+        "01413" to "Not defined acceleration (\$ACC). Инициализируйте \$ACC.CP / \$ACC.PTP перед относительным движением.",
+        "01415" to "Not defined velocity (\$VEL). Инициализируйте \$VEL.CP / \$VEL.PTP перед LIN_REL / PTP_REL.",
+        "00020" to "External E-STOP. Проверьте внешние safety circuits и X11.",
+        "Drives not ready" to "Проверьте enabling switch (среднее положение), режим T1/T2, Drives ON и safety."
     )
 
     fun hintFor(query: String): String? {
@@ -192,6 +199,7 @@ object SmartGuide {
 
     /**
      * Генерирует простые учебные вопросы по пройденным процедурам (для квиза).
+     * Корректный correctIndex после перемешивания.
      */
     fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5): List<QuizQuestion> {
         val candidates = allProcedures.filter { it.id in completedIds }
@@ -200,12 +208,15 @@ object SmartGuide {
         candidates.shuffled().take(count).forEach { proc ->
             val step = proc.steps.randomOrNull() ?: return@forEach
             val correct = step.checks.firstOrNull() ?: step.title
+            val wrongs = listOf("Неверно", "Пропустить", "Другое", "Не применимо").shuffled().take(3)
+            val options = (listOf(correct) + wrongs).shuffled()
+            val correctIndex = options.indexOf(correct)
             questions.add(
                 QuizQuestion(
                     id = "${proc.id}-${step.title.hashCode()}",
-                    question = "В процедуре «${proc.title}»: ${step.title}",
-                    options = listOf(correct, "Неверно", "Пропустить", "Другое").shuffled(),
-                    correctIndex = 0 // will be remapped after shuffle in UI
+                    question = "В процедуре «${proc.title}»: ${step.title} — что важно?",
+                    options = options,
+                    correctIndex = correctIndex
                 )
             )
         }
