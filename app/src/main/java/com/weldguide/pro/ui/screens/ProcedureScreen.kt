@@ -8,7 +8,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
@@ -29,9 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,7 +47,8 @@ fun ProcedureScreen(
     procedureId: String,
     settings: AppSettings,
     progressVm: ProgressViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRelatedClick: (String) -> Unit = {}
 ) {
     val procedure = allProcedures.find { it.id == procedureId }
     if (procedure == null) {
@@ -75,21 +73,18 @@ fun ProcedureScreen(
     val scrollState = rememberScrollState()
     val context = LocalContext.current
 
-    // Keep screen on
     DisposableEffect(Unit) {
         val window = (context as? Activity)?.window
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 
-    // Scroll to top on step change
     LaunchedEffect(currentStep) {
         scrollState.scrollTo(0)
         selectedHotspot = null
         progressVm.saveStep(procedureId, currentStep)
     }
 
-    // Checklist completion for current step
     val stepChecks = step.checks
     val allChecked = stepChecks.isEmpty() || stepChecks.all { check ->
         val key = "${currentStep}_$check"
@@ -114,7 +109,6 @@ fun ProcedureScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Top bar
         Surface(color = BgPanel, shadowElevation = 2.dp) {
             Column(Modifier.statusBarsPadding()) {
                 Row(
@@ -139,7 +133,6 @@ fun ProcedureScreen(
                         Text(stringResource(R.string.step_of, currentStep + 1, total), color = KukaOrange, fontSize = (12 * textScale).sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                // Progress segments
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     repeat(total) { i ->
                         Box(
@@ -151,7 +144,6 @@ fun ProcedureScreen(
             }
         }
 
-        // Content
         Column(
             modifier = Modifier.weight(1f).verticalScroll(scrollState).padding(16.dp)
         ) {
@@ -168,7 +160,6 @@ fun ProcedureScreen(
             Spacer(Modifier.height(10.dp))
             Text(step.text, color = TextSecondary, fontSize = (14 * textScale).sp, lineHeight = (20 * textScale).sp)
 
-            // Message box
             if (step.msgText != null) {
                 Spacer(Modifier.height(12.dp))
                 val (bg, borderC, icon) = when (step.msgType) {
@@ -190,7 +181,6 @@ fun ProcedureScreen(
                 }
             }
 
-            // Image with zoom + hotspots
             if (step.imageRes != null) {
                 Spacer(Modifier.height(14.dp))
                 ZoomableImageWithHotspots(
@@ -204,7 +194,6 @@ fun ProcedureScreen(
                 )
             }
 
-            // Legend
             if (step.legend.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Surface(shape = RoundedCornerShape(10.dp), color = BgCard) {
@@ -234,15 +223,13 @@ fun ProcedureScreen(
                 }
             }
 
-
-            // Related procedures
             if (related.isNotEmpty() && currentStep == total - 1) {
                 Spacer(Modifier.height(20.dp))
                 Text("Связанные темы", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold)
                 related.forEach { rel ->
                     Spacer(Modifier.height(8.dp))
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { /* navigate? for now just show */ },
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onRelatedClick(rel.id) },
                         color = BgCard
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -257,7 +244,6 @@ fun ProcedureScreen(
                 }
             }
 
-            // Checklist
             if (stepChecks.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Surface(shape = RoundedCornerShape(10.dp), color = BgCard) {
@@ -292,7 +278,6 @@ fun ProcedureScreen(
             Spacer(Modifier.height(24.dp))
         }
 
-        // Bottom buttons
         Surface(color = BgPanel, shadowElevation = 8.dp) {
             Row(
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),
