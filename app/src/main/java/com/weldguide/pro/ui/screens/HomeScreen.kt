@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Help
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,6 +65,8 @@ fun HomeScreen(
     }
 
     val nextRec = SmartGuide.adaptiveNext(completedIds, weakCategories)
+    val plan = SmartGuide.learningPlan(completedIds, weakCategories, 4)
+    val reviews = SmartGuide.reviewRecommendations(completedIds, weakCategories, 3)
     val inProg = SmartGuide.inProgress(completedIds, lastOpenedId, allSteps)
     val bookmarkedProcs = bookmarks.mapNotNull { id -> allProcedures.find { it.id == id } }
     val kssHint = if (searchQuery.isNotBlank()) SmartGuide.hintFor(searchQuery) else null
@@ -161,7 +164,6 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            
             item(key = "kcp2_simulator_entry") {
                 Surface(
                     modifier = Modifier
@@ -192,7 +194,6 @@ fun HomeScreen(
             }
 
             if (searchQuery.isBlank() && selectedChip == "all") {
-                // Overall progress + smart insight
                 item {
                     Surface(
                         color = Info.copy(alpha = 0.1f),
@@ -217,7 +218,6 @@ fun HomeScreen(
                     }
                 }
 
-                // Category progress overview
                 if (catProgress.isNotEmpty()) {
                     item {
                         Text("Прогресс по разделам", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp))
@@ -241,6 +241,30 @@ fun HomeScreen(
                     }
                 }
 
+                // Personal learning plan
+                if (plan.isNotEmpty()) {
+                    item {
+                        Text("Ваш план обучения", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                    }
+                    items(plan) { item ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onProcedureClick(item.procedure.id) },
+                            color = BgCard,
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.procedure.icon, fontSize = 20.sp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.procedure.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = (14 * textScale).sp)
+                                    Text(item.reason, color = TextMuted, fontSize = (11 * textScale).sp)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, null, tint = TextMuted)
+                            }
+                        }
+                    }
+                }
+
                 nextRec?.let { rec ->
                     item {
                         Text("Рекомендуем продолжить", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
@@ -257,6 +281,30 @@ fun HomeScreen(
                                     Text(rec.subtitle, color = TextSecondary, fontSize = (12 * textScale).sp)
                                 }
                                 Icon(Icons.Rounded.ChevronRight, null, tint = KukaOrange)
+                            }
+                        }
+                    }
+                }
+
+                // Spaced review for weak categories
+                if (reviews.isNotEmpty()) {
+                    item {
+                        Text("Повторить (слабые темы)", color = TextMuted, fontSize = (12 * textScale).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                    }
+                    items(reviews) { proc ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onProcedureClick(proc.id) },
+                            color = Danger.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Refresh, null, tint = Danger, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(proc.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = (14 * textScale).sp)
+                                    Text(proc.category, color = TextMuted, fontSize = (11 * textScale).sp)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, null, tint = TextMuted)
                             }
                         }
                     }
@@ -358,31 +406,21 @@ fun HomeScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(BgElevated),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(proc.icon, fontSize = 22.sp)
-                        }
-                        Spacer(Modifier.width(14.dp))
+                        Text(proc.icon, fontSize = 24.sp)
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(proc.title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = (15 * textScale).sp)
                             Text(proc.subtitle, color = TextSecondary, fontSize = (12 * textScale).sp)
-                            if (isDone) {
-                                Text(stringResource(R.string.completed), color = Success, fontSize = (11 * textScale).sp, fontWeight = FontWeight.SemiBold)
-                            }
                         }
                         if (isDone) {
                             Icon(Icons.Rounded.CheckCircle, null, tint = Success, modifier = Modifier.size(22.dp))
                         } else {
-                            Icon(Icons.Rounded.ChevronRight, null, tint = TextMuted, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.ChevronRight, null, tint = TextMuted)
                         }
                     }
                 }
             }
+
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
