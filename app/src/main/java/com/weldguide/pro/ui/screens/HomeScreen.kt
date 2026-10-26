@@ -1,5 +1,7 @@
 package com.weldguide.pro.ui.screens
 
+import android.content.Intent
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weldguide.pro.R
+import com.weldguide.pro.SimulatorActivity
 import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.data.allProcedures
@@ -47,6 +51,7 @@ fun HomeScreen(
 
     val textScale = if (settings.largeText) 1.2f else 1f
     val minTouch = if (settings.gloveMode) 56.dp else 48.dp
+    val context = LocalContext.current
 
     val searched = if (searchQuery.isBlank()) allProcedures else SmartGuide.search(searchQuery)
     val filtered = searched.filter { proc ->
@@ -146,6 +151,35 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             
+            item(key = "kcp2_simulator_entry") {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { context.startActivity(Intent(context, SimulatorActivity::class.java)) },
+                    color = KukaOrange.copy(alpha = 0.15f),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(KukaOrange.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("K2", color = KukaOrange, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Интерактивный пульт KCP2", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = (15 * textScale).sp)
+                            Text("KRC2 · KSS 5.x · JOG · KRL · офлайн", color = TextSecondary, fontSize = (12 * textScale).sp)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Открыть пульт KCP2", tint = KukaOrange)
+                    }
+                }
+            }
+
             // === SMART RECOMMENDATIONS ===
             if (searchQuery.isBlank() && selectedChip == "all") {
                 // Next recommended (adaptive)
