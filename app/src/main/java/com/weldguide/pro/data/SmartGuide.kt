@@ -1,0 +1,1 @@
+PLACEHOLDER - will be replaced with full from /tmp/SmartGuide.kt
