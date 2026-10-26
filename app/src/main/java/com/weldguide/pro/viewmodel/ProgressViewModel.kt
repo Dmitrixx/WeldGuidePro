@@ -23,6 +23,15 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
     val bookmarks: StateFlow<Set<String>> = repo.bookmarks
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    val lastQuizScore: StateFlow<Int> = repo.lastQuizScore
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val lastQuizTotal: StateFlow<Int> = repo.lastQuizTotal
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val weakCategories: StateFlow<Set<String>> = repo.weakCategories
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     fun progressFlow(procedureId: String) = repo.progressFlow(procedureId)
 
     fun saveStep(procedureId: String, step: Int) = viewModelScope.launch {
@@ -43,6 +52,10 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
 
     fun setCompleted(procedureId: String, completed: Boolean) =
         viewModelScope.launch { repo.setCompleted(procedureId, completed) }
+
+    fun saveQuizResult(score: Int, total: Int, weakCats: Set<String>) = viewModelScope.launch {
+        repo.saveQuizResult(score, total, weakCats)
+    }
 
     fun resetAll() = viewModelScope.launch { repo.resetAll() }
 

@@ -76,9 +76,15 @@ object SmartGuide {
     }
 
     /**
-     * Адаптивная рекомендация: приоритет самой слабой категории, затем учебный путь.
+     * Адаптивная рекомендация: приоритет слабым категориям (из квиза или прогресса), затем учебный путь.
      */
-    fun adaptiveNext(completedIds: Set<String>): Procedure? {
+    fun adaptiveNext(completedIds: Set<String>, weakCategories: Set<String> = emptySet()): Procedure? {
+        // Сначала слабые категории из квиза
+        for (cat in weakCategories) {
+            val candidates = allProcedures.filter { it.category == cat && it.id !in completedIds }
+            if (candidates.isNotEmpty()) return candidates.first()
+        }
+        // Затем по прогрессу категорий
         val progress = categoryProgress(completedIds)
         val weakest = progress.minByOrNull { (_, pair) ->
             pair.first.toFloat() / pair.second.coerceAtLeast(1)
@@ -178,15 +184,18 @@ object SmartGuide {
         "250" to "Incorrect servo parameters. Часто после потери данных энкодера или батареи. Проверьте RDW кабели и mastering.",
         "314" to "Encoder battery fault. Замените батареи энкодеров (Saft LS14250). Проверьте RDW.",
         "310" to "Safety circuit for drives not ready. Проверьте E-STOP chain, safety relay, Drive Ready.",
-        "01413" to "Not defined acceleration (\$ACC). Инициализируйте \$ACC.CP / \$ACC.PTP перед относительным движением.",
-        "01415" to "Not defined velocity (\$VEL). Инициализируйте \$VEL.CP / \$VEL.PTP перед LIN_REL / PTP_REL.",
+        "01413" to "Not defined acceleration (\\$ACC). Инициализируйте \\$ACC.CP / \\$ACC.PTP перед относительным движением.",
+        "01415" to "Not defined velocity (\\$VEL). Инициализируйте \\$VEL.CP / \\$VEL.PTP перед LIN_REL / PTP_REL.",
         "00020" to "External E-STOP. Проверьте внешние safety circuits и X11.",
         "Drives not ready" to "Проверьте enabling switch (среднее положение), режим T1/T2, Drives ON и safety.",
         "Battery" to "Проверьте батареи энкодеров и RDC. Замена при сообщениях 314/250.",
         "Encoder" to "Ошибки энкодера требуют mastering и проверки кабелей RDW/X11.",
         "X11" to "Проверьте подключения X11, safety и внешние цепи E-STOP.",
         "RDC" to "Resolver Digital Converter — ключевой для mastering. Проверьте подключение и батареи.",
-        "Unmastered" to "Оси не отмастерены. Выполните mastering перед движением. Код 1380."
+        "Unmastered" to "Оси не отмастерены. Выполните mastering перед движением. Код 1380.",
+        "01500" to "Collision detected or workspace violation. Check monitoring and reduce speed.",
+        "I/O" to "Проверьте цифровые входы/выходы, сварку и внешние устройства.",
+        "Weld" to "Для сварки: проверьте газ, проволоку, калибровку инструмента и параметры."
     )
 
     fun hintFor(query: String): String? {
@@ -204,9 +213,14 @@ object SmartGuide {
 
     /**
      * Генерирует учебные вопросы по пройденным процедурам с реалистичными дистракторами из других процедур.
+     * Приоритет слабым категориям если указаны.
      */
-    fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5): List<QuizQuestion> {
-        val candidates = allProcedures.filter { it.id in completedIds }
+    fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5, weakCategories: Set<String> = emptySet()): List<QuizQuestion> {
+        var candidates = allProcedures.filter { it.id in completedIds }
+        if (weakCategories.isNotEmpty()) {
+            val weakFirst = candidates.filter { it.category in weakCategories }
+            if (weakFirst.isNotEmpty()) candidates = weakFirst + candidates.filter { it.category !in weakCategories }
+        }
         if (candidates.isEmpty()) return emptyList()
         val allPossibleChecks = allProcedures.flatMap { proc ->
             proc.steps.flatMap { it.checks }

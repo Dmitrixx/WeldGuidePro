@@ -24,6 +24,9 @@ class ProgressRepository(private val context: Context) {
     private object Keys {
         val LAST_OPENED = stringPreferencesKey("last_opened_id")
         val BOOKMARKS = stringSetPreferencesKey("bookmarks")
+        val LAST_QUIZ_SCORE = intPreferencesKey("last_quiz_score")
+        val LAST_QUIZ_TOTAL = intPreferencesKey("last_quiz_total")
+        val WEAK_CATEGORIES = stringSetPreferencesKey("weak_categories")
     }
 
     fun progressFlow(procedureId: String): Flow<ProcedureProgress> {
@@ -60,6 +63,18 @@ class ProgressRepository(private val context: Context) {
         prefs[Keys.BOOKMARKS] ?: emptySet()
     }
 
+    val lastQuizScore: Flow<Int> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.LAST_QUIZ_SCORE] ?: 0
+    }
+
+    val lastQuizTotal: Flow<Int> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.LAST_QUIZ_TOTAL] ?: 0
+    }
+
+    val weakCategories: Flow<Set<String>> = context.progressDataStore.data.map { prefs ->
+        prefs[Keys.WEAK_CATEGORIES] ?: emptySet()
+    }
+
     suspend fun saveStep(procedureId: String, step: Int) {
         context.progressDataStore.edit {
             it[intPreferencesKey("step_$procedureId")] = step
@@ -92,6 +107,14 @@ class ProgressRepository(private val context: Context) {
     suspend fun setCompleted(procedureId: String, completed: Boolean) {
         context.progressDataStore.edit {
             it[intPreferencesKey("done_$procedureId")] = if (completed) 1 else 0
+        }
+    }
+
+    suspend fun saveQuizResult(score: Int, total: Int, weakCats: Set<String>) {
+        context.progressDataStore.edit {
+            it[Keys.LAST_QUIZ_SCORE] = score
+            it[Keys.LAST_QUIZ_TOTAL] = total
+            it[Keys.WEAK_CATEGORIES] = weakCats
         }
     }
 

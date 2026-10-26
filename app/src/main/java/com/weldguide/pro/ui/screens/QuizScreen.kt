@@ -1,5 +1,6 @@
 package com.weldguide.pro.ui.screens
 
+import com.weldguide.pro.data.allProcedures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -14,17 +15,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.ui.theme.*
+import com.weldguide.pro.viewmodel.ProgressViewModel
 
 @Composable
 fun QuizScreen(
     completedIds: Set<String>,
+    progressVm: ProgressViewModel,
     onBack: () -> Unit
 ) {
-    var questions by remember { mutableStateOf(SmartGuide.generateQuizQuestions(completedIds, 5)) }
+    val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
+    var questions by remember { mutableStateOf(SmartGuide.generateQuizQuestions(completedIds, 5, weakCategories)) }
     var currentIndex by remember { mutableIntStateOf(0) }
     var score by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var finished by remember { mutableStateOf(false) }
+    var wrongProcs by remember { mutableStateOf(setOf<String>()) }
 
     if (questions.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -42,11 +47,12 @@ fun QuizScreen(
             Text("Результат: $score / ${questions.size}", color = KukaOrange, fontSize = 18.sp)
             Spacer(Modifier.height(24.dp))
             Button(onClick = {
-                questions = SmartGuide.generateQuizQuestions(completedIds, 5)
+                questions = SmartGuide.generateQuizQuestions(completedIds, 5, weakCategories)
                 currentIndex = 0
                 score = 0
                 selected = null
                 finished = false
+                wrongProcs = emptySet()
             }) { Text("Ещё раз") }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onBack) { Text("Назад") }
@@ -86,7 +92,10 @@ fun QuizScreen(
                     onClick = {
                         if (selected == null) {
                             selected = idx
-                            if (isCorrect) score++
+                            if (isCorrect) score++ else {
+                                val procId = q.id.substringBefore("-")
+                                wrongProcs = wrongProcs + procId
+                            }
                         }
                     }
                 ) {
@@ -105,6 +114,9 @@ fun QuizScreen(
                                 selected = null
                             } else {
                                 finished = true
+                                // Сохраняем результат и слабые категории
+                                val weakCats = wrongProcs.mapNotNull { id -> allProcedures.find { it.id == id }?.category }.toSet()
+                                progressVm.saveQuizResult(score, questions.size, weakCats)
                             }
                         }
                     },

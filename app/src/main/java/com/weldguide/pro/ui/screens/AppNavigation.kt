@@ -88,6 +88,7 @@ private fun PhoneLayout(
         composable("quiz") {
             QuizScreen(
                 completedIds = completedIds,
+                progressVm = progressVm,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -115,7 +116,7 @@ private fun TabletLayout(
         return
     }
     if (showQuiz) {
-        QuizScreen(completedIds = completedIds, onBack = { showQuiz = false })
+        QuizScreen(completedIds = completedIds, progressVm = progressVm, onBack = { showQuiz = false })
         return
     }
 
