@@ -72,7 +72,7 @@ jobs:
               raise SystemExit("The KCP2 pendant must be the startup screen; do not restore a stale guide/practice page")
           keys = set(re.findall(r'data-guided-lesson="([^"]+)"', html))
           lesson_block = js[js.find("const GUIDED_LESSONS={"):js.find("function persistGuidedLesson()")]
-          definitions = set(re.findall(r'(?m)^\s*([\w-]+):\{title:', lesson_block))
+          definitions = set(re.findall(r'(?m)^\s*"?([\w-]+)"?:\{title:', lesson_block))
           missing_lessons = sorted(keys - definitions)
           if len(keys) < 11 or missing_lessons:
               raise SystemExit(f"Guided lessons are missing: {missing_lessons}; found {len(keys)} cards")
@@ -92,7 +92,7 @@ jobs:
           cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
           test -s app/src/main/assets/simulator/index.html
           test -s app/src/main/assets/simulator/robot-kinematics.js
-          grep -q 'name="SimulatorActivity"' app/src/main/AndroidManifest.xml
+          grep -q 'android:name=".SimulatorActivity"' app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
