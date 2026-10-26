@@ -1,7 +1,7 @@
 package com.weldguide.pro.data
 
 /**
- * Умный слой: рекомендации, полнотекстовый поиск, учебный путь, подсказки KSS.
+ * Умный слой: рекомендации, полнотекстовый поиск, учебный путь, подсказки KSS, квизы.
  * Не заменяет официальную документацию KUKA.
  */
 object SmartGuide {
@@ -70,31 +70,27 @@ object SmartGuide {
         return ids.mapNotNull { id -> allProcedures.find { it.id == id } }
     }
 
-    /**
-     * Следующая процедура в учебном пути, которую ещё не прошли.
-     * Если все пройдены — null.
-     */
     fun nextRecommended(completedIds: Set<String>): Procedure? {
         val nextId = learningPath.firstOrNull { it !in completedIds } ?: return null
         return allProcedures.find { it.id == nextId }
     }
 
     /**
-     * Адаптивная рекомендация: приоритет категориям с низким прогрессом.
+     * Адаптивная рекомендация: приоритет самой слабой категории, затем учебный путь.
      */
     fun adaptiveNext(completedIds: Set<String>): Procedure? {
         val progress = categoryProgress(completedIds)
-        val weakestCat = progress.minByOrNull { (it.value.first.toFloat() / it.value.second.coerceAtLeast(1)) }?.key
-        if (weakestCat != null) {
-            val candidates = allProcedures.filter { it.category == weakestCat && it.id !in completedIds }
+        val weakest = progress.minByOrNull { (_, pair) ->
+            pair.first.toFloat() / pair.second.coerceAtLeast(1)
+        }
+        if (weakest != null && weakest.value.first < weakest.value.second) {
+            val cat = weakest.key
+            val candidates = allProcedures.filter { it.category == cat && it.id !in completedIds }
             if (candidates.isNotEmpty()) return candidates.first()
         }
         return nextRecommended(completedIds)
     }
 
-    /**
-     * Процедуры «в процессе»: есть сохранённый шаг, но не completed.
-     */
     fun inProgress(
         completedIds: Set<String>,
         lastOpenedId: String?,
@@ -105,7 +101,7 @@ object SmartGuide {
             if (id !in completedIds) {
                 allProcedures.find { it.id == id }?.let { proc ->
                     val step = stepById[id] ?: 0
-                    if (step > 0 || id == lastOpenedId) result.add(proc to step)
+                    result.add(proc to step)
                 }
             }
         }
@@ -117,11 +113,6 @@ object SmartGuide {
         return result.take(3)
     }
 
-    /**
-     * Полнотекстовый поиск: title, subtitle, шаги (title + text + checks).
-     * Простая релевантность: совпадение в title выше.
-     * Также ищет в подсказках KSS.
-     */
     fun search(query: String): List<Procedure> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return allProcedures
@@ -159,7 +150,7 @@ object SmartGuide {
         }
     }
 
-    /** Простые подсказки по типичным сообщениям KSS 5.5 (учебные). */
+    /** Расширенные учебные подсказки по типичным сообщениям и кодам KSS 5.5. */
     val kssHints: Map<String, String> = mapOf(
         "EMT" to "Проверьте mastering и RDC. См. процедуру mastering / emt-axes. Убедитесь, что ось в позиции mastering.",
         "Drives" to "Убедитесь, что enabling switch в среднем положении и Drives ON. Проверьте режим T1/T2.",
@@ -176,7 +167,14 @@ object SmartGuide {
         "Base" to "Калибровка базы: 3-point или numeric. См. base-calib.",
         "Jog" to "Режимы jog: axis-specific или Cartesian. Enabling switch + override.",
         "Override" to "Проверьте program override и jog override. Слишком низкий — медленное движение.",
-        "Message" to "Смотрите message window. Типичные: drives not ready, axis not mastered."
+        "Message" to "Смотрите message window. Типичные: drives not ready, axis not mastered.",
+        "1380" to "Ось не отмастерена (unmastered). Выполните mastering для соответствующей оси.",
+        "1376" to "Drives not ready. Проверьте enabling, режим, safety circuits и Drives ON.",
+        "1245" to "Safety stop. Проверьте все E-STOP, двери и safety цепи.",
+        "Workspace monitoring" to "Робот вышел за разрешённую рабочую зону. Проверьте настройки monitoring.",
+        "Payload too high" to "Превышена допустимая нагрузка. Проверьте данные tool и payload.",
+        "Singularity" to "Поза близка к сингулярности. Измените ориентацию или используйте PTP.",
+        "KRL" to "Ошибка синтаксиса KRL. Проверьте команды PTP/LIN/CIRC и переменные."
     )
 
     fun hintFor(query: String): String? {
@@ -184,9 +182,6 @@ object SmartGuide {
         return kssHints.entries.firstOrNull { q.contains(it.key.lowercase()) }?.value
     }
 
-    /**
-     * Поиск подсказок по коду/сообщению KSS.
-     */
     fun searchHints(query: String): List<Pair<String, String>> {
         val q = query.lowercase().trim()
         if (q.isEmpty()) return emptyList()
@@ -194,4 +189,33 @@ object SmartGuide {
             key.lowercase().contains(q) || value.lowercase().contains(q)
         }.map { it.key to it.value }
     }
+
+    /**
+     * Генерирует простые учебные вопросы по пройденным процедурам (для квиза).
+     */
+    fun generateQuizQuestions(completedIds: Set<String>, count: Int = 5): List<QuizQuestion> {
+        val candidates = allProcedures.filter { it.id in completedIds }
+        if (candidates.isEmpty()) return emptyList()
+        val questions = mutableListOf<QuizQuestion>()
+        candidates.shuffled().take(count).forEach { proc ->
+            val step = proc.steps.randomOrNull() ?: return@forEach
+            val correct = step.checks.firstOrNull() ?: step.title
+            questions.add(
+                QuizQuestion(
+                    id = "${proc.id}-${step.title.hashCode()}",
+                    question = "В процедуре «${proc.title}»: ${step.title}",
+                    options = listOf(correct, "Неверно", "Пропустить", "Другое").shuffled(),
+                    correctIndex = 0 // will be remapped after shuffle in UI
+                )
+            )
+        }
+        return questions
+    }
 }
+
+data class QuizQuestion(
+    val id: String,
+    val question: String,
+    val options: List<String>,
+    val correctIndex: Int
+)
