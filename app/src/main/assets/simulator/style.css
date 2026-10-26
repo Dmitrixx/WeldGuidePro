@@ -899,3 +899,9 @@ body.app-orientation-portrait .scenario-deck{padding:12px}
  .lesson-theory-body p{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.lesson-visual,.lesson-start{scroll-behavior:auto;transition:none!important}}
+
+.lesson-guide-art{display:block;width:min(100%,380px);height:auto;max-height:110px;object-fit:cover;margin:9px 0;border:1px solid #394b59;border-radius:8px;background:#101820}
+.lesson-guide-art[hidden]{display:none}
+.lesson-guide-progress{height:4px;margin-top:10px;overflow:hidden;border-radius:5px;background:#354450}
+.lesson-guide-progress span{display:block;width:0;height:100%;border-radius:5px;background:linear-gradient(90deg,#f59e0b,#fbd38d);transition:width .2s ease}
+@media(max-width:760px){.lesson-guide-art{max-height:74px;width:100%;object-position:center 48%}.lesson-guide-progress{margin-top:8px}}
