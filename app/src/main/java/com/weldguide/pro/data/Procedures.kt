@@ -1,1 +1,1419 @@
-PLACEHOLDER_FOR_FULL_CONTENT
+package com.weldguide.pro.data
+
+import androidx.annotation.DrawableRes
+import com.weldguide.pro.R
+
+data class LegendItem(val num: String, val title: String, val desc: String)
+data class Hotspot(val num: String, val x: Float, val y: Float)
+data class Step(
+    val title: String,
+    val text: String,
+    @DrawableRes val imageRes: Int? = null,
+    val caption: String? = null,
+    val msgType: String? = null,
+    val msgText: String? = null,
+    val legend: List<LegendItem> = emptyList(),
+    val checks: List<String> = emptyList(),
+    val hotspots: List<Hotspot> = emptyList()
+)
+data class Procedure(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val icon: String,
+    val category: String = "interface",
+    val steps: List<Step>
+)
+
+val allProcedures = listOf(
+
+    // ═══════════════════════════════════════
+    // ПУЛЬТ
+    // ═══════════════════════════════════════
+    Procedure(
+        id = "kcp-overview",
+        title = "Обзор пульта KCP",
+        subtitle = "Передний и задний вид • Все элементы",
+        icon = "📱",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Вид спереди — общий обзор",
+                text = "KCP (KUKA Control Panel) — учебный пульт. Все функции управления, отображения и программирования промышленного робота.",
+                imageRes = R.drawable.ref_kcp_front,
+                caption = "Рис. 4-1 • Вид спереди KCP • KSS 5.5 SI",
+                msgType = "info",
+                msgText = "Изображение из руководства KUKA System Software 5.5",
+                legend = listOf(
+                    LegendItem("1", "Переключатель режимов", "T1 / T2 / AUT / AUT EXT (с ключом)"),
+                    LegendItem("2", "Диск / SSB GUI", "Drives OFF, панель безопасности RoboTeam"),
+                    LegendItem("3", "Drives ON / OFF", "Включение и выключение приводов"),
+                    LegendItem("4", "АВАРИЙНЫЙ ОСТАНОВ", "Красная грибовидная кнопка, блокируется"),
+                    LegendItem("5", "Space Mouse", "6D-мышь для ручного перемещения"),
+                    LegendItem("6", "Правые Status keys", "Динамические функции робота"),
+                    LegendItem("7", "Enter", "Закрыть окно / сохранить изменения"),
+                    LegendItem("8", "Стрелки", "Навигация по элементам UI"),
+                    LegendItem("9", "Клавиатура", "Ввод текста (NUM, ALT, SHIFT, SYM)"),
+                    LegendItem("10", "Цифровая клавиатура", "Числа и режим управления"),
+                    LegendItem("11", "Softkeys", "Контекстные клавиши внизу экрана"),
+                    LegendItem("12", "Start Back", "Запуск программы назад (пошагово)"),
+                    LegendItem("13", "Start", "Запуск программы вперёд"),
+                    LegendItem("14", "STOP", "Остановка выполняемой программы"),
+                    LegendItem("15", "Выбор окна", "Главное / опции / сообщения"),
+                    LegendItem("16", "ESC", "Отмена действия в интерфейсе"),
+                    LegendItem("17", "Левые Status keys", "Динамические функции"),
+                    LegendItem("18", "Клавиши меню", "Открытие меню активного окна")
+                ),
+                hotspots = listOf(
+                    Hotspot("1", 0.12f, 0.18f),
+                    Hotspot("4", 0.88f, 0.12f),
+                    Hotspot("5", 0.92f, 0.45f),
+                    Hotspot("13", 0.15f, 0.72f),
+                    Hotspot("14", 0.22f, 0.72f),
+                    Hotspot("16", 0.08f, 0.55f)
+                ),
+                checks = listOf("Нашёл E-STOP", "Понимаю Space Mouse", "Вижу переключатель режимов")
+            ),
+            Step(
+                title = "Задний вид и Enabling",
+                text = "На обратной стороне — разрешающие выключатели (enabling) и дополнительный Start.",
+                imageRes = R.drawable.ref_kcp_rear,
+                caption = "Рис. 4-4 • Задний вид KCP",
+                msgType = "danger",
+                msgText = "В T1/T2 enabling должен быть в ЦЕНТРАЛЬНОМ положении. Три позиции: не нажат → центр → паника.",
+                legend = listOf(
+                    LegendItem("1", "Рейтинговая пластина", "Паспортные данные KCP"),
+                    LegendItem("2", "Start (сзади)", "Дублирующий ключ запуска"),
+                    LegendItem("3–5", "Enabling switches", "3 позиции: отпущено / центр / паника")
+                ),
+                checks = listOf("Знаю 3 позиции enabling", "Понимаю: в AUT enabling не работает")
+            ),
+            Step(
+                title = "Пример: безопасный ручной ход",
+                text = "Типовая последовательность для перемещения робота вручную в цехе.",
+                msgType = "warning",
+                msgText = "Всегда проверяйте зону перед движением. Рука на enabling, взгляд на робота.",
+                legend = listOf(
+                    LegendItem("1", "Режим", "Поставить T1"),
+                    LegendItem("2", "Drives ON", "Включить приводы"),
+                    LegendItem("3", "Enabling", "Среднее положение"),
+                    LegendItem("4", "Space Mouse / Jog", "Двигать на малой скорости"),
+                    LegendItem("5", "STOP / E-STOP", "При любой опасности")
+                ),
+                checks = listOf("Отработал последовательность в уме")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "keypad-numpad",
+        title = "Клавиатура и NumPad",
+        subtitle = "NUM • SHIFT • SYM • управление курсором",
+        icon = "⌨️",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Буквенная клавиатура",
+                text = "Клавиши-модификаторы работают на одно нажатие (не нужно удерживать), кроме постоянного CAPS через SYM+SHIFT.",
+                imageRes = R.drawable.ref_keypad,
+                caption = "Рис. 4-2 • Keypad",
+                legend = listOf(
+                    LegendItem("NUM", "NUM", "Переключение NumPad: цифры ↔ управление"),
+                    LegendItem("ALT", "ALT", "Ярлыки; активен на одно нажатие"),
+                    LegendItem("SHIFT", "SHIFT", "Верхний регистр на одну букву"),
+                    LegendItem("SYM+SHIFT", "CAPS", "Постоянный верхний регистр"),
+                    LegendItem("SYM", "SYM", "Вторичные символы (# на E и т.п.)")
+                ),
+                checks = listOf("Понимаю NUM / SHIFT / SYM")
+            ),
+            Step(
+                title = "Цифровая клавиатура (режим управления)",
+                text = "Когда NUM в режиме управления, цифры становятся командами редактирования.",
+                imageRes = R.drawable.ref_numpad,
+                caption = "Рис. 4-3 • Численная клавиатура",
+                msgType = "info",
+                msgText = "Статус NUM отображается в строке состояния (иконка слева).",
+                legend = listOf(
+                    LegendItem("0", "INS", "Вставка / замена"),
+                    LegendItem(".", "DEL", "Удалить справа от курсора"),
+                    LegendItem("←", "Backspace", "Удалить слева"),
+                    LegendItem("1", "END", "В конец строки"),
+                    LegendItem("2", "CTRL", "Комбинации"),
+                    LegendItem("3", "PG DN", "Страница вниз"),
+                    LegendItem("5", "UNDO", "Отмена (может не поддерживаться)"),
+                    LegendItem("6", "TAB", "Следующий элемент UI"),
+                    LegendItem("7", "HOME", "В начало строки"),
+                    LegendItem("8", "LDEL", "Удалить строку"),
+                    LegendItem("9", "PG UP", "Страница вверх")
+                ),
+                checks = listOf("Знаю INS, DEL, HOME, END, TAB")
+            ),
+            Step(
+                title = "Пример: правка имени программы",
+                text = "Открыть Navigator → выбрать программу → переименовать через inline-форму.",
+                legend = listOf(
+                    LegendItem("1", "Стрелки / TAB", "Дойти до поля имени"),
+                    LegendItem("2", "NUM→упр.", "При необходимости режим управления"),
+                    LegendItem("3", "Ввод", "Исправить текст"),
+                    LegendItem("4", "Enter", "Сохранить и закрыть форму")
+                ),
+                checks = listOf("Могу переименовать программу на пульте")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "mode-switch",
+        title = "Переключатель режимов",
+        subtitle = "T1 • T2 • AUT • AUT EXT",
+        icon = "🔄",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Режимы работы",
+                text = "Режим выбирается ключом на переключателе KCP. Ключ можно вынуть — переключатель блокируется.",
+                imageRes = R.drawable.ref_modes,
+                caption = "Раздел 4.12 • Переключатель режимов",
+                msgType = "danger",
+                msgText = "Смена режима при движении программы может вызвать останов. В AUT скорость и зона другие, чем в T1.",
+                legend = listOf(
+                    LegendItem("T1", "Test 1", "Ручной, пониженная скорость, нужен enabling"),
+                    LegendItem("T2", "Test 2", "Ручной/тест, выше скорость, enabling"),
+                    LegendItem("AUT", "Automatic", "Автомат с пульта, enabling не нужен"),
+                    LegendItem("EXT", "AUT EXT", "Автомат от PLC / внешней системы")
+                ),
+                checks = listOf("Знаю разницу T1 и AUT", "Понимаю роль ключа")
+            ),
+            Step(
+                title = "Пример: переход в AUT",
+                text = "Перед AUT убедитесь, что программа проверена в T1, зона свободна, ограждения закрыты.",
+                legend = listOf(
+                    LegendItem("1", "Стоп", "Остановить программу"),
+                    LegendItem("2", "Ключ", "Вставить и выбрать AUT"),
+                    LegendItem("3", "Drives", "Приводы ON"),
+                    LegendItem("4", "Старт", "Start с пульта"),
+                    LegendItem("5", "Наблюдение", "Контроль первого цикла")
+                ),
+                checks = listOf("Знаю чек-лист перед AUT")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "hmi-keys",
+        title = "Клавиши KUKA.HMI",
+        subtitle = "Status keys • Softkeys • Окна",
+        icon = "🖥️",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Status keys и Softkeys",
+                text = "Иконки меняются динамически. Status keys — в основном робот и значения; Menu keys — меню активного окна; Softkeys — контекст снизу.",
+                imageRes = R.drawable.ref_hmi_keys,
+                caption = "Рис. 4-6 • Status / Menu / Softkeys",
+                legend = listOf(
+                    LegendItem("1–2", "Левые Status", "Функции + иконки"),
+                    LegendItem("3–4", "Menu keys", "Меню активного окна"),
+                    LegendItem("5–6", "Правые Status", "Функции + иконки"),
+                    LegendItem("7–8", "Softkeys", "Контекстные действия")
+                ),
+                checks = listOf("Отличаю Status, Menu и Softkeys")
+            ),
+            Step(
+                title = "Окна интерфейса",
+                text = "До 3 окон одновременно. Клавиша выбора окна переключает; активное — с синим фоном.",
+                imageRes = R.drawable.ref_hmi_windows,
+                caption = "Рис. 4-7 • Windows в HMI",
+                legend = listOf(
+                    LegendItem("1", "Главное", "Navigator или программа"),
+                    LegendItem("2", "Сообщения", "Ошибки, система, диалоги"),
+                    LegendItem("3", "Опции", "Временные окна функций (не больше одного)")
+                ),
+                checks = listOf("Умею переключать окна")
+            ),
+            Step(
+                title = "Пример: закрыть сообщение и открыть программу",
+                text = "Типовой сценарий после ошибки.",
+                legend = listOf(
+                    LegendItem("1", "Окно сообщений", "Прочитать и Acknowledge"),
+                    LegendItem("2", "Выбор окна", "Вернуться в главное"),
+                    LegendItem("3", "Navigator", "Выбрать программу"),
+                    LegendItem("4", "Select / Open", "Открыть для просмотра или запуска")
+                ),
+                checks = listOf("Могу сбросить сообщение и открыть программу")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "statusbar",
+        title = "Строка состояния",
+        subtitle = "S / I/O / R • режим • override",
+        icon = "📊",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Элементы status bar",
+                text = "Нижняя строка всегда показывает состояние интерпретатора, приводов, программы и режима.",
+                imageRes = R.drawable.ref_statusbar,
+                caption = "Рис. 4-14 • Строка состояния",
+                legend = listOf(
+                    LegendItem("1", "NUM", "Режим цифровой клавиатуры"),
+                    LegendItem("2", "Aa", "Верхний / нижний регистр"),
+                    LegendItem("3", "S", "Интерпретатор: серый/красный/зелёный"),
+                    LegendItem("3", "I/O", "Приводы: зелёный = готовы, красный = нет"),
+                    LegendItem("3", "R", "Программа: не выбрана / идёт / стоп / конец"),
+                    LegendItem("4–5", "Имя и блок", "Текущая программа и номер строки"),
+                    LegendItem("6", "Режим", "T1 / T2 / AUT / EXT"),
+                    LegendItem("7", "Override", "Текущий % скорости"),
+                    LegendItem("8", "Имя робота", "Системное имя"),
+                    LegendItem("9", "Время", "Системные часы")
+                ),
+                checks = listOf("Читаю S, I/O, R по цветам", "Вижу текущий override")
+            ),
+            Step(
+                title = "Пример: диагностика «не едет»",
+                text = "Быстрый чек по строке состояния.",
+                msgType = "warning",
+                msgText = "Если I/O красный — приводы не готовы. Если S красный — интерпретатор остановлен.",
+                legend = listOf(
+                    LegendItem("1", "I/O", "Зелёный? → иначе Drives ON / сброс"),
+                    LegendItem("2", "S", "Зелёный при Run"),
+                    LegendItem("3", "R", "Программа выбрана и на нужной строке"),
+                    LegendItem("4", "Режим", "T1 + enabling для ручного"),
+                    LegendItem("5", "Сообщения", "Проверить окно сообщений")
+                ),
+                checks = listOf("Могу объяснить «не едет» по status bar")
+            )
+        )
+    ),
+
+    // ═══════════════════════════════════════
+    // КАБЕЛИ / ПОДКЛЮЧЕНИЕ
+    // ═══════════════════════════════════════
+    Procedure(
+        id = "cables",
+        title = "Кабели и разъёмы",
+        subtitle = "Моторные, данные, X11, питание",
+        icon = "🔌",
+        category = "wiring",
+        steps = listOf(
+            Step(
+                title = "Основные группы кабелей",
+                text = "Не путайте силовые моторные линии с линиями данных и безопасности.",
+                legend = listOf(
+                    LegendItem("M", "Моторные", "Питание серводвигателей осей"),
+                    LegendItem("D", "Данные / Resolver", "Обратная связь энкодеров"),
+                    LegendItem("X11", "Safety", "E-STOP, enabling, ограждения"),
+                    LegendItem("PE", "Земля", "Эквипотенциальная связь робот↔шкаф")
+                ),
+                checks = listOf("Различаю мотор / данные / X11")
+            ),
+            Step(
+                title = "Порядок подключения (пример)",
+                text = "Типовой порядок при монтаже ячейки.",
+                msgType = "warning",
+                msgText = "Питание шкафа — в конце, после проверки механики и X11.",
+                legend = listOf(
+                    LegendItem("1", "Механика", "Робот закреплён, зоны размечены"),
+                    LegendItem("2", "Мотор + данные", "Кабели осей до шкафа"),
+                    LegendItem("3", "X11", "Цепи безопасности"),
+                    LegendItem("4", "KCP", "Пульт"),
+                    LegendItem("5", "PE", "Земля"),
+                    LegendItem("6", "Питание", "Главный выключатель")
+                ),
+                checks = listOf("Знаю порядок: безопасность до питания")
+            ),
+            Step(
+                title = "Интерфейс X11",
+                text = "Внешний E-STOP, двери, enabling — через X11. Без корректного X11 нельзя работать в AUT.",
+                msgType = "danger",
+                msgText = "При отключённом KCP внешний E-STOP на X11 обязателен.",
+                legend = listOf(
+                    LegendItem("E-STOP", "Внешний", "Грибок на ограждении / пульте линии"),
+                    LegendItem("Door", "Ограждение", "Контакты дверей"),
+                    LegendItem("Enabling", "Внешний", "При необходимости")
+                ),
+                checks = listOf("Понимаю роль X11")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "kcp-connect",
+        title = "Подключение KCP (hot-plug)",
+        subtitle = "Кнопка запроса • 60 с • LED",
+        icon = "🔗",
+        category = "wiring",
+        steps = listOf(
+            Step(
+                title = "Соединитель и индикация",
+                text = "Опция KR C2: можно снимать KCP на работающем контроллере. На стыке — красный Fault LED и зелёная кнопка Request.",
+                imageRes = R.drawable.ref_kcp_connector,
+                caption = "Рис. 4-5 • KCP connector LEDs",
+                legend = listOf(
+                    LegendItem("1", "Fault LED", "Красный — неисправность KCP"),
+                    LegendItem("2", "Request", "Зелёная кнопка + LED запроса")
+                ),
+                checks = listOf("Нашёл кнопку запроса")
+            ),
+            Step(
+                title = "Отключение KCP",
+                text = "Строгая последовательность — иначе E-STOP.",
+                msgType = "danger",
+                msgText = "Без кнопки запроса отключение = аварийный останов. Отключённый KCP убрать из зоны видимости.",
+                legend = listOf(
+                    LegendItem("1", "Request ≥1 с", "Зелёный LED мигает, экран гаснет"),
+                    LegendItem("2", "≤ 60 с", "Отсоединить разъём"),
+                    LegendItem("3", "Убрать", "Хранить вне доступа операторов")
+                ),
+                checks = listOf("Знаю: Request → 60 с → убрать пульт")
+            ),
+            Step(
+                title = "Подключение KCP",
+                text = "Режим на KCP должен совпадать с контроллером. Иначе контроллер переключится в режим пульта.",
+                msgType = "warning",
+                msgText = "Вариант (тип) KCP должен совпадать с отключённым.",
+                legend = listOf(
+                    LegendItem("1", "Режим", "Выставить тот же, что на контроллере"),
+                    LegendItem("2", "Вставить", "Соединить разъём"),
+                    LegendItem("3", "LED", "Быстрое мигание → постоянный зелёный + HMI")
+                ),
+                checks = listOf("Подключаю только после совпадения режима")
+            )
+        )
+    ),
+
+    // ═══════════════════════════════════════
+    // ИНСТРУМЕНТ / ВВОД В ЭКСПЛ.
+    // ═══════════════════════════════════════
+    Procedure(
+        id = "optics",
+        title = "Оптика и сварочный инструмент",
+        subtitle = "Горелка • Лазер • Медиа-линии",
+        icon = "🔥",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Подключение инструмента",
+                text = "Механика фланца, медиа (газ, воздух, вода), сигналы и — при необходимости — Ethernet/fieldbus.",
+                legend = listOf(
+                    LegendItem("1", "Фланец", "Крепление и штифты ориентации"),
+                    LegendItem("2", "Медиа", "Газ / охлаждение / воздух"),
+                    LegendItem("3", "Сигналы", "Сенсоры, поджиг, полевая шина"),
+                    LegendItem("4", "Защита", "Кабель-каналы, изгибы")
+                ),
+                checks = listOf("Проверил механику и медиа")
+            ),
+            Step(
+                title = "После подключения",
+                text = "Обновить Load data, перекалибровать TCP, проверить на малой скорости.",
+                msgType = "warning",
+                msgText = "Смена горелки без TCP = смещение шва.",
+                legend = listOf(
+                    LegendItem("1", "Load", "Масса и ЦМ"),
+                    LegendItem("2", "TCP", "4-point или аналог"),
+                    LegendItem("3", "Тест", "Подход к точке на T1")
+                ),
+                checks = listOf("Load и TCP обновлены")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "mastering",
+        title = "Мастеринг осей",
+        subtitle = "Когда нужен • EMT • позиция • сохранение",
+        icon = "🎯",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Когда нужен мастеринг",
+                text = "Без освоения нельзя надёжно идти в запрограммированные точки и в декартовой системе.",
+                imageRes = R.drawable.ref_comm72,
+                caption = "Рис. 5-2 • Пример mastering position",
+                msgType = "info",
+                msgText = "Позиция освоения похожа у типа, но точные значения могут отличаться даже у одинаковых роботов.",
+                legend = listOf(
+                    LegendItem("1", "Ввод в эксплуатацию", "Первый пуск"),
+                    LegendItem("2", "Двигатель / RDC", "После замены"),
+                    LegendItem("3", "Без контроллера", "Двигали вручную / release"),
+                    LegendItem("4", "Редуктор", "После замены — сначала снять старый mastering"),
+                    LegendItem("5", "Удар / столкновение", "Hard stop >250 мм/с или коллизия")
+                ),
+                checks = listOf("Знаю случаи, когда mastering обязателен")
+            ),
+            Step(
+                title = "Виды операций",
+                text = "First mastering, teach offset, check — разные цели.",
+                legend = listOf(
+                    LegendItem("1", "First mastering", "Первичное освоение без нагрузки"),
+                    LegendItem("2", "Teach offset", "Смещение после установки инструмента"),
+                    LegendItem("3", "Check", "Проверка текущего освоения"),
+                    LegendItem("4", "Unmaster", "Снять данные оси вручную перед новым mastering после редуктора")
+                ),
+                checks = listOf("Отличаю first / offset / check")
+            ),
+            Step(
+                title = "Мастеринг с EMT",
+                text = "Электронный mastering tool в калибровочный картридж оси; сигнал — на X32.",
+                msgType = "warning",
+                msgText = "Сначала EMT, потом кабель. Снятие: сначала кабель, потом EMT.",
+                legend = listOf(
+                    LegendItem("1", "Без нагрузки", "Для первого освоения — без инструмента"),
+                    LegendItem("2", "Картридж", "На ось"),
+                    LegendItem("3", "EMT", "Вкрутить"),
+                    LegendItem("4", "X32", "Сигнальный кабель"),
+                    LegendItem("5", "HMI", "Выполнить mastering оси"),
+                    LegendItem("6", "Снятие", "Кабель → EMT → крышки")
+                ),
+                checks = listOf("Соблюдаю порядок EMT ↔ кабель")
+            ),
+            Step(
+                title = "Автосохранение и RDC flash",
+                text = "В T1/T2 при срабатывании тормозов; в AUT — STOP, E-STOP или Drives OFF. Расхождение с backup → возможна неисправность flash RDC.",
+                msgType = "warning",
+                msgText = "Сообщение об ошибке flash RDC и \$RDC_FLASH_DEFECT в \$machine.dat — разбирать отдельно.",
+                legend = listOf(
+                    LegendItem("T1/T2", "Тормоза", "Сохранение при торможении осей"),
+                    LegendItem("AUT", "STOP / E-STOP / Drives OFF", "Триггеры сохранения"),
+                    LegendItem("Check", "Сверка", "С последней резервной копией")
+                ),
+                checks = listOf("Понимаю, когда mastering пишется автоматически")
+            ),
+            Step(
+                title = "После мастеринга",
+                text = "Все нужные оси Mastered → сохранить → снять EMT → при необходимости teach offset с нагрузкой.",
+                legend = listOf(
+                    LegendItem("1", "Статус", "Оси освоены"),
+                    LegendItem("2", "Инструмент", "Навесить и Load data"),
+                    LegendItem("3", "Offset", "Teach offset при необходимости"),
+                    LegendItem("4", "TCP", "Калибровка инструмента")
+                ),
+                checks = listOf("Все рабочие оси в статусе Mastered")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "load-data",
+        title = "Данные нагрузки (Load)",
+        subtitle = "Масса • ЦМ • Инерция",
+        icon = "⚖️",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Зачем Load data",
+                text = "Динамика, ограничения, защита от перегрузки.",
+                msgType = "info",
+                msgText = "Неверный Load → вибрации, ошибки слежения.",
+                legend = listOf(
+                    LegendItem("M", "Масса", "кг"),
+                    LegendItem("CM", "Центр масс", "X Y Z от фланца"),
+                    LegendItem("J", "Инерция", "Моменты")
+                ),
+                checks = listOf("Знаю параметры Load")
+            ),
+            Step(
+                title = "Как задать",
+                text = "Вручную из паспорта/CAD или Load Determination.",
+                legend = listOf(
+                    LegendItem("1", "Вручную", "Документация инструмента"),
+                    LegendItem("2", "Load Detect", "Авто (если есть)"),
+                    LegendItem("3", "Проверка", "Движения на малой скорости")
+                ),
+                checks = listOf("Load введён и проверен")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "tool-calib",
+        title = "Калибровка инструмента",
+        subtitle = "TCP • 4-point • XYZ+ABC",
+        icon = "📐",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Калибровка TCP",
+                text = "TCP — точка касания. Без точного TCP программа смещена.",
+                msgType = "warning",
+                msgText = "Смена горелки/оптики → перекалибровка.",
+                legend = listOf(
+                    LegendItem("4-point", "4 точки", "Типично для горелок"),
+                    LegendItem("XYZ", "Линейные", "Смещение"),
+                    LegendItem("ABC", "Углы", "Ориентация")
+                ),
+                checks = listOf("Знаю метод 4-point")
+            ),
+            Step(
+                title = "Практика",
+                text = "Острый штифт, подходы с разных сторон, контроль ошибки в HMI.",
+                legend = listOf(
+                    LegendItem("1", "Штифт", "Жёсткий и острый"),
+                    LegendItem("2", "Направления", "≥ 4 разных"),
+                    LegendItem("3", "Ошибка", "RMS / max в HMI"),
+                    LegendItem("4", "Save", "В номер Tool")
+                ),
+                checks = listOf("TCP с приемлемой ошибкой")
+            )
+        )
+    ),
+
+
+    Procedure(
+        id = "power-on",
+        title = "Включение шкафа и первый запуск",
+        subtitle = "Главный выключатель • KSS • cold start",
+        icon = "⚡",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Включение контроллера",
+                text = "Включите главный переключатель шкафа. ОС и KSS стартуют автоматически. Если Startup отключён — StartKRC.exe в C:\\KRC\\BIN.",
+                imageRes = R.drawable.ref_startup,
+                caption = "Раздел 4.3 • Включение контроллера и запуск KSS",
+                msgType = "info",
+                msgText = "При подключении к сети запуск может занять дольше.",
+                legend = listOf(
+                    LegendItem("1", "Главный выключатель", "Подать питание на шкаф"),
+                    LegendItem("2", "Автостарт", "ОС + KSS"),
+                    LegendItem("3", "Вручную", "C:\\KRC\\BIN\\StartKRC.exe"),
+                    LegendItem("4", "Сеть", "Дольше при сетевом старте")
+                ),
+                checks = listOf("KSS загрузился", "На KCP виден интерфейс")
+            ),
+            Step(
+                title = "Перед первым движением",
+                text = "По обзору ввода в эксплуатацию (глава 5): X11, кабели, KCP, земля, проверка безопасности.",
+                imageRes = R.drawable.ref_comm68,
+                caption = "Раздел 5.1 • Обзор ввода в эксплуатацию",
+                msgType = "danger",
+                msgText = "Без X11 робот не должен запускаться. Неверные machine data — не двигать робот.",
+                legend = listOf(
+                    LegendItem("1", "Кабели", "Мотор, данные, PE"),
+                    LegendItem("2", "KCP", "Подключён"),
+                    LegendItem("3", "X11", "E-STOP и ограждения"),
+                    LegendItem("4", "Питание", "Только после X11"),
+                    LegendItem("5", "Safety", "Проверка E-STOP / дверей"),
+                    LegendItem("6", "T1", "Первые тесты только в T1")
+                ),
+                checks = listOf("X11 подключён", "Внешний E-STOP проверен")
+            ),
+            Step(
+                title = "Пример: чек-лист после включения",
+                text = "Типовая последовательность в цехе после подачи питания.",
+                legend = listOf(
+                    LegendItem("1", "Сообщения", "Прочитать и сбросить критические"),
+                    LegendItem("2", "Режим", "T1, ключ на месте"),
+                    LegendItem("3", "Status bar", "I/O, S, R — понять состояние"),
+                    LegendItem("4", "Drives ON", "Приводы"),
+                    LegendItem("5", "Enabling", "Центр, малое движение Space Mouse"),
+                    LegendItem("6", "E-STOP тест", "Нажать и сбросить по процедуре")
+                ),
+                checks = listOf("Сделал безопасное тестовое движение в T1")
+            ),
+            Step(
+                title = "Перезапуск KSS",
+                text = "Файл > Выключить KRC → тип старта → Закрыть → Да. Только в T1/T2.",
+                msgType = "warning",
+                msgText = "Во время перезагрузки не трогать главный выключатель. При системной ошибке всегда cold start.",
+                legend = listOf(
+                    LegendItem("1", "T1/T2", "Обязательный режим"),
+                    LegendItem("2", "Shutdown KRC", "Меню Файл"),
+                    LegendItem("3", "Тип старта", "Выбрать"),
+                    LegendItem("4", "Не трогать QF", "Главный выключатель не переключать")
+                ),
+                checks = listOf("Знаю, как перезапустить KSS без обесточивания шкафа")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "machine-rdc",
+        title = "Machine data и RDC",
+        subtitle = "Рейтинг-пластина • RDC ↔ HDD",
+        icon = "💾",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Проверка machine data",
+                text = "Сравните имя machine data в HMI с табличкой на основании робота (\$TRAFONAME / путь MADA).",
+                imageRes = R.drawable.ref_comm70,
+                caption = "Рис. 5-1 • Рейтинговая таблица",
+                msgType = "danger",
+                msgText = "Неверные machine data — робот двигать нельзя: риск травм и поломки.",
+                legend = listOf(
+                    LegendItem("1", "Настройка > Данные робота", "Открыть окно"),
+                    LegendItem("2", "Machine data", "Имя в HMI"),
+                    LegendItem("3", "Табличка", "\$TRAFONAME и ...\\MADA\\"),
+                    LegendItem("4", "Версия", "Только MADA с того же CD, что и KSS")
+                ),
+                checks = listOf("Machine data совпадает с табличкой")
+            ),
+            Step(
+                title = "RDC → жёсткий диск (первый пуск)",
+                text = "Сообщение «Данные RDC и жесткого диска непоследовательны» — после первого пуска или смены HDD.",
+                imageRes = R.drawable.ref_comm67,
+                caption = "Окно Robot Data / softkey RDC",
+                msgType = "warning",
+                msgText = "Нужна группа пользователей Expert. Имя machine data с RDC не переносится.",
+                legend = listOf(
+                    LegendItem("1", "Expert", "Права пользователя"),
+                    LegendItem("2", "Данные робота", "Меню Настройка"),
+                    LegendItem("3", "Softkey RDC", "Перенос PID/MAM/серийник/наработка"),
+                    LegendItem("4", "OK", "Подтвердить")
+                ),
+                checks = listOf("При необходимости выполнил RDC → HDD")
+            ),
+            Step(
+                title = "HDD → RDC (после замены RDC)",
+                text = "После замены RDC — softkey «Жесткий диск»: на RDC уходят PID, MAM, серийник, имя machine data, наработка.",
+                legend = listOf(
+                    LegendItem("1", "Expert", "Права"),
+                    LegendItem("2", "Данные робота", "Открыть"),
+                    LegendItem("3", "Жесткий диск", "Softkey"),
+                    LegendItem("4", "OK", "Подтвердить")
+                ),
+                checks = listOf("Понимаю разницу RDC→HDD и HDD→RDC")
+            )
+        )
+    ),
+
+
+    Procedure(
+        id = "emt-axes",
+        title = "EMT по осям A1–A6",
+        subtitle = "Предмастеринг • цикл на ось • X32",
+        icon = "🧲",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Метки и предмастерская позиция",
+                text = "Перед EMT выставьте оси так, чтобы метки мастеринга совпали. Порядок: с A1 вверх.",
+                imageRes = R.drawable.ref_master_marks,
+                caption = "Рис. 5-4 • Метки освоения на роботе",
+                msgType = "warning",
+                msgText = "Для A4 и A6 следите за системой энергоподвода — не допустите оборот на 360°.",
+                legend = listOf(
+                    LegendItem("T1", "Режим", "Только T1"),
+                    LegendItem("Jog", "Axis-specific", "Статус-клавиши +/− по осям"),
+                    LegendItem("A1→A6", "Порядок", "С первой оси к шестой"),
+                    LegendItem("Метки", "Совмещение", "Риски/риски на звеньях")
+                ),
+                checks = listOf("Все оси в предмастерской позиции", "Программа не выбрана")
+            ),
+            Step(
+                title = "EMT — инструмент и кабель",
+                text = "Калибровочный картридж на оси → вкрутить EMT → только потом сигнальный кабель → X32 на base frame.",
+                imageRes = R.drawable.ref_emt_tool,
+                caption = "Рис. 5-5 • Electronic Measuring Tool",
+                msgType = "danger",
+                msgText = "Снятие: сначала кабель с EMT, потом EMT из картриджа. После всех осей — отключить X32.",
+                legend = listOf(
+                    LegendItem("1", "Колпачок", "Снять с картриджа оси"),
+                    LegendItem("2", "EMT", "Вкрутить без кабеля"),
+                    LegendItem("3", "Кабель", "На EMT, затем в X32"),
+                    LegendItem("4", "Снятие", "Кабель → EMT → крышка")
+                ),
+                checks = listOf("Запомнил порядок EMT ↔ кабель")
+            ),
+            Step(
+                title = "Цикл на одну ось (First mastering)",
+                text = "Настройка > Мастер > EMT > С коррекцией нагрузки > Первое освоение. Без инструмента на фланце.",
+                legend = listOf(
+                    LegendItem("1", "Меню", "Первое освоение"),
+                    LegendItem("2", "Ось", "Выделена с наименьшим номером"),
+                    LegendItem("3", "EMT+X32", "Установить на эту ось"),
+                    LegendItem("4", "Master", "Нажать Master"),
+                    LegendItem("5", "Enabling+Start", "Движение до дна канавки"),
+                    LegendItem("6", "Стоп", "Автостоп, значения сохранены"),
+                    LegendItem("7", "Следующая", "Повторить 2–6 для всех осей")
+                ),
+                checks = listOf("Понимаю цикл одной оси")
+            ),
+            Step(
+                title = "Порядок осей A1–A6",
+                text = "Идите от A1 к A6. Окно HMI само подсвечивает следующую. A4–A6 связаны: сброс A4 снимает A5/A6.",
+                msgType = "warning",
+                msgText = "При удалении mastering A4 также сбрасываются A5 и A6; при сбросе A5 — ещё и A6.",
+                legend = listOf(
+                    LegendItem("A1", "Основание", "Первой"),
+                    LegendItem("A2", "Качание", "После A1"),
+                    LegendItem("A3", "Рука", "После A2"),
+                    LegendItem("A4", "Кисть 1", "Связана с A5/A6"),
+                    LegendItem("A5", "Кисть 2", "Связана с A6"),
+                    LegendItem("A6", "Фланец", "Последней")
+                ),
+                checks = listOf("Иду по осям по порядку", "Знаю связь A4–A6")
+            ),
+            Step(
+                title = "Teach offset с нагрузкой",
+                text = "После навески инструмента: Мастер > EMT > … > Смещение. Для разных масс — свой offset (с деталью и без).",
+                legend = listOf(
+                    LegendItem("1", "Tool №", "Ввести номер инструмента"),
+                    LegendItem("2", "Те же условия", "Температура как при first"),
+                    LegendItem("3", "Цикл оси", "Как first, кнопка «Учитель»"),
+                    LegendItem("4", "Отклонение", "Показ в ° и инкрементах → OK")
+                ),
+                checks = listOf("Сделал или запланировал offset для рабочей нагрузки")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "base-calib",
+        title = "Калибровка Base / Frame",
+        subtitle = "База детали • 3-point • ABC",
+        icon = "📦",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Зачем Base",
+                text = "Base (frame) привязывает программу к столу/приспособлению. Смещение приспособления = сдвиг шва, если Base не обновлён.",
+                msgType = "info",
+                msgText = "Делается после TCP. Для фиксированного инструмента — отдельно калибровка stationary tool / заготовки.",
+                legend = listOf(
+                    LegendItem("TCP", "Сначала", "Инструмент уже точен"),
+                    LegendItem("Base", "Система детали", "X Y Z / A B C"),
+                    LegendItem("3-point", "Метод", "Частый для плоскости стола")
+                ),
+                checks = listOf("TCP готов до калибровки Base")
+            ),
+            Step(
+                title = "Пример: 3 точки плоскости",
+                text = "Три точки не на одной прямой задают плоскость; ориентация осей — по порядку точек.",
+                legend = listOf(
+                    LegendItem("P1", "Начало", "Начало координат Base"),
+                    LegendItem("P2", "Ось X", "Направление X"),
+                    LegendItem("P3", "Плоскость XY", "Точка в плоскости"),
+                    LegendItem("Save", "Номер Base", "Записать в Base n")
+                ),
+                checks = listOf("Могу объяснить 3-point base")
+            ),
+            Step(
+                title = "Проверка",
+                text = "Подъезд к известной точке приспособления на малой скорости в T1; сравнить фактический и программный TCP.",
+                msgType = "warning",
+                msgText = "После перемещения стола/кондуктора — повторить Base или offset.",
+                legend = listOf(
+                    LegendItem("1", "Точка", "Репер на оснастке"),
+                    LegendItem("2", "T1", "Медленный подъезд"),
+                    LegendItem("3", "Коррекция", "Переучить Base при ошибке")
+                ),
+                checks = listOf("Проверил Base на репере")
+            )
+        )
+    ),
+
+
+
+    Procedure(
+        id = "examples-pendant",
+        title = "Примеры на пульте с фото",
+        subtitle = "Реальные экраны KCP • пошаговые сценарии",
+        icon = "📷",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Фото: пульт целиком",
+                text = "Ориентир для всех примеров ниже — передняя панель KCP.",
+                imageRes = R.drawable.photo_kcp_front_full,
+                caption = "Руководство KSS 5.5 • вид спереди",
+                legend = listOf(
+                    LegendItem("E-STOP", "Справа сверху", "Красный гриб"),
+                    LegendItem("Режим", "Слева сверху", "T1 / T2 / AUT"),
+                    LegendItem("Start/STOP", "Слева снизу", "Запуск программы"),
+                    LegendItem("Softkeys", "Под экраном", "Контекст и технология")
+                ),
+                checks = listOf("Сверил со своим пультом")
+            ),
+            Step(
+                title = "Фото: задняя сторона (enabling)",
+                text = "Пример: перед любым движением в T1 — enabling в центре.",
+                imageRes = R.drawable.photo_kcp_rear_full,
+                caption = "Задний вид KCP • enabling",
+                msgType = "danger",
+                msgText = "Отпущенный enabling = движения нет. Паника = стоп.",
+                legend = listOf(
+                    LegendItem("Центр", "Разрешение", "Держать при движении"),
+                    LegendItem("Start сзади", "Дубль", "Удобно при удержании")
+                ),
+                checks = listOf("Проверил хват enabling")
+            ),
+            Step(
+                title = "Фото: softkeys и status keys",
+                text = "Пример: смена override и вызов меню технологии — правые/левые status и нижние softkeys.",
+                imageRes = R.drawable.photo_hmi_softkeys,
+                caption = "Status keys • Menu • Softkeys",
+                legend = listOf(
+                    LegendItem("Status", "Сбоку", "Override, jog mode"),
+                    LegendItem("Menu", "Иконки меню", "Активное окно"),
+                    LegendItem("Softkeys", "Снизу", "OK / Technology / Arc")
+                ),
+                checks = listOf("Нашёл, где крутить override")
+            ),
+            Step(
+                title = "Фото: окна HMI",
+                text = "Пример: программа в главном окне, ошибка газа — в окне сообщений.",
+                imageRes = R.drawable.photo_hmi_windows,
+                caption = "Главное / сообщения / опции",
+                legend = listOf(
+                    LegendItem("1", "Программа", "Строки LIN/CIRC"),
+                    LegendItem("2", "Сообщения", "Acknowledge"),
+                    LegendItem("3", "Опции", "Tool, Base, Tech")
+                ),
+                checks = listOf("Умею переключить окно сообщений")
+            ),
+            Step(
+                title = "Фото: строка состояния",
+                text = "Пример диагностики «не едет»: смотрим I/O (приводы), S (интерпретатор), R (программа), режим, override.",
+                imageRes = R.drawable.photo_status_bar,
+                caption = "Status bar KUKA.HMI",
+                legend = listOf(
+                    LegendItem("I/O", "Приводы", "Зелёный = готовы"),
+                    LegendItem("S", "Submit", "Зелёный = бежит"),
+                    LegendItem("R", "Program", "Выбрана / стоп / конец"),
+                    LegendItem("%", "Override", "Скорость")
+                ),
+                checks = listOf("Прочитал status bar на фото")
+            ),
+            Step(
+                title = "Фото: режимы работы",
+                text = "Пример: отладка шва только в T1; серия — AUT после проверки.",
+                imageRes = R.drawable.photo_modes_page,
+                caption = "Переключатель режимов",
+                legend = listOf(
+                    LegendItem("T1", "Отладка", "Enabling обязателен"),
+                    LegendItem("AUT", "Серия", "После dry-run")
+                ),
+                checks = listOf("Не путаю T1 и AUT")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "examples-weld-scenarios",
+        title = "Примеры сварочных задач",
+        subtitle = "Прихватка • прерывистый • отладка на KCP",
+        icon = "🛠️",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Сценарий: отладка шва на пульте",
+                text = "Полная цепочка от T1 до softkey технологии — повторите на своём KCP.",
+                imageRes = R.drawable.weld_debug_steps,
+                caption = "8 шагов отладки на KCP",
+                msgType = "info",
+                msgText = "Сверяйте каждый шаг с фото пульта в соседних процедурах.",
+                legend = listOf(
+                    LegendItem("1–2", "T1 + Drives", "Безопасный режим"),
+                    LegendItem("3–4", "SRC + строка", "Встать на шов"),
+                    LegendItem("5–6", "Override + Start", "Медленный шаг"),
+                    LegendItem("7–8", "STOP + Tech", "Правка и параметры")
+                ),
+                checks = listOf("Прошёл цепочку на тренажёре или роботе")
+            ),
+            Step(
+                title = "Пример: прихватка (tack)",
+                text = "Короткие швы по контуру, чтобы зафиксировать детали перед основным проходом.",
+                imageRes = R.drawable.weld_tack,
+                caption = "Схема прихваток вдоль стыка",
+                legend = listOf(
+                    LegendItem("Tack", "0.3–1 с", "Короткая дуга"),
+                    LegendItem("Шаг", "Равномерно", "По длине стыка"),
+                    LegendItem("SRC", "Несколько LIN", "Или одна с паузами")
+                ),
+                checks = listOf("Понимаю отличие прихватки от основного шва")
+            ),
+            Step(
+                title = "Пример: прерывистый шов",
+                text = "Чередование участка сварки и паузы — меньше поводки на тонком металле.",
+                imageRes = R.drawable.weld_stitch,
+                caption = "Шов – пауза – шов",
+                legend = listOf(
+                    LegendItem("Длина", "мм шва", "В технологии или таймерах"),
+                    LegendItem("Пауза", "мм / с", "Остывание"),
+                    LegendItem("Повтор", "Вдоль P1–P2", "До конца стыка")
+                ),
+                checks = listOf("Могу задать шаг прерывистого шва")
+            ),
+            Step(
+                title = "Пример: прямой шов на образце",
+                text = "P1 и P2 на пластине → LIN → газ → короткий ток → осмотр катета.",
+                imageRes = R.drawable.weld_line,
+                caption = "Прямой шов — схема",
+                legend = listOf(
+                    LegendItem("1", "TCP", "На поверхность"),
+                    LegendItem("2", "LIN", "V = 5–15 мм/с старт"),
+                    LegendItem("3", "Осмотр", "Катет, поры, брызги")
+                ),
+                checks = listOf("Есть план пробного прямого шва")
+            ),
+            Step(
+                title = "Пример: круг на фланце",
+                text = "CIRC с aux → перекрытие → постоянный вылет проволоки.",
+                imageRes = R.drawable.weld_circle,
+                caption = "Круговой шов — схема",
+                legend = listOf(
+                    LegendItem("1", "Плоскость", "Base фланца"),
+                    LegendItem("2", "Aux", "90° на окружности"),
+                    LegendItem("3", "Перекрытие", "5–15°")
+                ),
+                checks = listOf("Продумал aux и перекрытие")
+            ),
+            Step(
+                title = "Фото пульта при отладке",
+                text = "Держите фото перед собой: Start слева, softkeys снизу, E-STOP справа.",
+                imageRes = R.drawable.photo_kcp_front_full,
+                caption = "KCP — опорное фото для примеров",
+                checks = listOf("Могу показать пальцем Start и softkeys")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "examples-commissioning",
+        title = "Примеры ввода в эксплуатацию",
+        subtitle = "Табличка • метки • EMT • фото",
+        icon = "📋",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Пример: сверка machine data",
+                text = "Откройте Настройка > Данные робота и сравните с табличкой на базе.",
+                imageRes = R.drawable.photo_rating_plate,
+                caption = "Рейтинговая пластина / machine data",
+                msgType = "danger",
+                msgText = "Несовпадение MADA — робот не двигать.",
+                legend = listOf(
+                    LegendItem("HMI", "Имя machine data", "В окне"),
+                    LegendItem("Табличка", "\$TRAFONAME", "На роботе"),
+                    LegendItem("CD", "Версия MADA", "Как у KSS")
+                ),
+                checks = listOf("Сверил имя data с табличкой")
+            ),
+            Step(
+                title = "Пример: выставить метки A1–A6",
+                text = "В T1, axis jog: совместите риски мастеринга, начиная с A1.",
+                imageRes = R.drawable.photo_master_marks,
+                caption = "Метки освоения на манипуляторе",
+                legend = listOf(
+                    LegendItem("A1", "Низ", "Первой"),
+                    LegendItem("A2–A3", "Рука", "По порядку"),
+                    LegendItem("A4–A6", "Кисть", "Следить за энергоподводом")
+                ),
+                checks = listOf("Знаю, как выглядят метки")
+            ),
+            Step(
+                title = "Пример: установка EMT",
+                text = "Картридж → EMT без кабеля → кабель → X32. На фото — внешний вид EMT.",
+                imageRes = R.drawable.photo_emt,
+                caption = "Electronic Measuring Tool",
+                msgType = "warning",
+                msgText = "Снятие строго: кабель, затем EMT.",
+                legend = listOf(
+                    LegendItem("1", "Картридж", "На оси из окна HMI"),
+                    LegendItem("2", "EMT", "Вкрутить"),
+                    LegendItem("3", "X32", "Сигнал"),
+                    LegendItem("4", "Master+Start", "Enabling")
+                ),
+                checks = listOf("Повторил порядок EMT вслух")
+            ),
+            Step(
+                title = "Пример: hot-plug KCP",
+                text = "Снятие пульта: Request ≥1 с → отключить за 60 с → убрать из зоны.",
+                imageRes = R.drawable.photo_kcp_hotplug,
+                caption = "Соединитель KCP • LED и Request",
+                msgType = "danger",
+                msgText = "Без Request = E-STOP. Нужен внешний E-STOP на X11.",
+                legend = listOf(
+                    LegendItem("Request", "Зелёный", "Мигание"),
+                    LegendItem("60 с", "Окно", "Отсоединить"),
+                    LegendItem("Хранение", "Вне зоны", "Не перепутать E-STOP")
+                ),
+                checks = listOf("Знаю процедуру Request")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-prep-pendant",
+        title = "Подготовка к сварке на пульте",
+        subtitle = "Куда нажимать • программа • технология",
+        icon = "🎛️",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Карта кнопок KCP для сварки",
+                text = "Отладка шва почти всегда в T1: режим, приводы, enabling, выбор SRC, пошаговый Start, softkeys технологии.",
+                imageRes = R.drawable.weld_pendant_map,
+                caption = "Схема: куда жать на KCP при подготовке шва",
+                msgType = "info",
+                msgText = "В AUT/EXT запуск часто с линии; отладку траектории и inline делайте в T1.",
+                legend = listOf(
+                    LegendItem("1", "Режим T1", "Переключатель слева сверху"),
+                    LegendItem("2", "Drives ON", "Приводы"),
+                    LegendItem("3", "Enabling", "Центр, сзади пульта"),
+                    LegendItem("4", "Program", "Navigator → SRC"),
+                    LegendItem("5", "Start / Back", "Вперёд / назад по шагам"),
+                    LegendItem("6", "STOP", "Останов"),
+                    LegendItem("7", "Softkeys", "Параметры дуги / технологии"),
+                    LegendItem("8", "Override", "Status keys — % скорости")
+                ),
+                hotspots = listOf(
+                    Hotspot("1", 0.12f, 0.18f),
+                    Hotspot("4", 0.88f, 0.12f),
+                    Hotspot("5", 0.15f, 0.72f),
+                    Hotspot("6", 0.22f, 0.72f)
+                ),
+                checks = listOf("Знаю T1 + enabling + Start", "Нашёл softkeys технологии")
+            ),
+            Step(
+                title = "Фото пульта — ориентация",
+                text = "Сверьте элементы на реальном KCP: E-STOP, Space Mouse, Start/STOP, softkeys под экраном.",
+                imageRes = R.drawable.ref_kcp_front,
+                caption = "Рис. 4-1 • Вид спереди KCP",
+                legend = listOf(
+                    LegendItem("4", "E-STOP", "Авария — всегда доступна"),
+                    LegendItem("5", "Space Mouse", "Подвод к точке шва"),
+                    LegendItem("11", "Softkeys", "Технология / inline"),
+                    LegendItem("13–14", "Start / STOP", "Пуск и стоп программы")
+                ),
+                checks = listOf("Ориентируюсь на реальном пульте")
+            ),
+            Step(
+                title = "Пример: открыть программу и встать на шов",
+                text = "Типовая последовательность перед первым проходом.",
+                legend = listOf(
+                    LegendItem("1", "T1", "Ключ режима"),
+                    LegendItem("2", "Navigator", "Выбрать Program.SRC"),
+                    LegendItem("3", "Select", "Выделить программу"),
+                    LegendItem("4", "Строка", "Курсор на LIN/CIRC шва"),
+                    LegendItem("5", "Подвод", "Space Mouse / PTP к точке"),
+                    LegendItem("6", "Override 10–30%", "Status key"),
+                    LegendItem("7", "Start", "Пошагово с enabling")
+                ),
+                checks = listOf("Могу встать на первую точку шва в T1")
+            ),
+            Step(
+                title = "HMI: окна и сообщения",
+                text = "Следите за окном сообщений (ошибки дуги, газа) и status bar (S / I/O / R).",
+                imageRes = R.drawable.ref_hmi_windows,
+                caption = "Окна HMI — программа, опции, сообщения",
+                legend = listOf(
+                    LegendItem("1", "Главное", "Текст программы"),
+                    LegendItem("2", "Сообщения", "Газ, дуга, коллизия"),
+                    LegendItem("3", "Опции", "Технология, tool/base")
+                ),
+                checks = listOf("Смотрю сообщения перед стартом дуги")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-line",
+        title = "Сварка по прямой",
+        subtitle = "LIN / SLIN • две точки • скорость",
+        icon = "➖",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Схема прямого шва",
+                text = "Две точки: старт и конец. Движение LIN (или SLIN) с постоянной скоростью вдоль линии.",
+                imageRes = R.drawable.weld_line,
+                caption = "Схема: прямой шов P1 → P2",
+                legend = listOf(
+                    LegendItem("P1", "Старт", "Начало катета / точки зажигания"),
+                    LegendItem("P2", "Конец", "Гашение / вывод"),
+                    LegendItem("V", "Скорость", "мм/с в инструкции LIN")
+                ),
+                checks = listOf("Понимаю P1–P2 и LIN")
+            ),
+            Step(
+                title = "Пример на пульте",
+                text = "Подвести TCP к P1 (Space Mouse) → записать точку → к P2 → записать → вставить технологию между точками.",
+                imageRes = R.drawable.weld_pendant_map,
+                caption = "Используйте Start пошагово на малом override",
+                msgType = "warning",
+                msgText = "Первый проход — dry-run без дуги или с минимальным током на образце.",
+                legend = listOf(
+                    LegendItem("1", "Touch-up P1", "Точка начала"),
+                    LegendItem("2", "Touch-up P2", "Точка конца"),
+                    LegendItem("3", "LIN P1 P2", "Команда в SRC"),
+                    LegendItem("4", "ArcOn/Off", "По технологии пакета"),
+                    LegendItem("5", "T1 Start", "Проверка траектории")
+                ),
+                checks = listOf("Есть LIN между двумя точками")
+            ),
+            Step(
+                title = "Типовые ошибки",
+                text = "Слишком высокая скорость, неверный TCP, Base сдвинут, газ не открыт.",
+                legend = listOf(
+                    LegendItem("1", "Скорость", "Уменьшить V"),
+                    LegendItem("2", "TCP", "Перекалибровать"),
+                    LegendItem("3", "Газ", "Расход и клапан"),
+                    LegendItem("4", "Угол", "Ориентация горелки ABC")
+                ),
+                checks = listOf("Проверил TCP и газ перед швом")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-circle",
+        title = "Сварка по кругу",
+        subtitle = "CIRC • вспомогательная точка • полный оборот",
+        icon = "⭕",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Схема круга",
+                text = "CIRC: старт P1, вспомогательная точка на дуге, конец P2 (для полной окружности P2 ≈ P1 с корректной aux).",
+                imageRes = R.drawable.weld_circle,
+                caption = "Схема: CIRC P1 – aux – P2",
+                legend = listOf(
+                    LegendItem("P1", "Старт", "На окружности"),
+                    LegendItem("C/Aux", "Вспомогательная", "Задаёт плоскость и радиус"),
+                    LegendItem("P2", "Конец", "Доля дуги или полный круг")
+                ),
+                checks = listOf("Понимаю роль вспомогательной точки")
+            ),
+            Step(
+                title = "Пример: кольцевой шов фланца",
+                text = "Подвод к точке на окружности → CIRC с aux на 90° → замкнуть шов → перекрытие 5–15° по технологии.",
+                msgType = "info",
+                msgText = "На круге следите за ориентацией горелки (toolbar / angle), чтобы катет был равномерным.",
+                legend = listOf(
+                    LegendItem("1", "Центр", "Известен из чертежа / Base"),
+                    LegendItem("2", "Радиус", "Через aux или расчёт"),
+                    LegendItem("3", "Перекрытие", "Не рвать дугу на стыке"),
+                    LegendItem("4", "T1", "Медленный круг без детали")
+                ),
+                checks = listOf("Прогнал круг в T1 без столкновений")
+            ),
+            Step(
+                title = "На пульте",
+                text = "Пошаговый Start; при уводе с траектории — STOP, коррекция точки, снова с enabling.",
+                imageRes = R.drawable.ref_kcp_front,
+                caption = "Start / STOP / Space Mouse для подвода",
+                legend = listOf(
+                    LegendItem("Start", "Шаг", "Один сегмент CIRC"),
+                    LegendItem("STOP", "Стоп", "При риске столкновения"),
+                    LegendItem("Override", "%", "Сначала низкий")
+                ),
+                checks = listOf("Умею остановить и продолжить сегмент")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-arc",
+        title = "Сварка по дуге / радиусу",
+        subtitle = "CIRC на части окружности",
+        icon = "⌒",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Схема дуги",
+                text = "Три точки или две + радиус: плавный обход угла, окна, скругления.",
+                imageRes = R.drawable.weld_arc,
+                caption = "Схема: дуга P1 – Aux – P2",
+                legend = listOf(
+                    LegendItem("P1", "Вход", "Касание к прямой"),
+                    LegendItem("Aux", "Середина дуги", "Высота радиуса"),
+                    LegendItem("P2", "Выход", "Стык со следующим LIN")
+                ),
+                checks = listOf("Отличаю полную окружность и дугу")
+            ),
+            Step(
+                title = "Пример: обход угла рамь",
+                text = "LIN до угла → CIRC по радиусу → LIN дальше. Стыки сегментов без рывка TCP.",
+                legend = listOf(
+                    LegendItem("1", "LIN", "Подход"),
+                    LegendItem("2", "CIRC", "Радиус угла"),
+                    LegendItem("3", "LIN", "Уход"),
+                    LegendItem("4", "Скорость", "Можно снизить на дуге")
+                ),
+                checks = listOf("Собрал цепочку LIN–CIRC–LIN")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-weave",
+        title = "Колебания (weave)",
+        subtitle = "Зигзаг • амплитуда • заполнение",
+                icon = "〰",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Схема колебаний",
+                text = "Поверх LIN/CIRC накладывается поперечное движение: шире валик, лучше заполнение зазора.",
+                imageRes = R.drawable.weld_weave,
+                caption = "Схема: weave вдоль линии шва",
+                legend = listOf(
+                    LegendItem("A", "Амплитуда", "Ширина колебания"),
+                    LegendItem("F", "Частота", "Кол-во циклов на мм"),
+                    LegendItem("Pattern", "Тип", "Зигзаг / серп / и т.п. в технологии")
+                ),
+                checks = listOf("Знаю параметры амплитуды и частоты")
+            ),
+            Step(
+                title = "Пример на широком стыке",
+                text = "Включить weave в inline/технологии → пробный шов → подстроить амплитуду, чтобы края проваривались без подрезов.",
+                msgType = "warning",
+                msgText = "Слишком большая амплитуда + высокая скорость = пропуски по краям.",
+                legend = listOf(
+                    LegendItem("1", "Технология", "Weave on"),
+                    LegendItem("2", "Проба", "Короткий шов"),
+                    LegendItem("3", "Края", "Осмотр катета"),
+                    LegendItem("4", "Правка", "A / F / V")
+                ),
+                checks = listOf("Настроил weave на образце")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-multipass",
+        title = "Многопроходная сварка",
+        subtitle = "Слои • смещение • порядок проходов",
+        icon = "📑",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Схема проходов",
+                text = "Несколько LIN/CIRC со смещением по высоте или стороне: корень → заполнение → облицовка.",
+                imageRes = R.drawable.weld_multipass,
+                caption = "Схема: проходы 1, 2, 3",
+                legend = listOf(
+                    LegendItem("1", "Корень", "Узкий, ниже ток"),
+                    LegendItem("2", "Заполнение", "Weave / шире"),
+                    LegendItem("3", "Облицовка", "Внешний вид катета")
+                ),
+                checks = listOf("Понимаю порядок слоёв")
+            ),
+            Step(
+                title = "Пример: толстый стык",
+                text = "Отдельные точки или offset base/tool на каждый проход; между проходами — контроль температуры по технологии.",
+                legend = listOf(
+                    LegendItem("1", "P1a–P2a", "Проход 1"),
+                    LegendItem("2", "Смещение", "Z или side offset"),
+                    LegendItem("3", "P1b–P2b", "Проход 2"),
+                    LegendItem("4", "Пауза", "Остывание при необходимости")
+                ),
+                checks = listOf("Есть план смещений по проходам")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "weld-checklist",
+        title = "Чек-лист перед сваркой",
+        subtitle = "Газ • TCP • пробный шов • безопасность",
+        icon = "✨",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Механика и медиа",
+                text = "Горелка/оптика закреплена, кабели не натянуты, газ и охлаждение открыты и не текут.",
+                legend = listOf(
+                    LegendItem("1", "Фланец", "Болты, штифт ориентации"),
+                    LegendItem("2", "Газ", "Расход, утечки"),
+                    LegendItem("3", "Охлаждение", "Поток, температура"),
+                    LegendItem("4", "Провода", "Изгибы, кабель-канал")
+                ),
+                checks = listOf("Газ и охлаждение в норме", "Нет утечек")
+            ),
+            Step(
+                title = "Данные робота",
+                text = "Load data и TCP соответствуют текущей горелке; Base — текущему столу.",
+                msgType = "warning",
+                msgText = "Смена контактного наконечника/горелки без TCP = смещение шва.",
+                legend = listOf(
+                    LegendItem("Load", "Масса/ЦМ", "Актуальные"),
+                    LegendItem("TCP", "4-point", "Ошибка в допуске"),
+                    LegendItem("Base", "Стол", "Не сдвинут без переучивания"),
+                    LegendItem("Tool/Base №", "В программе", "Те же номера")
+                ),
+                checks = listOf("Load и TCP проверены")
+            ),
+            Step(
+                title = "Безопасность ячейки",
+                text = "T1 для отладки траектории; AUT только после проверки зоны, дверей и E-STOP.",
+                msgType = "danger",
+                msgText = "Пробный шов — сначала без детали или на припуске, на пониженном override.",
+                legend = listOf(
+                    LegendItem("1", "Зона", "Никого в ограждении"),
+                    LegendItem("2", "E-STOP", "KCP и внешний"),
+                    LegendItem("3", "Двери", "X11 закрыт"),
+                    LegendItem("4", "Override", "Низкий % на первом прогоне")
+                ),
+                checks = listOf("E-STOP и двери проверены")
+            ),
+            Step(
+                title = "Пробный цикл",
+                text = "Холостой прогон траектории → короткий шов → осмотр катета/провара → правка скоростей/веберовки.",
+                legend = listOf(
+                    LegendItem("1", "Dry run", "Без дуги"),
+                    LegendItem("2", "Короткий шов", "На образце"),
+                    LegendItem("3", "Визуал", "Геометрия, брызги"),
+                    LegendItem("4", "Параметры", "Ток, скорость, газ"),
+                    LegendItem("5", "Серия", "Только после стабильного результата")
+                ),
+                checks = listOf("Есть успешный пробный шов или dry-run")
+            )
+        )
+    ),
+
+    Procedure(
+        id = "safety-estop",
+        title = "E-STOP и безопасность",
+        subtitle = "Локальный • внешний • enabling",
+        icon = "🛑",
+        category = "commissioning",
+        steps = listOf(
+            Step(
+                title = "Кнопка E-STOP на KCP",
+                text = "Локальное устройство аварийного останова. При нажатии блокируется до сброса.",
+                imageRes = R.drawable.kcp_front,
+                caption = "E-STOP — элемент 4 на виде спереди",
+                msgType = "danger",
+                msgText = "E-STOP не заменяет правильный режим и ограждения. После E-STOP — выяснить причину, затем сброс.",
+                legend = listOf(
+                    LegendItem("1", "Нажатие", "Немедленный останов"),
+                    LegendItem("2", "Фиксация", "Кнопка остаётся нажатой"),
+                    LegendItem("3", "Сброс", "Повернуть/потянуть по конструкции"),
+                    LegendItem("4", "Сообщения", "Проверить HMI и X11")
+                ),
+                checks = listOf("Знаю, где E-STOP и как сбросить")
+            ),
+            Step(
+                title = "Enabling в T1/T2",
+                text = "Три позиции: отпущено → центр (разрешение) → паника (как дополнительный стоп).",
+                msgType = "danger",
+                msgText = "В AUT/EXT enabling на KCP не действует. Не отпускайте enabling «на удачу» в зоне робота.",
+                legend = listOf(
+                    LegendItem("A", "Отпущено", "Движения запрещены"),
+                    LegendItem("B", "Центр", "Разрешение движения"),
+                    LegendItem("C", "Паника", "Стоп")
+                ),
+                checks = listOf("Отработал хват enabling")
+            ),
+            Step(
+                title = "Пример: после срабатывания E-STOP",
+                text = "Чек-лист возврата к работе.",
+                legend = listOf(
+                    LegendItem("1", "Причина", "Почему сработал"),
+                    LegendItem("2", "Зона", "Никого в опасной зоне"),
+                    LegendItem("3", "Сброс кнопки", "На KCP и внешних"),
+                    LegendItem("4", "Сообщения", "Acknowledge в HMI"),
+                    LegendItem("5", "Drives ON", "Приводы"),
+                    LegendItem("6", "Тест", "Малое движение в T1")
+                ),
+                checks = listOf("Могу безопасно выйти из E-STOP")
+            )
+        )
+    )
+)

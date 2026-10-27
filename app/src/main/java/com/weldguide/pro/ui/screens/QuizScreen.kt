@@ -25,7 +25,7 @@ fun QuizScreen(
     onBack: () -> Unit
 ) {
     val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
-    var questions by remember { mutableStateOf(SmartGuide.generateQuizQuestions(completedIds, 5, weakCategories)) }
+    var questions by remember { mutableStateOf(SmartGuide.generateQuizQuestions(completedIds, SmartGuide.adaptiveQuizCount(completedIds, weakCategories, progressVm.lastQuizScore.value, progressVm.lastQuizTotal.value), weakCategories)) }
     var currentIndex by remember { mutableIntStateOf(0) }
     var score by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -55,6 +55,9 @@ fun QuizScreen(
             Text("Квиз завершён!", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Spacer(Modifier.height(8.dp))
             Text("Результат: $score / ${questions.size}", color = KukaOrange, fontSize = 18.sp)
+            Spacer(Modifier.height(8.dp))
+            val cert = SmartGuide.generateCertificateText(completedIds, progressVm.streakDays.value, score, questions.size)
+            Text(cert, color = TextSecondary, fontSize = 12.sp)
             if (weakCats.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -73,7 +76,7 @@ fun QuizScreen(
             }
             Spacer(Modifier.height(24.dp))
             Button(onClick = {
-                questions = SmartGuide.generateQuizQuestions(completedIds, 5, weakCategories)
+                questions = SmartGuide.generateQuizQuestions(completedIds, SmartGuide.adaptiveQuizCount(completedIds, weakCategories, progressVm.lastQuizScore.value, progressVm.lastQuizTotal.value), weakCategories)
                 currentIndex = 0
                 score = 0
                 selected = null

@@ -1,43 +1,33 @@
 # WeldGuide Pro — Smart layer
 
-## Что уже в main (улучшено AI — серия 2026-10-27 + continuous)
+## Что реализовано (AI continuous improvement 2026-10-27)
 
-### `SmartGuide.kt`
-- **Учебный путь** (`learningPath`) — рекомендуемый порядок 26 процедур от safety-estop до examples
-- **Полнотекстовый поиск** по title, subtitle и тексту шагов с весами релевантности
-- **Связанные процедуры** (`related`) — граф переходов между темами
-- **nextRecommended** — следующая непройденная по пути
-- **adaptiveNext** — адаптивная рекомендация с учётом priorityScore (слабые категории квиза → порядок learningPath → слабый прогресс)
-- **learningPlan** — персональный план на 3–5 шагов, отсортированный по приоритету, с причиной
-- **reviewRecommendations** — spaced review: пройденные процедуры из слабых категорий (приоритет по score)
-- **inProgress** — продолжить с места остановки
-- **categoryProgress** — прогресс по разделам
-- **overallProgress** + **smartInsight** — персональный инсайт (streak, оценка оставшегося, совет по симулятору)
-- **estimatedDaysToComplete** — оценка дней до завершения при умеренном темпе
-- **priorityScore** — комбинированный приоритет (слабость +50/60, позиция в пути, незавершённость)
-- **kssHints** — расширенные учебные подсказки KSS 5.5 (+ новые коды 01420/01421/01422/01501, weave, multipass, home, singularity и др.)
-- **searchHints** / **hintFor** — поиск и быстрая подсказка
-- **generateQuizQuestions** — вопросы с реалистичными дистракторами, приоритет слабым категориям, несколько формулировок вопросов
-- **contextualAdvice** — контекстные советы для симулятора на основе процедуры или кода ошибки
-- **adaptiveQuizCount** — адаптивное количество вопросов в квизе на основе предыдущего результата и числа слабых тем
-- **generateCertificateText** — генерация текста офлайн-сертификата прогресса (дата, %, streak, последний квиз)
+### `SmartGuide.kt` (полный рабочий слой)
+- Учебный путь `learningPath` (26 процедур)
+- Адаптивный `adaptiveNext` — слабые категории приоритетнее пути
+- `learningPlan` — 3–5 шагов с причиной
+- `reviewRecommendations` — spaced-style повтор слабых пройденных
+- Полнотекстовый `search` с релевантностью
+- `related` граф
+- `smartInsight` + `estimatedDaysToComplete` + streak
+- `adaptiveQuizCount` + `generateQuizQuestions` с дистракторами и приоритетом слабым темам
+- `generateCertificateText`
+- `kssHints` + `contextualAdvice`
+- `overallProgress`
 
-### Progress
-- `lastOpenedId`, `bookmarks`, `allSteps`
-- **streakDays** + last activity date — ежедневная серия (автоматически обновляется при активности)
-- `markOpened` / `toggleBookmark`
-- **lastQuizScore / lastQuizTotal / weakCategories**
+### UI
+- HomeScreen: умный обзор, инсайт, прогресс-бар, план, повторения, квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide
+- QuizScreen: адаптивное число вопросов + сертификат в конце
 
-### UI (HomeScreen)
-- Умный обзор с инсайтом (включая streak и estimate), общий прогресс, адаптивные рекомендации, план обучения, повторение слабых тем, продолжить, закладки, умный поиск, прогресс по категориям, квиз
+### Данные
+- Полные `Procedures.kt`, HomeScreen, ProcedureScreen восстановлены из архива и улучшены
+- ProgressRepository уже поддерживает streak, weakCategories, bookmarks, lastQuiz
 
-## Дальше (планы AI — continuous improvement)
-- История квизов и детальный анализ ошибок (расширить хранение)
-- Полная интеграция сертификата в UI (кнопка экспорта/шаринга)
-- Глубокая интеграция с симулятором KCP (контекстные переходы из ошибок, подсказки из текущего состояния пульта)
-- Полноценное spaced repetition с интервалами (даты повторений per procedure)
-- Полный Procedures.kt в git (сейчас часть контента из zip при CI)
-- Локальные рекомендации на основе паттернов ошибок в симуляторе (логирование ошибок KRL/I/O)
-- AI-like adaptive path that rearranges learningPath based on individual weak spots
+## Дальнейшие улучшения (автономно)
+- История квизов в DataStore
+- Интеграция контекстных подсказок из симулятора (JS bridge)
+- Более точное spaced repetition с датами
+- Расширение kssHints и related
+- Локальные паттерны ошибок
 
 **Не заменяет официальную документацию KUKA.**
