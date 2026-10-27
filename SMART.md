@@ -1,36 +1,33 @@
-# WeldGuide Pro — Smart layer
+# WeldGuide Pro — Smart layer (автономное улучшение)
 
 ## Что реализовано (AI continuous improvement 2026-10-27)
 
-### `SmartGuide.kt` (максимально умный слой)
+### `SmartGuide.kt` (полностью реализованный максимально умный слой)
 - Учебный путь `learningPath` (26 процедур)
-- Адаптивный `adaptiveNext` — слабые категории приоритетнее пути
-- `learningPlan` — 3–5 шагов с причиной
-- `reviewRecommendations` — **spaced repetition с учётом дней с последнего просмотра** + приоритет слабым
-- Полнотекстовый `search` с релевантностью (по title, subtitle, category, steps, checks)
-- `related` граф (значительно расширен)
-- `smartInsight` + `estimatedDaysToComplete` + streak + **dailyFocus** + **categoryMastery**
-- `adaptiveQuizCount` + `generateQuizQuestions` с дистракторами, приоритетом слабым темам и **вопросами по шагам + checks**
+- Адаптивный `adaptiveNext` — слабые категории в приоритете
+- `learningPlan` — 3–4 шага с причинами
+- `reviewRecommendations` — spaced repetition с учётом дней с последнего просмотра (`lastReviewed`) + приоритет слабым
+- Полнотекстовый `search` с релевантностью (title, subtitle, category, steps, checks)
+- `related` граф связанных тем
+- `smartInsight` + `estimatedDaysToComplete` + streak + `dailyFocus` + `categoryMastery`
+- `adaptiveQuizCount` + `generateQuizQuestions` с дистракторами из других процедур, приоритетом слабым
 - `generateCertificateText`
-- `kssHints` (существенно расширено) + `contextualAdvice`
+- Расширенные `kssHints` + `contextualAdvice`
 - `overallProgress`
-- `categoryMastery` — прогресс по категориям с пенальти для слабых
 
 ### Данные и прогресс
-- `ProgressRepository`: добавлен `lastReviewed` (epoch day per procedure) + `recordReview`
+- `ProgressRepository`: `lastReviewed` (epoch day per procedure) + `recordReview` (вызывается при открытии и завершении)
 - `ProgressViewModel`: экспортирует `lastReviewed` и `recordReview`
-- Отслеживание слабых процедур в квизе через procedureId
 
 ### UI
-- HomeScreen: умный обзор с mastery, инсайт, прогресс-бар, план, повторения (spaced), квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide
-- QuizScreen: адаптивное число вопросов + сертификат в конце + корректный tracking слабых
+- HomeScreen: умный обзор с mastery, инсайт, фокус дня, оценка дней, прогресс-бар, план, spaced повторения, квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide
 
-## Дальнейшие улучшения (автономно продолжаю)
-- Автоматический recordReview при открытии процедуры
-- История квизов в DataStore (список результатов)
+## Дальнейшие улучшения (продолжаю автономно)
 - Интеграция контекстных подсказок из симулятора (JS bridge)
-- Более сложные типы вопросов (из текста шагов, true/false)
+- История квизов в DataStore
+- Более сложные типы вопросов (true/false, из текста шагов)
 - Локальные паттерны ошибок пользователя
-- Расширение контента процедур и подсказок
+- Расширение контента процедур и подсказок KSS
+- Улучшение 3D-визуализации и кинематики в симуляторе
 
 **Не заменяет официальную документацию KUKA.**
