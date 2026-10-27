@@ -43,6 +43,7 @@ fun HomeScreen(
     val lastQuizTotal by progressVm.lastQuizTotal.collectAsStateWithLifecycle()
     val streakDays by progressVm.streakDays.collectAsStateWithLifecycle()
     val bookmarks by progressVm.bookmarks.collectAsStateWithLifecycle()
+    val lastReviewed by progressVm.lastReviewed.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedChip by remember { mutableStateOf("all") }
@@ -53,8 +54,9 @@ fun HomeScreen(
     val insight = SmartGuide.smartInsight(completedIds, weakCategories, lastQuizScore, lastQuizTotal, streakDays)
     val nextId = SmartGuide.adaptiveNext(completedIds, weakCategories)
     val plan = SmartGuide.learningPlan(completedIds, weakCategories)
-    val reviews = SmartGuide.reviewRecommendations(completedIds, weakCategories)
+    val reviews = SmartGuide.reviewRecommendations(completedIds, weakCategories, lastReviewed)
     val (done, total) = SmartGuide.overallProgress(completedIds)
+    val daysLeft = SmartGuide.estimatedDaysToComplete(completedIds)
 
     val filtered = if (searchQuery.isNotBlank()) {
         SmartGuide.search(searchQuery)
@@ -125,6 +127,7 @@ fun HomeScreen(
                         Text("Умный обзор", fontWeight = FontWeight.Bold, color = TextPrimary)
                         Spacer(Modifier.height(4.dp))
                         Text(insight, color = TextSecondary, fontSize = 13.sp)
+                        Text("Оценка дней до завершения пути: ~$daysLeft", color = TextMuted, fontSize = 12.sp)
                         LinearProgressIndicator(
                             progress = { if (total > 0) done.toFloat() / total else 0f },
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -144,7 +147,7 @@ fun HomeScreen(
                             }
                         }
                         if (reviews.isNotEmpty()) {
-                            Text("Повторить слабые:", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 13.sp)
+                            Text("Повторить (слабые / давно):", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 13.sp)
                             reviews.forEach { id ->
                                 TextButton(onClick = { onProcedureClick(id) }) {
                                     Text(allProcedures.find { it.id == id }?.title ?: id, fontSize = 12.sp)
