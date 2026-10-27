@@ -7,17 +7,18 @@
 - Адаптивный `adaptiveNext` — слабые категории приоритетнее пути
 - `learningPlan` — 3–5 шагов с причиной
 - `reviewRecommendations` — spaced-style повтор слабых пройденных
-- Полнотекстовый `search` с релевантностью
-- `related` граф
-- `smartInsight` + `estimatedDaysToComplete` + streak
-- `adaptiveQuizCount` + `generateQuizQuestions` с дистракторами и приоритетом слабым темам
+- Полнотекстовый `search` с релевантностью (теперь и по checks, category)
+- `related` граф (расширен)
+- `smartInsight` + `estimatedDaysToComplete` + streak + **dailyFocus**
+- `adaptiveQuizCount` + `generateQuizQuestions` с дистракторами и приоритетом слабым темам (**теперь вопросы по реальным шагам процедур**)
 - `generateCertificateText`
-- `kssHints` + `contextualAdvice`
+- `kssHints` (расширено) + `contextualAdvice`
 - `overallProgress`
+- **Исправлено отслеживание слабых процедур в квизе через procedureId**
 
 ### UI
 - HomeScreen: умный обзор, инсайт, прогресс-бар, план, повторения, квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide
-- QuizScreen: адаптивное число вопросов + сертификат в конце
+- QuizScreen: адаптивное число вопросов + сертификат в конце + корректный tracking слабых
 
 ### Данные
 - Полные `Procedures.kt`, HomeScreen, ProcedureScreen восстановлены из архива и улучшены
@@ -29,5 +30,6 @@
 - Более точное spaced repetition с датами
 - Расширение kssHints и related
 - Локальные паттерны ошибок
+- Генерация более сложных вопросов из текстов шагов
 
 **Не заменяет официальную документацию KUKA.**
