@@ -84,6 +84,13 @@ class ProgressRepository(private val context: Context) {
         prefs[Keys.STREAK] ?: 0
     }
 
+    /** epoch day последнего просмотра процедуры для spaced repetition */
+    val lastReviewed: Flow<Map<String, Long>> = context.progressDataStore.data.map { prefs ->
+        prefs.asMap().entries
+            .filter { it.key.name.startsWith("reviewed_") }
+            .associate { it.key.name.removePrefix("reviewed_") to (it.value as? Long ?: 0L) }
+    }
+
     suspend fun saveStep(procedureId: String, step: Int) {
         context.progressDataStore.edit {
             it[intPreferencesKey("step_$procedureId")] = step
@@ -95,7 +102,15 @@ class ProgressRepository(private val context: Context) {
         context.progressDataStore.edit {
             it[Keys.LAST_OPENED] = procedureId
         }
+        recordReview(procedureId)
         recordActivity()
+    }
+
+    suspend fun recordReview(procedureId: String) {
+        val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        context.progressDataStore.edit {
+            it[longPreferencesKey("reviewed_$procedureId")] = today
+        }
     }
 
     private suspend fun recordActivity() {
@@ -104,7 +119,7 @@ class ProgressRepository(private val context: Context) {
             val last = prefs[Keys.LAST_ACTIVITY_DATE] ?: 0L
             val currentStreak = prefs[Keys.STREAK] ?: 0
             when {
-                last == today -> {} // already counted
+                last == today -> {}
                 last == today - 1 -> prefs[Keys.STREAK] = currentStreak + 1
                 else -> prefs[Keys.STREAK] = 1
             }
@@ -134,6 +149,7 @@ class ProgressRepository(private val context: Context) {
         context.progressDataStore.edit {
             it[intPreferencesKey("done_$procedureId")] = if (completed) 1 else 0
         }
+        if (completed) recordReview(procedureId)
         recordActivity()
     }
 
@@ -155,6 +171,7 @@ class ProgressRepository(private val context: Context) {
             it.remove(intPreferencesKey("step_$procedureId"))
             it.remove(stringSetPreferencesKey("checks_$procedureId"))
             it.remove(intPreferencesKey("done_$procedureId"))
+            it.remove(longPreferencesKey("reviewed_$procedureId"))
         }
     }
 }

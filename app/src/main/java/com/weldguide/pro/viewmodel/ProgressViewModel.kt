@@ -35,6 +35,9 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
     val streakDays: StateFlow<Int> = repo.streakDays
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val lastReviewed: StateFlow<Map<String, Long>> = repo.lastReviewed
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     fun progressFlow(procedureId: String) = repo.progressFlow(procedureId)
 
     fun saveStep(procedureId: String, step: Int) = viewModelScope.launch {
@@ -44,6 +47,10 @@ class ProgressViewModel(private val repo: ProgressRepository) : ViewModel() {
 
     fun markOpened(procedureId: String) = viewModelScope.launch {
         repo.setLastOpened(procedureId)
+    }
+
+    fun recordReview(procedureId: String) = viewModelScope.launch {
+        repo.recordReview(procedureId)
     }
 
     fun toggleBookmark(procedureId: String) = viewModelScope.launch {
