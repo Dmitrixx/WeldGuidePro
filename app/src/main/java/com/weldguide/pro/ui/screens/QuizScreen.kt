@@ -130,8 +130,7 @@ fun QuizScreen(
                         if (selected == null) {
                             selected = idx
                             if (isCorrect) score++ else {
-                                val procId = q.id.substringBefore("-")
-                                wrongProcs = wrongProcs + procId
+                                wrongProcs = wrongProcs + q.procedureId
                             }
                         }
                     }
