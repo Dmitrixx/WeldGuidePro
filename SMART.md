@@ -11,9 +11,10 @@
 - `related` граф связанных тем
 - `smartInsight` + `estimatedDaysToComplete` + streak + квиз-процент + слабые категории + **mastery по категориям**
 - `categoryMastery` — прогресс по каждой категории
-- `adaptiveQuizCount` + `generateQuizQuestions` с реалистичными дистракторами, разными типами **включая true/false**, приоритетом слабым
+- `adaptiveQuizCount` + `generateQuizQuestions` с реалистичными дистракторами, разными типами **включая true/false и связанные темы**, приоритетом слабым
 - `generateCertificateText`
-- Расширенные `kssHints` (Safety, TCP, Load + предыдущие) + `contextualAdvice` + `hintFor`
+- **Расширенные `kssHints`** (Safety, TCP, Load, Overload, Collision, Axis, Jog, Teach, Program, I/O, Safety stop, Deadman, Enabling, ACK, Message, Calibration, Base, Tool, Weave, Arc, Multipass + предыдущие)
+- `contextualAdvice` с учётом связанных тем + `hintFor`
 - `overallProgress`
 
 ### Данные и прогресс
@@ -22,6 +23,7 @@
 
 ### UI
 - HomeScreen: умный обзор с mastery, инсайт, оценка дней, прогресс-бар, план на скоринге, spaced повторения (с lastReviewed), квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide, **краткий обзор mastery по категориям**
+- **ProcedureScreen: секция связанных тем** с навигацией через `onRelatedClick` (исправлено несоответствие с AppNavigation)
 
 ## Дальнейшие улучшения (продолжаю автономно)
 - Интеграция контекстных подсказок из симулятора (JS bridge)
@@ -30,6 +32,6 @@
 - Локальные паттерны ошибок пользователя
 - Расширение контента процедур и подсказок KSS
 - Улучшение 3D-визуализации и кинематики в симуляторе
-- Показ связанных тем в ProcedureScreen
+- Дополнительные адаптивные подсказки на шагах процедур
 
 **Не заменяет официальную документацию KUKA.**
