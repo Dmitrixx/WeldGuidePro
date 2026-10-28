@@ -52,6 +52,7 @@ fun HomeScreen(
     val minTouch = if (settings.gloveMode) 56.dp else 48.dp
 
     val insight = SmartGuide.smartInsight(completedIds, weakCategories, lastQuizScore, lastQuizTotal, streakDays)
+    val dailyTip = SmartGuide.dailyTip(weakCategories, completedIds)
     val nextId = SmartGuide.adaptiveNext(completedIds, weakCategories, lastReviewed)
     val plan = SmartGuide.learningPlan(completedIds, weakCategories, lastReviewed)
     val reviews = SmartGuide.reviewRecommendations(completedIds, weakCategories, lastReviewed)
@@ -128,6 +129,8 @@ fun HomeScreen(
                         Text("Умный обзор", fontWeight = FontWeight.Bold, color = TextPrimary)
                         Spacer(Modifier.height(4.dp))
                         Text(insight, color = TextSecondary, fontSize = 13.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text("💡 Совет дня: $dailyTip", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Text("Оценка дней до завершения пути: ~$daysLeft", color = TextMuted, fontSize = 12.sp)
                         LinearProgressIndicator(
                             progress = { if (total > 0) done.toFloat() / total else 0f },
