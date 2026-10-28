@@ -1,22 +1,23 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-28) — maximally smarter v1.11+
+## Обновлено AI (2026-10-28) — maximally smarter v1.12.0
 
 ### `SmartGuide.kt`
-- **SM-2-подобный** spaced repetition (интервалы 2–21 день с учётом приоритета)
-- Усиленный приоритетный скоринг (`priorityScore`) для `adaptiveNext`, `learningPlan`, `reviewRecommendations`
-- Расширенные **KSS-hints** (Battery, Encoder, X11, RDC, Drives, Mastering, Safety, TCP, Load, Overload, Collision, Axis, Jog, Teach, Program, I/O, Safety stop, Deadman, Enabling, ACK, Message, Calibration, Base, Tool, Weave, Arc, Multipass, Heat, Gas, Wire)
-- Новая функция `dailyTip` — персональный совет с учётом слабых категорий и следующего шага
-- Улучшенный поиск (больше весов, учёт legend)
-- Более умные квизы: 6 типов вопросов, лучшие дистракторы, приоритет слабым, вопросы по реакции на KSS
-- `adaptiveNext` теперь умеет предлагать повторения, если путь завершён
-- Улучшенные `smartInsight`, `related`, `estimatedDaysToComplete`
+- Расширенные **KSS-hints** с конкретными кодами (314 Encoder battery, 250 Sync/Servo, 310 Safety circuit, 223 Axis not referenced, 404 E-STOP, KSS00404 и др.)
+- Новый **калькулятор стартовых параметров сварки** `recommendWeldParams` (сталь/нерж/алюм по толщине, с предупреждением о WPS)
+- `nextBestAction` — контекстная рекомендация следующего шага
+- Улучшенный SM-2-подобный spaced repetition и priority scoring
+- Более умные квизы, dailyTip, mastery analytics
+
+### HomeScreen
+- Интегрирован интерактивный калькулятор параметров сварки
+- Отображение nextBestAction в умном обзоре
 
 ### Дальнейшие автономные улучшения
-- Интеграция dailyTip в HomeScreen
 - История квизов и локальные паттерны ошибок
 - Контекстные подсказки из симулятора (JS bridge)
-- Дополнительные учебные процедуры и калькуляторы параметров сварки
+- Дополнительные учебные процедуры
 - Улучшение 3D-визуализации и кинематики
+- Более точный SM-2 с хранением ease factor
 
 **Не заменяет официальную документацию KUKA, обучение и оценку рисков.**
