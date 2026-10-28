@@ -6,8 +6,8 @@ import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
 /**
- * Умный слой: адаптивные рекомендации, полнотекстовый поиск, учебный путь,
- * подсказки KSS, квизы с реалистичными дистракторами и вопросами из текста шагов,
+ * Умный слой: адаптивные рекомендации с приоритетным скорингом, полнотекстовый поиск, учебный путь,
+ * подсказки KSS, квизы с реалистичными дистракторами и вопросами из текста шагов + true/false,
  * персональные инсайты, spaced repetition с учётом времени, mastery по категориям.
  * Не заменяет официальную документацию KUKA.
  * Максимально адаптивное и умное обучение.
@@ -49,7 +49,10 @@ object SmartGuide {
         "X11" to "Проверьте безопасностные цепи X11, ограждения и состояние E-STOP.",
         "RDC" to "Проблема с RDC: проверьте подключение, питание и диагностику модуля.",
         "Drives" to "Приводы не включаются: проверьте режим, E-STOP, enabling и сообщения.",
-        "Mastering" to "Необходим мастеринг осей. Выполните процедуру в режиме T1 с соблюдением безопасности."
+        "Mastering" to "Необходим мастеринг осей. Выполните процедуру в режиме T1 с соблюдением безопасности.",
+        "Safety" to "Проверьте цепи безопасности, E-STOP и ограждения перед любым движением.",
+        "TCP" to "Проверьте калибровку TCP и базы. Неверный TCP влияет на траекторию сварки.",
+        "Load" to "Проверьте данные нагрузки (Load data). Неправильная нагрузка влияет на динамику."
     )
 
     fun hintFor(code: String): String? = kssHints.entries.firstOrNull { code.contains(it.key, ignoreCase = true) }?.value
@@ -67,24 +70,45 @@ object SmartGuide {
     fun overallProgress(completed: Set<String>): Pair<Int, Int> =
         completed.size to allProcedures.size
 
-    fun adaptiveNext(completed: Set<String>, weak: Set<String>): String? {
-        val remaining = learningPath.filter { it !in completed }
-        if (remaining.isEmpty()) return null
-        val weakPriority = remaining.filter { id ->
-            allProcedures.find { it.id == id }?.category in weak
+    fun categoryMastery(completed: Set<String>): Map<String, Pair<Int, Int>> {
+        val byCat = allProcedures.groupBy { it.category }
+        return byCat.mapValues { (_, procs) ->
+            val done = procs.count { it.id in completed }
+            done to procs.size
         }
-        return (weakPriority + remaining).firstOrNull()
     }
 
-    fun learningPlan(completed: Set<String>, weak: Set<String>): List<Pair<String, String>> {
-        return learningPath.filter { it !in completed }.take(4).map { id ->
-            val proc = allProcedures.find { it.id == id }
-            val reason = when {
-                proc?.category in weak -> "Приоритет: слабая категория «${proc?.category}»"
-                else -> "Следующий шаг учебного пути"
+    private fun priorityScore(id: String, completed: Set<String>, weak: Set<String>, lastReviewed: Map<String, Long>): Double {
+        val proc = allProcedures.find { it.id == id } ?: return 0.0
+        val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        val daysSince = today - (lastReviewed[id] ?: 0L)
+        var score = 10.0
+        if (proc.category in weak) score += 30.0
+        if (id !in completed) score += 20.0
+        score += (daysSince / 2.0).coerceAtMost(15.0)
+        val pathIndex = learningPath.indexOf(id)
+        if (pathIndex >= 0) score += (learningPath.size - pathIndex) * 0.5
+        return score
+    }
+
+    fun adaptiveNext(completed: Set<String>, weak: Set<String>, lastReviewed: Map<String, Long> = emptyMap()): String? {
+        val candidates = learningPath.filter { it !in completed }
+        if (candidates.isEmpty()) return null
+        return candidates.maxByOrNull { priorityScore(it, completed, weak, lastReviewed) }
+    }
+
+    fun learningPlan(completed: Set<String>, weak: Set<String>, lastReviewed: Map<String, Long> = emptyMap()): List<Pair<String, String>> {
+        return learningPath.filter { it !in completed }
+            .sortedByDescending { priorityScore(it, completed, weak, lastReviewed) }
+            .take(4)
+            .map { id ->
+                val proc = allProcedures.find { it.id == id }
+                val reason = when {
+                    proc?.category in weak -> "Приоритет: слабая категория «${proc?.category}»"
+                    else -> "Следующий высокоприоритетный шаг пути"
+                }
+                id to reason
             }
-            id to reason
-        }
     }
 
     fun reviewRecommendations(
@@ -99,7 +123,7 @@ object SmartGuide {
                 val daysSince = today - (lastReviewed[id] ?: 0L)
                 cat in weak || daysSince >= 5
             }
-            .sortedBy { lastReviewed[it] ?: 0L }
+            .sortedByDescending { priorityScore(it, completed, weak, lastReviewed) }
             .take(5)
     }
 
@@ -140,6 +164,9 @@ object SmartGuide {
             if (quizPct < 70) parts += "Рекомендую повторение слабых тем"
         }
         if (weak.isNotEmpty()) parts += "Слабые: ${weak.joinToString(", ")}"
+        val mastery = categoryMastery(completed)
+        val lowCats = mastery.filter { it.value.first * 100 / it.value.second.coerceAtLeast(1) < 50 }.keys
+        if (lowCats.isNotEmpty()) parts += "Низкий mastery: ${lowCats.joinToString(", ")}"
         if (done == total && total > 0) parts += "Отлично! Все процедуры пройдены."
         return parts.joinToString(" • ")
     }
@@ -165,7 +192,7 @@ object SmartGuide {
         val prioritized = pool.sortedByDescending { if (it.category in weak) 2 else 1 }
         val selected = prioritized.shuffled().take(count.coerceAtMost(prioritized.size))
         return selected.mapIndexed { idx, proc ->
-            val type = Random.nextInt(3)
+            val type = Random.nextInt(4)
             when (type) {
                 0 -> { // subtitle match
                     val correct = proc.subtitle
@@ -179,12 +206,23 @@ object SmartGuide {
                     val options = (distractors + correct).shuffled()
                     QuizQuestion("q${idx}_${proc.id}", proc.id, "К какой категории относится «${proc.title}»?", options, options.indexOf(correct))
                 }
-                else -> { // from first step text snippet or check
+                2 -> { // from first step text snippet or check
                     val step = proc.steps.firstOrNull()
                     val correct = step?.checks?.firstOrNull() ?: step?.title ?: proc.title
                     val distractors = allProcedures.filter { it.id != proc.id }.flatMap { it.steps.flatMap { s -> s.checks + s.title } }.shuffled().take(3)
                     val options = (distractors + correct).distinct().shuffled().take(4).ifEmpty { listOf(correct, "Другое", "Не знаю", "Пропустить") }
                     QuizQuestion("q${idx}_${proc.id}", proc.id, "Что важно при изучении «${proc.title}»?", options, options.indexOf(correct).coerceAtLeast(0))
+                }
+                else -> { // true/false style
+                    val isTrue = Random.nextBoolean()
+                    val statement = if (isTrue) {
+                        proc.steps.firstOrNull()?.text?.take(80) ?: proc.subtitle
+                    } else {
+                        "Неверное утверждение о процедуре ${proc.title}"
+                    }
+                    val options = listOf("Верно", "Неверно")
+                    val correctIndex = if (isTrue) 0 else 1
+                    QuizQuestion("q${idx}_${proc.id}", proc.id, "Верно ли: $statement?", options, correctIndex)
                 }
             }
         }
