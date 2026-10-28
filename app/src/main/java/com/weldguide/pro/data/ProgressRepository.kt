@@ -32,6 +32,8 @@ class ProgressRepository(private val context: Context) {
         val WEAK_CATEGORIES = stringSetPreferencesKey("weak_categories")
         val STREAK = intPreferencesKey("streak_days")
         val LAST_ACTIVITY_DATE = longPreferencesKey("last_activity_epoch_day")
+        val QUIZ_HISTORY = stringPreferencesKey("quiz_history") // serialized "score/total;score/total"
+        val EASE_FACTORS = stringPreferencesKey("ease_factors") // "id:2.5;id:2.3"
     }
 
     fun progressFlow(procedureId: String): Flow<ProcedureProgress> {
@@ -84,11 +86,32 @@ class ProgressRepository(private val context: Context) {
         prefs[Keys.STREAK] ?: 0
     }
 
-    /** epoch day последнего просмотра процедуры для spaced repetition */
     val lastReviewed: Flow<Map<String, Long>> = context.progressDataStore.data.map { prefs ->
         prefs.asMap().entries
             .filter { it.key.name.startsWith("reviewed_") }
             .associate { it.key.name.removePrefix("reviewed_") to (it.value as? Long ?: 0L) }
+    }
+
+    val easeFactors: Flow<Map<String, Double>> = context.progressDataStore.data.map { prefs ->
+        val raw = prefs[Keys.EASE_FACTORS] ?: ""
+        if (raw.isBlank()) emptyMap()
+        else raw.split(";").mapNotNull {
+            val parts = it.split(":")
+            if (parts.size == 2) parts[0] to (parts[1].toDoubleOrNull() ?: 2.5) else null
+        }.toMap()
+    }
+
+    val quizHistory: Flow<List<Pair<Int, Int>>> = context.progressDataStore.data.map { prefs ->
+        val raw = prefs[Keys.QUIZ_HISTORY] ?: ""
+        if (raw.isBlank()) emptyList()
+        else raw.split(";").mapNotNull {
+            val parts = it.split("/")
+            if (parts.size == 2) {
+                val s = parts[0].toIntOrNull()
+                val t = parts[1].toIntOrNull()
+                if (s != null && t != null) s to t else null
+            } else null
+        }.takeLast(10)
     }
 
     suspend fun saveStep(procedureId: String, step: Int) {
@@ -154,12 +177,29 @@ class ProgressRepository(private val context: Context) {
     }
 
     suspend fun saveQuizResult(score: Int, total: Int, weakCats: Set<String>) {
-        context.progressDataStore.edit {
-            it[Keys.LAST_QUIZ_SCORE] = score
-            it[Keys.LAST_QUIZ_TOTAL] = total
-            it[Keys.WEAK_CATEGORIES] = weakCats
+        context.progressDataStore.edit { prefs ->
+            prefs[Keys.LAST_QUIZ_SCORE] = score
+            prefs[Keys.LAST_QUIZ_TOTAL] = total
+            prefs[Keys.WEAK_CATEGORIES] = weakCats
+            val hist = prefs[Keys.QUIZ_HISTORY] ?: ""
+            val newHist = if (hist.isBlank()) "$score/$total" else "$hist;$score/$total"
+            prefs[Keys.QUIZ_HISTORY] = newHist.split(";").takeLast(15).joinToString(";")
         }
         recordActivity()
+    }
+
+    suspend fun updateEase(procedureId: String, quality: Int) {
+        context.progressDataStore.edit { prefs ->
+            val raw = prefs[Keys.EASE_FACTORS] ?: ""
+            val map = if (raw.isBlank()) mutableMapOf() else raw.split(";").mapNotNull {
+                val p = it.split(":")
+                if (p.size == 2) p[0] to (p[1].toDoubleOrNull() ?: 2.5) else null
+            }.toMap().toMutableMap()
+            val current = map[procedureId] ?: 2.5
+            val (newEase, _) = SmartGuide.updateSm2(current, quality)
+            map[procedureId] = newEase
+            prefs[Keys.EASE_FACTORS] = map.entries.joinToString(";") { "${it.key}:${"%.2f".format(it.value)}" }
+        }
     }
 
     suspend fun resetAll() {
