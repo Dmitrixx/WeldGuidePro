@@ -36,6 +36,8 @@ fun HomeScreen(
     val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
     val lastReviewed by progressVm.lastReviewed.collectAsStateWithLifecycle()
     val streak by progressVm.streakDays.collectAsStateWithLifecycle()
+    val easeFactors by progressVm.easeFactors.collectAsStateWithLifecycle()
+    val quizHistory by progressVm.quizHistory.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     var search by remember { mutableStateOf("") }
@@ -44,9 +46,13 @@ fun HomeScreen(
     var process by remember { mutableStateOf("MIG") }
     var weldResult by remember { mutableStateOf<SmartGuide.WeldParams?>(null) }
 
-    val nextAction = SmartGuide.nextBestAction(completedIds, weakCategories, lastReviewed, streak)
+    val nextAction = SmartGuide.nextBestAction(completedIds, weakCategories, lastReviewed, streak, easeFactors)
     val tip = remember { SmartGuide.dailyTip() }
     val filtered = SmartGuide.searchProcedures(search)
+
+    val avgScore = if (quizHistory.isNotEmpty()) {
+        quizHistory.map { it.first * 100 / maxOf(it.second, 1) }.average().toInt()
+    } else null
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -72,7 +78,12 @@ fun HomeScreen(
                     Spacer(Modifier.height(8.dp))
                     Text("Совет дня: $tip", color = TextSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Прогресс: ${completedIds.size}/${allProcedures.size} · Серия $streak дн.", color = TextMuted, fontSize = 12.sp)
+                    Text(
+                        "Прогресс: ${completedIds.size}/${allProcedures.size} · Серия $streak дн." +
+                            (avgScore?.let { " · Средний квиз $it%" } ?: ""),
+                        color = TextMuted,
+                        fontSize = 12.sp
+                    )
                 }
             }
         }
@@ -101,7 +112,7 @@ fun HomeScreen(
             Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
                 Column(Modifier.padding(14.dp)) {
                     Text("Калькулятор стартовых параметров сварки", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    Text("( учебно, всегда сверяйтесь с WPS )", color = TextMuted, fontSize = 11.sp)
+                    Text("(учебно, всегда сверяйтесь с WPS)", color = TextMuted, fontSize = 11.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("steel" to "Сталь", "stainless" to "Нерж", "aluminum" to "Алюм").forEach { (id, label) ->
@@ -109,6 +120,16 @@ fun HomeScreen(
                                 selected = material == id,
                                 onClick = { material = id },
                                 label = { Text(label) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("MIG", "TIG", "FCAW").forEach { p ->
+                            FilterChip(
+                                selected = process == p,
+                                onClick = { process = p },
+                                label = { Text(p) }
                             )
                         }
                     }
@@ -124,11 +145,15 @@ fun HomeScreen(
                     }) { Text("Рассчитать") }
                     weldResult?.let { r ->
                         Spacer(Modifier.height(8.dp))
+                        Text("Процесс: ${r.process}", color = TextPrimary, fontWeight = FontWeight.Medium)
                         Text("Ток: ${r.currentA}", color = TextPrimary)
                         Text("Напряжение: ${r.voltageV}", color = TextPrimary)
                         Text("Скорость проволоки: ${r.wireSpeed}", color = TextPrimary)
                         Text("Газ: ${r.gas}", color = TextPrimary)
                         Text(r.notes, color = TextSecondary, fontSize = 12.sp)
+                        if (r.heatInputNote.isNotBlank()) {
+                            Text(r.heatInputNote, color = TextMuted, fontSize = 11.sp)
+                        }
                     }
                 }
             }
