@@ -1,37 +1,22 @@
-# WeldGuide Pro — Smart layer (автономное улучшение)
+# WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Что реализовано (AI continuous improvement 2026-10-28)
+## Обновлено AI (2026-10-28) — maximally smarter v1.11+
 
-### `SmartGuide.kt` (обновлённый максимально умный слой)
-- Учебный путь `learningPath` (26 процедур)
-- **Приоритетный скоринг** для `adaptiveNext` и `learningPlan` (слабые категории + дни с последнего просмотра + позиция в пути)
-- `learningPlan` — 3–4 шага с причинами на основе скоринга
-- `reviewRecommendations` — spaced repetition с учётом дней с последнего просмотра (`lastReviewed`) + приоритет слабым
-- Полнотекстовый `search` с релевантностью (title, subtitle, category, steps, checks)
-- `related` граф связанных тем
-- `smartInsight` + `estimatedDaysToComplete` + streak + квиз-процент + слабые категории + **mastery по категориям**
-- `categoryMastery` — прогресс по каждой категории
-- `adaptiveQuizCount` + `generateQuizQuestions` с реалистичными дистракторами, разными типами **включая true/false и связанные темы**, приоритетом слабым
-- `generateCertificateText`
-- **Расширенные `kssHints`** (Safety, TCP, Load, Overload, Collision, Axis, Jog, Teach, Program, I/O, Safety stop, Deadman, Enabling, ACK, Message, Calibration, Base, Tool, Weave, Arc, Multipass + предыдущие)
-- `contextualAdvice` с учётом связанных тем + `hintFor`
-- `overallProgress`
+### `SmartGuide.kt`
+- **SM-2-подобный** spaced repetition (интервалы 2–21 день с учётом приоритета)
+- Усиленный приоритетный скоринг (`priorityScore`) для `adaptiveNext`, `learningPlan`, `reviewRecommendations`
+- Расширенные **KSS-hints** (Battery, Encoder, X11, RDC, Drives, Mastering, Safety, TCP, Load, Overload, Collision, Axis, Jog, Teach, Program, I/O, Safety stop, Deadman, Enabling, ACK, Message, Calibration, Base, Tool, Weave, Arc, Multipass, Heat, Gas, Wire)
+- Новая функция `dailyTip` — персональный совет с учётом слабых категорий и следующего шага
+- Улучшенный поиск (больше весов, учёт legend)
+- Более умные квизы: 6 типов вопросов, лучшие дистракторы, приоритет слабым, вопросы по реакции на KSS
+- `adaptiveNext` теперь умеет предлагать повторения, если путь завершён
+- Улучшенные `smartInsight`, `related`, `estimatedDaysToComplete`
 
-### Данные и прогресс
-- `ProgressRepository`: `lastReviewed` (epoch day per procedure) + `recordReview` (вызывается при открытии и завершении)
-- `ProgressViewModel`: экспортирует `lastReviewed` и `recordReview`
+### Дальнейшие автономные улучшения
+- Интеграция dailyTip в HomeScreen
+- История квизов и локальные паттерны ошибок
+- Контекстные подсказки из симулятора (JS bridge)
+- Дополнительные учебные процедуры и калькуляторы параметров сварки
+- Улучшение 3D-визуализации и кинематики
 
-### UI
-- HomeScreen: умный обзор с mastery, инсайт, оценка дней, прогресс-бар, план на скоринге, spaced повторения (с lastReviewed), квиз-кнопка с адаптивным числом вопросов, поиск через SmartGuide, **краткий обзор mastery по категориям**
-- **ProcedureScreen: секция связанных тем** с навигацией через `onRelatedClick` (исправлено несоответствие с AppNavigation)
-
-## Дальнейшие улучшения (продолжаю автономно)
-- Интеграция контекстных подсказок из симулятора (JS bridge)
-- История квизов в DataStore
-- Более сложные типы вопросов (числовые, из текста шагов)
-- Локальные паттерны ошибок пользователя
-- Расширение контента процедур и подсказок KSS
-- Улучшение 3D-визуализации и кинематики в симуляторе
-- Дополнительные адаптивные подсказки на шагах процедур
-
-**Не заменяет официальную документацию KUKA.**
+**Не заменяет официальную документацию KUKA, обучение и оценку рисков.**
