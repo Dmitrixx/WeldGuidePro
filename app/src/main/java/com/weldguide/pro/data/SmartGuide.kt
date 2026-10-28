@@ -1,0 +1,315 @@
+package com.weldguide.pro.data
+
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+/**
+ * Maximally intelligent offline layer for WeldGuide Pro v1.15.0.
+ * Adaptive recommendations, diagnostics, parameter suggestions with heat-input estimates,
+ * SM-2 spaced repetition, expanded quiz analytics and contextual guidance.
+ * Does NOT replace official KUKA documentation, WPS or safety assessment.
+ */
+object SmartGuide {
+
+    data class QuizQuestion(
+        val procedureId: String,
+        val question: String,
+        val options: List<String>,
+        val correctIndex: Int,
+        val explanation: String = ""
+    )
+
+    data class WeldParams(
+        val material: String,
+        val thicknessMm: Double,
+        val process: String,
+        val currentA: String,
+        val voltageV: String,
+        val wireSpeed: String,
+        val gas: String,
+        val notes: String,
+        val heatInputNote: String = "",
+        val travelSpeedNote: String = ""
+    )
+
+    // Expanded educational KSS 5.5 / common message hints
+    private val kssHints = mapOf(
+        "314" to "KSS 314: Encoder battery low / empty. Replace the encoder battery on the robot or external axis and re-reference axes after replacement.",
+        "250" to "KSS 250: Synchronization / Servo error. Check drive modules, motor cables, and that all axes are properly referenced.",
+        "310" to "KSS 310: Safety circuit open. Check E-STOP chain, safety gates, enabling switch position (center in T1/T2), and external safety signals.",
+        "223" to "KSS 223: Axis not referenced. Perform mastering / referencing procedure for the affected axis(es).",
+        "404" to "KSS 404 / KSS00404: Emergency stop activated. Reset E-STOP button, acknowledge messages, then Drives ON.",
+        "KSS00404" to "Emergency stop is active. Twist-release the mushroom button and acknowledge all messages before enabling drives.",
+        "101" to "KSS 101: Operator safety / enabling switch not in center position (T1/T2). Hold the enabling switch in the middle position.",
+        "135" to "KSS 135: Program selection or path error. Check selected program and that the robot is in a valid start position.",
+        "200" to "KSS 200: Motion or path planning error. Verify points are reachable and no singularities are crossed.",
+        "50" to "KSS 50: System / initialization. Check power cycle sequence and controller status.",
+        "100" to "KSS 100: Operator / mode related. Verify mode switch and enabling.",
+        "140" to "KSS 140: Position / path. Check if robot is in a valid position for the operation.",
+        "300" to "KSS 300: Safety related. Inspect safety circuit, gates, light curtains and external E-STOP.",
+        "500" to "KSS 500: Technology / process. Often related to external equipment or welding interface.",
+        "151" to "KSS 151: Invalid position or configuration. Check axis limits and singularity.",
+        "214" to "KSS 214: Motor or drive fault. Check cabling and temperature.",
+        "encoder" to "Encoder / battery issues frequently cause axis reference loss after long downtime.",
+        "singularity" to "Near singularity: reduce speed, change path or use alternative configuration. Avoid wrist singularities in welding.",
+        "mastering" to "Mastering / referencing restores absolute position after battery loss or mechanical intervention."
+    )
+
+    fun kssHint(codeOrText: String): String? {
+        val key = codeOrText.uppercase().trim()
+        return kssHints.entries.firstOrNull { (k, _) ->
+            key.contains(k.uppercase()) || k.uppercase().contains(key)
+        }?.value
+    }
+
+    /** Starting weld parameter recommendations (educational only — always follow approved WPS). Includes rough heat-input estimate. */
+    fun recommendWeldParams(
+        material: String,
+        thicknessMm: Double,
+        process: String = "MIG"
+    ): WeldParams {
+        val t = thicknessMm.coerceIn(0.5, 25.0)
+        val mat = material.lowercase()
+        val proc = process.lowercase()
+
+        val (procName, iMid, vMid, notesBase) = when {
+            mat.contains("steel") || mat.contains("сталь") || mat == "steel" -> when {
+                proc.contains("tig") -> arrayOf("TIG", 70.0 + t * 12, 12.0, "DCEN, 2% lanthanated tungsten. Back purge for root if needed.")
+                proc.contains("fcaw") || proc.contains("flux") -> arrayOf("FCAW", 110.0 + t * 20, 20.0, "Self- or gas-shielded. Good for outdoor/thick. Watch slag.")
+                else -> arrayOf("MIG/MAG", 90.0 + t * 20, 18.0, "Short-circuit for thin, spray/pulse for thicker. Confirm with WPS.")
+            }
+            mat.contains("stainless") || mat.contains("нерж") || mat == "ss" -> arrayOf(
+                if (proc.contains("tig")) "TIG" else "MIG", 80.0 + t * 15, 16.5, "Lower heat. Back purging essential. Matching filler. Avoid sensitization."
+            )
+            mat.contains("aluminum") || mat.contains("алюм") || mat == "alu" -> arrayOf(
+                if (proc.contains("tig")) "TIG" else "MIG", 105.0 + t * 18, 19.5, "Push technique, clean oxide immediately. AC for TIG. High travel speed."
+            )
+            else -> return WeldParams(
+                material, t, process,
+                "Consult WPS", "—", "—", "Per material",
+                "Unknown material — always use qualified Welding Procedure Specification and material data sheet.",
+                "Do not guess parameters.",
+                ""
+            )
+        }
+
+        val iLow = (iMid * 0.85).roundToInt()
+        val iHigh = (iMid * 1.15).roundToInt()
+        val vLow = (vMid * 0.92).roundToInt()
+        val vHigh = (vMid * 1.08).roundToInt()
+        val ws = if (procName == "TIG") "—" else "${(3.0 + t * 0.6).roundToInt()}–${(5.0 + t * 0.8).roundToInt()} m/min"
+        val gas = when {
+            procName.contains("TIG") && mat.contains("alu") -> "Ar 100% or Ar/He"
+            procName.contains("TIG") -> "Ar 100%"
+            mat.contains("alu") -> "Ar 100% or Ar/He"
+            mat.contains("stainless") -> "Ar/CO₂ 98/2 or tri-mix"
+            else -> "Ar/CO₂ 82/18 or 90/10"
+        }
+
+        val typicalTravel = 200.0
+        val hiApprox = (vMid * iMid * 60) / typicalTravel / 1000.0
+        val hiNote = "Ориентир теплового ввода ≈ ${"%.2f".format(hiApprox)} кДж/мм (при ~200 мм/мин). Держите в пределах WPS."
+        val travelNote = "Рекомендуемая скорость: 120–250 мм/мин (выше для тонкого, ниже для толстого). Точно по WPS."
+
+        return WeldParams(
+            material, t, procName,
+            "$iLow–$iHigh A",
+            "$vLow–$vHigh V",
+            ws,
+            gas,
+            notesBase,
+            hiNote,
+            travelNote
+        )
+    }
+
+    fun related(procedureId: String): List<String> = when (procedureId) {
+        "kcp-overview" -> listOf("mode-switch", "hmi-keys", "keypad-numpad", "safety-estop")
+        "mode-switch" -> listOf("kcp-overview", "hmi-keys", "safety-estop")
+        "keypad-numpad" -> listOf("kcp-overview", "hmi-keys")
+        "hmi-keys" -> listOf("kcp-overview", "mode-switch")
+        "safety-estop" -> listOf("mode-switch", "kcp-overview")
+        else -> emptyList()
+    }
+
+    /** SM-2 inspired next action with due reviews and weak topics. */
+    fun nextBestAction(
+        completedIds: Set<String>,
+        weakCategories: Set<String>,
+        lastReviewed: Map<String, Long>,
+        streak: Int,
+        easeFactors: Map<String, Double> = emptyMap()
+    ): String {
+        val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        val incomplete = allProcedures.filter { it.id !in completedIds }
+
+        // Prefer low-ease completed items for review
+        val dueReviews = completedIds.mapNotNull { id ->
+            val ease = easeFactors[id] ?: 2.5
+            val days = lastReviewed[id]?.let { today - it } ?: 30L
+            if (days >= (ease * 1.5).toLong() || ease < 2.0) {
+                allProcedures.find { it.id == id } to days
+            } else null
+        }.sortedByDescending { it.second }
+
+        if (dueReviews.isNotEmpty()) {
+            val best = dueReviews.first().first!!
+            return "Повторить: «${best.title}» (низкий ease или давно не смотрели)"
+        }
+
+        val scored = incomplete.map { p ->
+            val daysSince = lastReviewed[p.id]?.let { today - it } ?: 30L
+            val weakBoost = if (p.category in weakCategories) 25 else 0
+            val ease = easeFactors[p.id] ?: 2.5
+            val dueBoost = if (daysSince >= (ease * 2).toLong()) 15 else 0
+            val ageScore = min(daysSince.toInt(), 40)
+            p to (ageScore + weakBoost + dueBoost)
+        }.sortedByDescending { it.second }
+
+        return when {
+            scored.isNotEmpty() && scored.first().second > 20 -> {
+                val best = scored.first().first
+                "Приоритет: «${best.title}» — давно не смотрели или слабая тема"
+            }
+            scored.isNotEmpty() -> {
+                val best = scored.first().first
+                "Рекомендуется: «${best.title}» (${best.subtitle})"
+            }
+            weakCategories.isNotEmpty() -> "Повторите слабые категории: ${weakCategories.joinToString(", ")}"
+            streak >= 5 -> "Серия $streak дней! Отличный прогресс — закрепите квизом или симулятором."
+            else -> "Основные процедуры пройдены. Практикуйтесь на интерактивном пульте KCP2."
+        }
+    }
+
+    fun dailyTip(): String {
+        val tips = listOf(
+            "В T1 всегда держите enabling в центральном положении. Паника = немедленный останов.",
+            "Перед AUT: программа проверена в T1, зона свободна, ограждения закрыты, E-STOP доступен.",
+            "E-STOP не сбрасывается сам — поверните грибок, подтвердите сообщения, затем Drives ON.",
+            "Для алюминия: удалите оксидную плёнку непосредственно перед сваркой и используйте push-технику.",
+            "KSS 314 / батарея энкодера — частая причина потери референса осей после простоя.",
+            "Избегайте сингулярностей в зоне запястья при сварке — меняйте конфигурацию или путь.",
+            "Тепловой ввод = (U × I × 60) / скорость (мм/мин) ≈ кДж/мм. Держите в пределах WPS.",
+            "После любого E-STOP сначала выясните причину, только потом сбрасывайте.",
+            "Mastering восстанавливает абсолютное положение после замены батареи энкодера.",
+            "В FCAW следите за шлаком — чистите между проходами.",
+            "Space Mouse: маленькие движения = точное позиционирование. Не торопитесь."
+        )
+        return tips[Random.nextInt(tips.size)]
+    }
+
+    fun adaptiveQuizCount(
+        completedIds: Set<String>,
+        weakCategories: Set<String>,
+        lastScore: Int,
+        lastTotal: Int
+    ): Int {
+        val base = when {
+            completedIds.size < 3 -> 5
+            completedIds.size < 8 -> 8
+            else -> 12
+        }
+        val weakBoost = if (weakCategories.isNotEmpty()) 3 else 0
+        val performanceAdjust = if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) 2 else 0
+        return (base + weakBoost + performanceAdjust).coerceIn(5, 16)
+    }
+
+    private val quizPool = listOf(
+        QuizQuestion("mode-switch", "В каком режиме enabling должен быть в центральном положении?", listOf("AUT", "T1", "AUT EXT", "Любом"), 1, "В T1 и T2 enabling обязателен в центре."),
+        QuizQuestion("kcp-overview", "Что делает красная грибовидная кнопка на KCP?", listOf("Drives ON", "E-STOP", "Start", "Softkey"), 1, "Это аварийный останов."),
+        QuizQuestion("mode-switch", "Перед переходом в AUT необходимо...", listOf("Остановить программу и проверить в T1", "Сразу нажать Start", "Выключить приводы", "Снять ключ режима"), 0, "Проверка в T1 обязательна."),
+        QuizQuestion("hmi-keys", "Softkeys — это...", listOf("Фиксированные кнопки", "Контекстные клавиши внизу экрана", "Клавиши режимов", "Только цифры"), 1),
+        QuizQuestion("kcp-overview", "Сколько позиций у enabling switch?", listOf("2", "3", "4", "1"), 1, "Отпущено / центр / паника."),
+        QuizQuestion("mode-switch", "В AUT EXT управление идёт от...", listOf("Пульта", "Внешней системы (PLC)", "Space Mouse", "Только T2"), 1),
+        QuizQuestion("safety-estop", "После срабатывания E-STOP первым делом нужно...", listOf("Сразу нажать Start", "Выяснить причину и проверить зону", "Выключить питание", "Сменить режим"), 1),
+        QuizQuestion("keypad-numpad", "Клавиша NUM переключает...", listOf("Режим сварки", "Цифры ↔ управление курсором", "Язык интерфейса", "Скорость"), 1),
+        QuizQuestion("kcp-overview", "Space Mouse используется для...", listOf("Только выбора меню", "6D ручного перемещения", "Ввода текста", "Сброса ошибок"), 1),
+        QuizQuestion("mode-switch", "В режиме AUT enabling на KCP...", listOf("Обязателен", "Не действует", "Работает только при панике", "Заменяет E-STOP"), 1),
+        QuizQuestion("hmi-keys", "Status keys в основном отвечают за...", listOf("Только навигацию", "Функции робота и значения", "Только сообщения", "Клавиатуру"), 1),
+        QuizQuestion("safety-estop", "Enabling в положении «паника»...", listOf("Разрешает движение", "Вызывает останов", "Включает приводы", "Ничего не делает"), 1),
+        QuizQuestion("kcp-overview", "Тепловой ввод примерно равен...", listOf("(U×I)/скорость", "(U×I×60)/скорость мм/мин", "Только ток", "Напряжение × 10"), 1, "Формула: (V × A × 60) / travel speed (mm/min) ≈ kJ/mm."),
+        QuizQuestion("mode-switch", "KSS 314 чаще всего означает...", listOf("E-STOP", "Низкий заряд батареи энкодера", "Сингулярность", "Неправильный газ"), 1),
+        QuizQuestion("safety-estop", "Перед сваркой алюминия обязательно...", listOf("Предварительный нагрев всегда", "Удалить оксидную плёнку", "Использовать CO₂", "Выключить приводы"), 1),
+        QuizQuestion("hmi-keys", "Mastering нужен после...", listOf("Любого квиза", "Замены батареи энкодера или вмешательства", "Смены режима", "Каждого запуска"), 1),
+        QuizQuestion("kcp-overview", "Для тонкой стали предпочтительнее...", listOf("Spray transfer", "Short-circuit transfer", "Только TIG", "FCAW без газа"), 1),
+        QuizQuestion("mode-switch", "Сингулярность запястья...", listOf("Всегда безопасна", "Нужно избегать или менять конфигурацию", "Лечится E-STOP", "Только в AUT"), 1)
+    )
+
+    fun generateQuizQuestions(
+        completedIds: Set<String>,
+        count: Int,
+        weakCategories: Set<String>
+    ): List<QuizQuestion> {
+        val relevant = quizPool.filter { it.procedureId in completedIds || completedIds.isEmpty() }
+        val pool = if (relevant.size >= count) relevant else quizPool
+        return pool.shuffled().take(count.coerceAtMost(pool.size))
+    }
+
+    fun generateCertificateText(
+        completedIds: Set<String>,
+        streak: Int,
+        score: Int,
+        total: Int
+    ): String {
+        val percent = if (total > 0) score * 100 / total else 0
+        val grade = when {
+            percent >= 90 -> "Отлично"
+            percent >= 75 -> "Хорошо"
+            percent >= 60 -> "Удовлетворительно"
+            else -> "Требуется повторение"
+        }
+        return "Учебный сертификат WeldGuide Pro\n" +
+            "Пройдено процедур: ${completedIds.size}/${allProcedures.size}\n" +
+            "Квиз: $score/$total ($percent%) — $grade\n" +
+            "Серия: $streak дн.\n" +
+            "Только для обучения. Не заменяет официальную сертификацию."
+    }
+
+    fun searchProcedures(query: String): List<Procedure> {
+        if (query.isBlank()) return allProcedures
+        val q = query.lowercase()
+        return allProcedures.filter {
+            it.title.lowercase().contains(q) ||
+            it.subtitle.lowercase().contains(q) ||
+            it.category.lowercase().contains(q) ||
+            it.steps.any { s ->
+                s.title.lowercase().contains(q) ||
+                s.text.lowercase().contains(q) ||
+                s.checks.any { c -> c.lowercase().contains(q) }
+            }
+        }
+    }
+
+    /** Simple SM-2 interval update (educational). Returns new ease and interval days. */
+    fun updateSm2(ease: Double, quality: Int): Pair<Double, Int> {
+        val q = quality.coerceIn(0, 5)
+        val newEase = max(1.3, ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
+        val interval = when {
+            q < 3 -> 1
+            else -> max(1, (ease * (q / 5.0) * 3).roundToInt())
+        }
+        return newEase to interval
+    }
+
+    /** Exportable progress summary for sharing or backup (educational). */
+    fun exportProgressSummary(
+        completedIds: Set<String>,
+        streak: Int,
+        quizHistory: List<Pair<Int, Int>>,
+        easeFactors: Map<String, Double>
+    ): String {
+        val avg = if (quizHistory.isNotEmpty()) quizHistory.map { it.first * 100 / maxOf(it.second, 1) }.average().toInt() else 0
+        val lowEase = easeFactors.filter { it.value < 2.2 }.keys.take(3).joinToString(", ")
+        return """WeldGuide Pro — учебный прогресс
+Пройдено: ${completedIds.size}/${allProcedures.size}
+Серия: $streak дней
+Средний квиз: $avg%
+Низкий ease (нужен повтор): ${if (lowEase.isBlank()) "нет" else lowEase}
+Только для обучения. Не официальный документ.
+"""
+    }
+}
