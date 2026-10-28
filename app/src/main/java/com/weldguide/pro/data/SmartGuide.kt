@@ -8,9 +8,9 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * Maximally intelligent offline layer for WeldGuide Pro v1.15.0.
+ * Maximally intelligent offline layer for WeldGuide Pro v1.16.0.
  * Adaptive recommendations, diagnostics, parameter suggestions with heat-input estimates,
- * SM-2 spaced repetition, expanded quiz analytics and contextual guidance.
+ * SM-2 spaced repetition, expanded quiz analytics, symptom diagnosis and contextual guidance.
  * Does NOT replace official KUKA documentation, WPS or safety assessment.
  */
 object SmartGuide {
@@ -36,6 +36,13 @@ object SmartGuide {
         val travelSpeedNote: String = ""
     )
 
+    data class DiagnosisResult(
+        val likelyCauses: List<String>,
+        val checks: List<String>,
+        val relatedProcedureIds: List<String>,
+        val severity: String // low / medium / high
+    )
+
     // Expanded educational KSS 5.5 / common message hints
     private val kssHints = mapOf(
         "314" to "KSS 314: Encoder battery low / empty. Replace the encoder battery on the robot or external axis and re-reference axes after replacement.",
@@ -54,19 +61,119 @@ object SmartGuide {
         "500" to "KSS 500: Technology / process. Often related to external equipment or welding interface.",
         "151" to "KSS 151: Invalid position or configuration. Check axis limits and singularity.",
         "214" to "KSS 214: Motor or drive fault. Check cabling and temperature.",
+        "260" to "KSS 260 (approx): Collision / torque monitoring. Check for mechanical interference, soft limits and program path.",
+        "15" to "Safety stop / safety-related stop. Check safety gates, light curtains, enabling and E-STOP chain.",
+        "16" to "Operator safety stop. Enabling released or panic position.",
         "encoder" to "Encoder / battery issues frequently cause axis reference loss after long downtime.",
         "singularity" to "Near singularity: reduce speed, change path or use alternative configuration. Avoid wrist singularities in welding.",
-        "mastering" to "Mastering / referencing restores absolute position after battery loss or mechanical intervention."
+        "mastering" to "Mastering / referencing restores absolute position after battery loss or mechanical intervention.",
+        "collision" to "Collision detection / torque: stop, inspect path and fixtures, reduce speed, re-teach critical points.",
+        "drives" to "Drives OFF or not ready: acknowledge messages, check safety, then Drives ON.",
+        "estop" to "E-STOP active until mushroom is twist-released and messages acknowledged.",
+        "battery" to "Encoder battery low → replace battery → mastering of affected axes."
     )
 
     fun kssHint(codeOrText: String): String? {
         val key = codeOrText.uppercase().trim()
+        if (key.isBlank()) return null
         return kssHints.entries.firstOrNull { (k, _) ->
             key.contains(k.uppercase()) || k.uppercase().contains(key)
         }?.value
     }
 
-    /** Starting weld parameter recommendations (educational only — always follow approved WPS). Includes rough heat-input estimate. */
+    /** Symptom-based educational diagnosis (offline heuristics). */
+    fun diagnose(symptoms: String): DiagnosisResult {
+        val s = symptoms.lowercase()
+        val causes = mutableListOf<String>()
+        val checks = mutableListOf<String>()
+        val related = mutableListOf<String>()
+        var severity = "medium"
+
+        when {
+            s.contains("encoder") || s.contains("314") || s.contains("батаре") || s.contains("референс") || s.contains("master") -> {
+                causes += "Низкий заряд / разряд батареи энкодера"
+                causes += "Потеря абсолютного положения после простоя"
+                checks += "Проверить сообщение KSS 314 / battery"
+                checks += "Заменить батарею энкодера"
+                checks += "Выполнить mastering затронутых осей"
+                related += "safety-estop"
+                related += "mode-switch"
+                severity = "high"
+            }
+            s.contains("estop") || s.contains("e-stop") || s.contains("авар") || s.contains("404") || s.contains("грибок") -> {
+                causes += "Активирован E-STOP"
+                causes += "Цепь безопасности разомкнута"
+                checks += "Повернуть грибок E-STOP"
+                checks += "Подтвердить все сообщения"
+                checks += "Проверить ограждения и внешние E-STOP"
+                checks += "Drives ON после сброса"
+                related += "safety-estop"
+                related += "mode-switch"
+                severity = "high"
+            }
+            s.contains("enabl") || s.contains("101") || s.contains("разрешающ") -> {
+                causes += "Enabling не в центральном положении (T1/T2)"
+                checks += "Удерживать enabling в среднем положении"
+                checks += "Проверить режим T1/T2"
+                related += "mode-switch"
+                related += "kcp-overview"
+            }
+            s.contains("singul") || s.contains("сингул") || s.contains("запясть") -> {
+                causes += "Близость к сингулярности (часто wrist)"
+                checks += "Снизить скорость"
+                checks += "Изменить конфигурацию / ориентацию"
+                checks += "Перестроить путь сварки"
+                related += "orientation"
+                related += "route"
+            }
+            s.contains("collision") || s.contains("столкн") || s.contains("torque") || s.contains("момент") -> {
+                causes += "Срабатывание мониторинга момента / столкновения"
+                checks += "Осмотреть зону и оснастку"
+                checks += "Проверить soft limits и точки программы"
+                checks += "Снизить скорость подхода"
+                related += "recovery"
+                related += "route"
+                severity = "high"
+            }
+            s.contains("drive") || s.contains("привод") || s.contains("servo") || s.contains("250") || s.contains("214") -> {
+                causes += "Ошибка привода / серво"
+                checks += "Кабели двигателей и энкодеров"
+                checks += "Температура модулей"
+                checks += "Референс осей"
+                related += "drives"
+                related += "diagnostics"
+            }
+            s.contains("weld") || s.contains("свар") || s.contains("arc") || s.contains("дуга") -> {
+                causes += "Проблема сварочного интерфейса / параметров"
+                checks += "Проверить старт дуги, газ, ток"
+                checks += "Сверить с утверждённым WPS"
+                checks += "Сообщения technology / process (KSS ~500)"
+                related += "welding"
+                related += "diagnostics"
+            }
+            else -> {
+                causes += "Недостаточно данных — используйте точный код KSS"
+                checks += "Записать полный текст сообщения"
+                checks += "Проверить safety → drives → program"
+                related += "diagnostics"
+                related += "safety-estop"
+                severity = "low"
+            }
+        }
+
+        if (!checks.any { it.contains("зона", ignoreCase = true) }) {
+            checks += "Перед любыми действиями убедитесь, что зона робота свободна"
+        }
+
+        return DiagnosisResult(
+            likelyCauses = causes.distinct(),
+            checks = checks.distinct(),
+            relatedProcedureIds = related.distinct(),
+            severity = severity
+        )
+    }
+
+    /** Starting weld parameter recommendations (educational only — always follow approved WPS). */
     fun recommendWeldParams(
         material: String,
         thicknessMm: Double,
@@ -78,15 +185,21 @@ object SmartGuide {
 
         val (procName, iMid, vMid, notesBase) = when {
             mat.contains("steel") || mat.contains("сталь") || mat == "steel" -> when {
-                proc.contains("tig") -> arrayOf("TIG", 70.0 + t * 12, 12.0, "DCEN, 2% lanthanated tungsten. Back purge for root if needed.")
-                proc.contains("fcaw") || proc.contains("flux") -> arrayOf("FCAW", 110.0 + t * 20, 20.0, "Self- or gas-shielded. Good for outdoor/thick. Watch slag.")
-                else -> arrayOf("MIG/MAG", 90.0 + t * 20, 18.0, "Short-circuit for thin, spray/pulse for thicker. Confirm with WPS.")
+                proc.contains("tig") -> arrayOf("TIG", 70.0 + t * 12, 12.0, "DCEN, 2% lanthanated / thoriated tungsten. Back purge for root if needed. Short arc, clean joint.")
+                proc.contains("fcaw") || proc.contains("flux") -> arrayOf("FCAW", 110.0 + t * 20, 20.0, "Self- or gas-shielded. Good for outdoor / thick sections. Remove slag between passes.")
+                else -> arrayOf("MIG/MAG", 90.0 + t * 20, 18.0, "Short-circuit for thin sheet, spray or pulsed for thicker. Confirm transfer mode with WPS.")
             }
             mat.contains("stainless") || mat.contains("нерж") || mat == "ss" -> arrayOf(
-                if (proc.contains("tig")) "TIG" else "MIG", 80.0 + t * 15, 16.5, "Lower heat. Back purging essential. Matching filler. Avoid sensitization."
+                if (proc.contains("tig")) "TIG" else "MIG",
+                80.0 + t * 15,
+                16.5,
+                "Lower heat input. Back purging essential for root. Matching filler. Avoid sensitization (keep interpass low)."
             )
             mat.contains("aluminum") || mat.contains("алюм") || mat == "alu" -> arrayOf(
-                if (proc.contains("tig")) "TIG" else "MIG", 105.0 + t * 18, 19.5, "Push technique, clean oxide immediately. AC for TIG. High travel speed."
+                if (proc.contains("tig")) "TIG" else "MIG",
+                105.0 + t * 18,
+                19.5,
+                "Push technique. Remove oxide immediately before welding. AC for TIG. High travel speed to limit heat."
             )
             else -> return WeldParams(
                 material, t, process,
@@ -110,10 +223,25 @@ object SmartGuide {
             else -> "Ar/CO₂ 82/18 or 90/10"
         }
 
-        val typicalTravel = 200.0
+        val travelLow = when {
+            t < 2.0 -> 180
+            t < 6.0 -> 140
+            else -> 100
+        }
+        val travelHigh = when {
+            t < 2.0 -> 280
+            t < 6.0 -> 220
+            else -> 180
+        }
+        val typicalTravel = ((travelLow + travelHigh) / 2.0)
         val hiApprox = (vMid * iMid * 60) / typicalTravel / 1000.0
-        val hiNote = "Ориентир теплового ввода ≈ ${"%.2f".format(hiApprox)} кДж/мм (при ~200 мм/мин). Держите в пределах WPS."
-        val travelNote = "Рекомендуемая скорость: 120–250 мм/мин (выше для тонкого, ниже для толстого). Точно по WPS."
+        val hiLow = (vMid * iMid * 60) / travelHigh / 1000.0
+        val hiHigh = (vMid * iMid * 60) / travelLow / 1000.0
+
+        val hiNote = "Ориентир теплового ввода ≈ ${"%.2f".format(hiApprox)} кДж/мм " +
+            "(диапазон ~${"%.2f".format(hiLow)}–${"%.2f".format(hiHigh)} при ${travelLow}–${travelHigh} мм/мин). Держите строго в пределах WPS."
+        val travelNote = "Рекомендуемая скорость: $travelLow–$travelHigh мм/мин " +
+            "(выше для тонкого, ниже для толстого / многопроходной). Точно по WPS."
 
         return WeldParams(
             material, t, procName,
@@ -132,7 +260,16 @@ object SmartGuide {
         "mode-switch" -> listOf("kcp-overview", "hmi-keys", "safety-estop")
         "keypad-numpad" -> listOf("kcp-overview", "hmi-keys")
         "hmi-keys" -> listOf("kcp-overview", "mode-switch")
-        "safety-estop" -> listOf("mode-switch", "kcp-overview")
+        "safety-estop" -> listOf("mode-switch", "kcp-overview", "diagnostics")
+        "welding" -> listOf("route", "diagnostics", "recovery")
+        "route" -> listOf("welding", "orientation", "position")
+        "orientation" -> listOf("position", "route")
+        "position" -> listOf("orientation", "route")
+        "diagnostics" -> listOf("safety-estop", "recovery", "drives")
+        "recovery" -> listOf("diagnostics", "safety-estop")
+        "drives" -> listOf("diagnostics", "mode-switch")
+        "program" -> listOf("run", "route")
+        "run" -> listOf("program", "mode-switch")
         else -> emptyList()
     }
 
@@ -147,7 +284,6 @@ object SmartGuide {
         val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
         val incomplete = allProcedures.filter { it.id !in completedIds }
 
-        // Prefer low-ease completed items for review
         val dueReviews = completedIds.mapNotNull { id ->
             val ease = easeFactors[id] ?: 2.5
             val days = lastReviewed[id]?.let { today - it } ?: 30L
@@ -185,21 +321,37 @@ object SmartGuide {
         }
     }
 
-    fun dailyTip(): String {
-        val tips = listOf(
-            "В T1 всегда держите enabling в центральном положении. Паника = немедленный останов.",
-            "Перед AUT: программа проверена в T1, зона свободна, ограждения закрыты, E-STOP доступен.",
-            "E-STOP не сбрасывается сам — поверните грибок, подтвердите сообщения, затем Drives ON.",
-            "Для алюминия: удалите оксидную плёнку непосредственно перед сваркой и используйте push-технику.",
+    fun dailyTip(weakCategories: Set<String> = emptySet()): String {
+        val tipsByCategory = mapOf(
+            "interface" to listOf(
+                "В T1 всегда держите enabling в центральном положении. Паника = немедленный останов.",
+                "Softkeys — контекстные. Смотрите подписи внизу экрана перед нажатием.",
+                "Space Mouse: маленькие движения = точное позиционирование. Не торопитесь."
+            ),
+            "safety" to listOf(
+                "E-STOP не сбрасывается сам — поверните грибок, подтвердите сообщения, затем Drives ON.",
+                "После любого E-STOP сначала выясните причину, только потом сбрасывайте.",
+                "Перед AUT: программа проверена в T1, зона свободна, ограждения закрыты."
+            ),
+            "welding" to listOf(
+                "Для алюминия: удалите оксидную плёнку непосредственно перед сваркой и используйте push-технику.",
+                "Тепловой ввод = (U × I × 60) / скорость (мм/мин) ≈ кДж/мм. Держите в пределах WPS.",
+                "В FCAW следите за шлаком — чистите между проходами."
+            )
+        )
+        val general = listOf(
             "KSS 314 / батарея энкодера — частая причина потери референса осей после простоя.",
             "Избегайте сингулярностей в зоне запястья при сварке — меняйте конфигурацию или путь.",
-            "Тепловой ввод = (U × I × 60) / скорость (мм/мин) ≈ кДж/мм. Держите в пределах WPS.",
-            "После любого E-STOP сначала выясните причину, только потом сбрасывайте.",
             "Mastering восстанавливает абсолютное положение после замены батареи энкодера.",
-            "В FCAW следите за шлаком — чистите между проходами.",
-            "Space Mouse: маленькие движения = точное позиционирование. Не торопитесь."
+            "Перед любым движением: взгляд на робота, рука на enabling / E-STOP."
         )
-        return tips[Random.nextInt(tips.size)]
+
+        val pool = mutableListOf<String>()
+        weakCategories.forEach { cat ->
+            tipsByCategory[cat]?.let { pool.addAll(it) }
+        }
+        if (pool.isEmpty()) pool.addAll(general + tipsByCategory.values.flatten())
+        return pool[Random.nextInt(pool.size)]
     }
 
     fun adaptiveQuizCount(
@@ -215,7 +367,7 @@ object SmartGuide {
         }
         val weakBoost = if (weakCategories.isNotEmpty()) 3 else 0
         val performanceAdjust = if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) 2 else 0
-        return (base + weakBoost + performanceAdjust).coerceIn(5, 16)
+        return (base + weakBoost + performanceAdjust).coerceIn(5, 18)
     }
 
     private val quizPool = listOf(
@@ -236,7 +388,21 @@ object SmartGuide {
         QuizQuestion("safety-estop", "Перед сваркой алюминия обязательно...", listOf("Предварительный нагрев всегда", "Удалить оксидную плёнку", "Использовать CO₂", "Выключить приводы"), 1),
         QuizQuestion("hmi-keys", "Mastering нужен после...", listOf("Любого квиза", "Замены батареи энкодера или вмешательства", "Смены режима", "Каждого запуска"), 1),
         QuizQuestion("kcp-overview", "Для тонкой стали предпочтительнее...", listOf("Spray transfer", "Short-circuit transfer", "Только TIG", "FCAW без газа"), 1),
-        QuizQuestion("mode-switch", "Сингулярность запястья...", listOf("Всегда безопасна", "Нужно избегать или менять конфигурацию", "Лечится E-STOP", "Только в AUT"), 1)
+        QuizQuestion("mode-switch", "Сингулярность запястья...", listOf("Всегда безопасна", "Нужно избегать или менять конфигурацию", "Лечится E-STOP", "Только в AUT"), 1),
+        QuizQuestion("welding", "Основная цель ограничения теплового ввода...", listOf("Ускорить сварку", "Контроль структуры и деформаций", "Сэкономить газ", "Увеличить ток"), 1, "Слишком высокий HI ухудшает свойства и увеличивает деформации."),
+        QuizQuestion("welding", "Для нержавейки критично...", listOf("Высокий HI", "Back purge корня и низкий interpass", "Только FCAW", "CO₂ 100%"), 1),
+        QuizQuestion("welding", "Push-техника чаще применяется для...", listOf("Толстой стали", "Алюминия", "Только вертикали", "Чугуна"), 1),
+        QuizQuestion("safety-estop", "Drives ON после E-STOP возможен только когда...", listOf("Сразу после грибка", "Сообщения подтверждены и цепь безопасности закрыта", "Режим T1", "Программа остановлена"), 1),
+        QuizQuestion("diagnostics", "Первый шаг при неизвестном сообщении KSS...", listOf("Перезагрузить контроллер", "Записать код и текст, проверить safety", "Игнорировать", "Сменить режим"), 1),
+        QuizQuestion("recovery", "После столкновения рекомендуется...", listOf("Продолжить цикл", "Осмотреть зону, soft limits, точки", "Увеличить скорость", "Отключить monitoring"), 1),
+        QuizQuestion("drives", "Если приводы не включаются, проверить...", listOf("Только программу", "Safety chain, enabling, сообщения", "Только Space Mouse", "Язык HMI"), 1),
+        QuizQuestion("program", "Перед первым запуском новой программы в AUT...", listOf("Сразу Start", "Проверить в T1 на пониженной скорости", "Только в EXT", "Без enabling"), 1),
+        QuizQuestion("route", "Точки сварки лучше учить...", listOf("На максимальной скорости", "С учётом доступа, ориентации горелки и сингулярностей", "Только в joint", "Без tool"), 1),
+        QuizQuestion("orientation", "Ориентация TCP влияет на...", listOf("Только скорость", "Угол горелки, доступ и качество шва", "Только язык", "Цвет экрана"), 1),
+        QuizQuestion("mode-switch", "Ключ режима можно вынуть — тогда...", listOf("Режим сбрасывается", "Переключатель блокируется", "Робот останавливается", "Включается AUT"), 1),
+        QuizQuestion("kcp-overview", "В T1 скорость ограничена для...", listOf("Экономии энергии", "Безопасности оператора рядом с роботом", "Ускорения цикла", "Сварки"), 1),
+        QuizQuestion("welding", "Формула теплового ввода использует скорость в...", listOf("м/с", "мм/мин", "об/мин", "Гц"), 1),
+        QuizQuestion("safety-estop", "Внешний E-STOP от ограждения действует...", listOf("Только в T1", "В любой режиме, пока цепь разомкнута", "Только в AUT", "Никогда"), 1)
     )
 
     fun generateQuizQuestions(
@@ -244,8 +410,16 @@ object SmartGuide {
         count: Int,
         weakCategories: Set<String>
     ): List<QuizQuestion> {
+        val byWeak = if (weakCategories.isNotEmpty()) {
+            quizPool.filter { q ->
+                val proc = allProcedures.find { it.id == q.procedureId }
+                proc?.category in weakCategories
+            }
+        } else emptyList()
+
         val relevant = quizPool.filter { it.procedureId in completedIds || completedIds.isEmpty() }
-        val pool = if (relevant.size >= count) relevant else quizPool
+        val preferred = (byWeak + relevant).distinctBy { it.question }
+        val pool = if (preferred.size >= count) preferred else quizPool
         return pool.shuffled().take(count.coerceAtMost(pool.size))
     }
 
@@ -266,22 +440,35 @@ object SmartGuide {
             "Пройдено процедур: ${completedIds.size}/${allProcedures.size}\n" +
             "Квиз: $score/$total ($percent%) — $grade\n" +
             "Серия: $streak дн.\n" +
-            "Только для обучения. Не заменяет официальную сертификацию."
+            "Только для обучения. Не заменяет официальную сертификацию KUKA / работодателя."
     }
 
     fun searchProcedures(query: String): List<Procedure> {
         if (query.isBlank()) return allProcedures
-        val q = query.lowercase()
-        return allProcedures.filter {
-            it.title.lowercase().contains(q) ||
-            it.subtitle.lowercase().contains(q) ||
-            it.category.lowercase().contains(q) ||
-            it.steps.any { s ->
-                s.title.lowercase().contains(q) ||
-                s.text.lowercase().contains(q) ||
-                s.checks.any { c -> c.lowercase().contains(q) }
+        val q = query.lowercase().trim()
+        val tokens = q.split(Regex("\\s+")).filter { it.length > 1 }
+
+        return allProcedures
+            .map { p ->
+                var score = 0
+                if (p.title.lowercase().contains(q)) score += 10
+                if (p.subtitle.lowercase().contains(q)) score += 6
+                if (p.category.lowercase().contains(q)) score += 4
+                if (p.id.lowercase().contains(q)) score += 5
+                tokens.forEach { t ->
+                    if (p.title.lowercase().contains(t)) score += 3
+                    if (p.subtitle.lowercase().contains(t)) score += 2
+                    p.steps.forEach { s ->
+                        if (s.title.lowercase().contains(t)) score += 2
+                        if (s.text.lowercase().contains(t)) score += 1
+                        s.checks.forEach { c -> if (c.lowercase().contains(t)) score += 1 }
+                    }
+                }
+                p to score
             }
-        }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
     }
 
     /** Simple SM-2 interval update (educational). Returns new ease and interval days. */
@@ -290,7 +477,9 @@ object SmartGuide {
         val newEase = max(1.3, ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
         val interval = when {
             q < 3 -> 1
-            else -> max(1, (ease * (q / 5.0) * 3).roundToInt())
+            q == 3 -> 3
+            q == 4 -> max(4, (newEase * 2).roundToInt())
+            else -> max(6, (newEase * 3.5).roundToInt())
         }
         return newEase to interval
     }
@@ -300,16 +489,25 @@ object SmartGuide {
         completedIds: Set<String>,
         streak: Int,
         quizHistory: List<Pair<Int, Int>>,
-        easeFactors: Map<String, Double>
+        easeFactors: Map<String, Double> = emptyMap()
     ): String {
-        val avg = if (quizHistory.isNotEmpty()) quizHistory.map { it.first * 100 / maxOf(it.second, 1) }.average().toInt() else 0
-        val lowEase = easeFactors.filter { it.value < 2.2 }.keys.take(3).joinToString(", ")
-        return """WeldGuide Pro — учебный прогресс
-Пройдено: ${completedIds.size}/${allProcedures.size}
-Серия: $streak дней
-Средний квиз: $avg%
-Низкий ease (нужен повтор): ${if (lowEase.isBlank()) "нет" else lowEase}
-Только для обучения. Не официальный документ.
-"""
+        val avg = if (quizHistory.isNotEmpty()) {
+            quizHistory.map { it.first * 100.0 / maxOf(it.second, 1) }.average()
+        } else null
+        val weakEase = easeFactors.filter { it.value < 2.2 }.keys.take(5)
+        return buildString {
+            appendLine("WeldGuide Pro — сводка прогресса")
+            appendLine("Дата: ${LocalDate.now()}")
+            appendLine("Пройдено: ${completedIds.size}/${allProcedures.size}")
+            appendLine("Серия: $streak дн.")
+            if (avg != null) appendLine("Средний квиз: ${"%.0f".format(avg)}%")
+            if (quizHistory.isNotEmpty()) {
+                appendLine("Последние квизы: ${quizHistory.takeLast(5).joinToString { "${it.first}/${it.second}" }}")
+            }
+            if (weakEase.isNotEmpty()) {
+                appendLine("Низкий ease (нужно повторить): ${weakEase.joinToString()}")
+            }
+            appendLine("Только для личного учёта обучения.")
+        }.trim()
     }
 }
