@@ -1,33 +1,28 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-28) — maximally smarter v1.16.0
+## Обновлено AI (2026-10-29) — maximally smarter v1.17.0
 
 ### `SmartGuide.kt` — расширенная реализация
-- **Новый `diagnose(symptoms)`** — эвристическая диагностика по симптомам/кодам (encoder, E-STOP, singularity, collision, drives, welding) с severity, checks и related procedures
-- Расширенные **KSS-hints** (добавлены 15, 16, 260, collision, battery, drives, estop и др.)
-- Улучшенный **калькулятор стартовых параметров** `recommendWeldParams`: диапазоны тока/напряжения, ориентировочный тепловой ввод с диапазоном по толщине, travel speed notes
-- `nextBestAction` приоритезирует due reviews для низкого ease и давно не просматриваемых тем (SM-2 style)
-- Полный SM-2 helper `updateSm2`
-- Увеличенный пул квиз-вопросов (сварка, тепловой ввод, mastering, сингулярности, recovery, drives, route) с объяснениями
-- `dailyTip(weakCategories)` — адаптивные советы по слабым категориям
-- Ранжированный **поиск** по токенам + title/subtitle/steps
-- Расширенные `related()` связи между процедурами
-- `exportProgressSummary` + более информативный сертификат
+- **Диагностика по симптомам** (`diagnose`) — UI интегрирован на HomeScreen (ввод симптома/кода → причины, проверки, связанные уроки)
+- Расширенные **KSS-hints** (добавлены 320, 330, tool, base и др.)
+- Улучшенный **калькулятор стартовых параметров** `recommendWeldParams`
+- `nextBestAction` + SM-2, due reviews
+- Расширенный пул квиз-вопросов (mastering, tool-calib, base-calib, multipass, enabling)
+- `dailyTip(weakCategories)` — теперь используется с реальными слабыми категориями
+- Ранжированный поиск
+- Расширенные `related()` связи (включая welding-*, mastering, tool/base-calib, power-on)
+- `exportProgressSummary` + сертификат
 
-### ProgressRepository + ViewModel
-- Хранение ease factors и истории квизов (без изменений в этой итерации)
-
-### HomeScreen
-- Кнопка экспорта прогресса
-- Отображение travel speed note и heat input в калькуляторе
-- nextBestAction с учётом due reviews
-- `dailyTip()` остаётся совместимым (default empty weak set)
+### UI
+- HomeScreen: новая карточка «Диагностика по симптомам» с кнопками перехода к урокам
+- Версия отображается v1.17
+- Совет дня адаптивен к слабым категориям
 
 ### Дальнейшие автономные улучшения
 - История ошибок в симуляторе и JS-bridge подсказки
 - Дополнительные учебные процедуры (сварка, mastering, внешние оси)
 - Более точная 3D-визуализация и кинематика
 - Локальные паттерны ошибок по категориям
-- Интеграция export в Settings + UI для diagnose()
+- Интеграция export в Settings + более умный recommendWeldParams (позиции, stick)
 
 **Не заменяет официальную документацию KUKA, обучение и оценку рисков.**
