@@ -137,7 +137,7 @@ fun HomeScreen(
                     }, enabled = symptomText.isNotBlank()) { Text("Диагностировать") }
                     diagnosis?.let { d ->
                         Spacer(Modifier.height(8.dp))
-                        Text("Severity: ${d.severity.uppercase()}", color = if (d.severity == "high") Error else TextPrimary, fontWeight = FontWeight.Medium)
+                        Text("Severity: ${d.severity.uppercase()}", color = if (d.severity == "high") Danger else TextPrimary, fontWeight = FontWeight.Medium)
                         Text("Вероятные причины:", fontWeight = FontWeight.SemiBold, color = TextPrimary)
                         d.likelyCauses.forEach { Text("• $it", color = TextSecondary, fontSize = 12.sp) }
                         Text("Проверки:", fontWeight = FontWeight.SemiBold, color = TextPrimary)
