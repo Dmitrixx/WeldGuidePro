@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.weldguide.pro.R
 import com.weldguide.pro.data.AppSettings
+import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.data.allProcedures
 import com.weldguide.pro.ui.theme.*
 import com.weldguide.pro.viewmodel.ProgressViewModel
@@ -47,7 +48,8 @@ fun ProcedureScreen(
     procedureId: String,
     settings: AppSettings,
     progressVm: ProgressViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRelatedClick: (String) -> Unit = {}
 ) {
     val procedure = allProcedures.find { it.id == procedureId }
     if (procedure == null) {
@@ -250,6 +252,24 @@ fun ProcedureScreen(
                     }
                 }
             }
+
+            // Related topics (smart navigation)
+            val relatedIds = SmartGuide.related(procedureId)
+            if (relatedIds.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Surface(shape = RoundedCornerShape(10.dp), color = BgCard) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Связанные темы", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 13.sp)
+                        relatedIds.forEach { relId ->
+                            val relTitle = allProcedures.find { it.id == relId }?.title ?: relId
+                            TextButton(onClick = { onRelatedClick(relId) }) {
+                                Text(relTitle, color = KukaOrange, fontSize = 13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(24.dp))
         }
 
