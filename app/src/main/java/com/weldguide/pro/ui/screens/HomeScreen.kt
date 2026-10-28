@@ -46,9 +46,11 @@ fun HomeScreen(
     var process by remember { mutableStateOf("MIG") }
     var weldResult by remember { mutableStateOf<SmartGuide.WeldParams?>(null) }
     var exportText by remember { mutableStateOf("") }
+    var symptomText by remember { mutableStateOf("") }
+    var diagnosis by remember { mutableStateOf<SmartGuide.DiagnosisResult?>(null) }
 
     val nextAction = SmartGuide.nextBestAction(completedIds, weakCategories, lastReviewed, streak, easeFactors)
-    val tip = remember { SmartGuide.dailyTip() }
+    val tip = remember(weakCategories) { SmartGuide.dailyTip(weakCategories) }
     val filtered = SmartGuide.searchProcedures(search)
 
     val avgScore = if (quizHistory.isNotEmpty()) {
@@ -67,7 +69,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.17", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -113,6 +115,42 @@ fun HomeScreen(
         item {
             OutlinedButton(onClick = onQuizClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Учебный квиз")
+            }
+        }
+
+        // Diagnosis card
+        item {
+            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("Диагностика по симптомам", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    Text("(эвристика, не заменяет сервис)", color = TextMuted, fontSize = 11.sp)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = symptomText,
+                        onValueChange = { symptomText = it },
+                        label = { Text("Симптом / код / сообщение (напр. 314, encoder, E-STOP, collision)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2
+                    )
+                    Button(onClick = {
+                        diagnosis = SmartGuide.diagnose(symptomText)
+                    }, enabled = symptomText.isNotBlank()) { Text("Диагностировать") }
+                    diagnosis?.let { d ->
+                        Spacer(Modifier.height(8.dp))
+                        Text("Severity: ${d.severity.uppercase()}", color = if (d.severity == "high") Error else TextPrimary, fontWeight = FontWeight.Medium)
+                        Text("Вероятные причины:", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                        d.likelyCauses.forEach { Text("• $it", color = TextSecondary, fontSize = 12.sp) }
+                        Text("Проверки:", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                        d.checks.forEach { Text("• $it", color = TextSecondary, fontSize = 12.sp) }
+                        if (d.relatedProcedureIds.isNotEmpty()) {
+                            Text("Связанные уроки:", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                            d.relatedProcedureIds.forEach { id ->
+                                val title = allProcedures.find { it.id == id }?.title ?: id
+                                TextButton(onClick = { onProcedureClick(id) }) { Text(title) }
+                            }
+                        }
+                    }
+                }
             }
         }
 
