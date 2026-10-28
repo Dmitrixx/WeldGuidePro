@@ -52,7 +52,25 @@ object SmartGuide {
         "Mastering" to "Необходим мастеринг осей. Выполните процедуру в режиме T1 с соблюдением безопасности.",
         "Safety" to "Проверьте цепи безопасности, E-STOP и ограждения перед любым движением.",
         "TCP" to "Проверьте калибровку TCP и базы. Неверный TCP влияет на траекторию сварки.",
-        "Load" to "Проверьте данные нагрузки (Load data). Неправильная нагрузка влияет на динамику."
+        "Load" to "Проверьте данные нагрузки (Load data). Неправильная нагрузка влияет на динамику.",
+        "Overload" to "Перегрузка оси или привода: проверьте нагрузку, скорость и механические ограничения.",
+        "Collision" to "Возможное столкновение: остановите движение, проверьте траекторию и окружение.",
+        "Axis" to "Проблема оси: проверьте limits, mastering, кабели и состояние привода.",
+        "Jog" to "Ошибка JOG: убедитесь в режиме T1/T2, enabling switch и разрешении движения.",
+        "Teach" to "Режим обучения: используйте T1, low speed и подтверждайте точки.",
+        "Program" to "Ошибка программы: проверьте синтаксис KRL, точки и I/O.",
+        "I/O" to "Проблема входов/выходов: проверьте сигналы, подключение и статус в HMI.",
+        "Safety stop" to "Аварийная остановка: сбросьте E-STOP, проверьте ограждения и ACK.",
+        "Deadman" to "Enabling/deadman switch: удерживайте для разрешения движения в T1/T2.",
+        "Enabling" to "Enabling switch не активен. Удерживайте для JOG.",
+        "ACK" to "Подтвердите сообщение кнопкой ACK после устранения причины.",
+        "Message" to "Смотрите сообщения KSS: они указывают конкретную причину.",
+        "Calibration" to "Требуется калибровка инструмента или базы.",
+        "Base" to "Проверьте базу (Base): неверная база смещает все точки.",
+        "Tool" to "Проверьте инструмент (Tool/TCP): влияет на траекторию сварки.",
+        "Weave" to "Параметры weave: amplitude, frequency, pattern влияют на шов.",
+        "Arc" to "Параметры дуги: voltage, current, wire feed должны соответствовать материалу.",
+        "Multipass" to "Многопроходная сварка: проверьте последовательность проходов и offsets."
     )
 
     fun hintFor(code: String): String? = kssHints.entries.firstOrNull { code.contains(it.key, ignoreCase = true) }?.value
@@ -61,7 +79,9 @@ object SmartGuide {
         errorCode?.let { hintFor(it) }?.let { return it }
         procedureId?.let { id ->
             allProcedures.find { it.id == id }?.let { p ->
-                return "Рекомендация: изучите шаги процедуры «${p.title}» и отработайте на симуляторе KCP2."
+                val nextRelated = related(id).firstOrNull()
+                val relatedNote = if (nextRelated != null) " Связанная тема: ${allProcedures.find { it.id == nextRelated }?.title}." else ""
+                return "Рекомендация: изучите шаги процедуры «${p.title}» и отработайте на симуляторе KCP2.$relatedNote"
             }
         }
         return "Используйте симулятор KCP2 для отработки. При ошибках смотрите сообщения KSS."
@@ -192,7 +212,7 @@ object SmartGuide {
         val prioritized = pool.sortedByDescending { if (it.category in weak) 2 else 1 }
         val selected = prioritized.shuffled().take(count.coerceAtMost(prioritized.size))
         return selected.mapIndexed { idx, proc ->
-            val type = Random.nextInt(4)
+            val type = Random.nextInt(5)
             when (type) {
                 0 -> { // subtitle match
                     val correct = proc.subtitle
@@ -213,16 +233,23 @@ object SmartGuide {
                     val options = (distractors + correct).distinct().shuffled().take(4).ifEmpty { listOf(correct, "Другое", "Не знаю", "Пропустить") }
                     QuizQuestion("q${idx}_${proc.id}", proc.id, "Что важно при изучении «${proc.title}»?", options, options.indexOf(correct).coerceAtLeast(0))
                 }
-                else -> { // true/false style
+                3 -> { // true/false style improved
                     val isTrue = Random.nextBoolean()
                     val statement = if (isTrue) {
-                        proc.steps.firstOrNull()?.text?.take(80) ?: proc.subtitle
+                        proc.steps.firstOrNull()?.text?.take(100)?.trim() ?: proc.subtitle
                     } else {
-                        "Неверное утверждение о процедуре ${proc.title}"
+                        "Процедура «${proc.title}» не требует проверки безопасности перед выполнением."
                     }
                     val options = listOf("Верно", "Неверно")
                     val correctIndex = if (isTrue) 0 else 1
                     QuizQuestion("q${idx}_${proc.id}", proc.id, "Верно ли: $statement?", options, correctIndex)
+                }
+                else -> { // related or path
+                    val rel = related(proc.id).firstOrNull()
+                    val correct = if (rel != null) allProcedures.find { it.id == rel }?.title ?: "Связанная тема" else proc.category
+                    val distractors = allProcedures.filter { it.id != proc.id }.shuffled().take(3).map { it.title }
+                    val options = (distractors + correct).distinct().shuffled().take(4)
+                    QuizQuestion("q${idx}_${proc.id}", proc.id, "Какая тема наиболее связана с «${proc.title}»?", options, options.indexOf(correct).coerceAtLeast(0))
                 }
             }
         }
