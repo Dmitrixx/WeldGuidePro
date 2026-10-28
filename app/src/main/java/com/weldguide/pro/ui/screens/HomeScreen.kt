@@ -52,11 +52,12 @@ fun HomeScreen(
     val minTouch = if (settings.gloveMode) 56.dp else 48.dp
 
     val insight = SmartGuide.smartInsight(completedIds, weakCategories, lastQuizScore, lastQuizTotal, streakDays)
-    val nextId = SmartGuide.adaptiveNext(completedIds, weakCategories)
-    val plan = SmartGuide.learningPlan(completedIds, weakCategories)
+    val nextId = SmartGuide.adaptiveNext(completedIds, weakCategories, lastReviewed)
+    val plan = SmartGuide.learningPlan(completedIds, weakCategories, lastReviewed)
     val reviews = SmartGuide.reviewRecommendations(completedIds, weakCategories, lastReviewed)
     val (done, total) = SmartGuide.overallProgress(completedIds)
     val daysLeft = SmartGuide.estimatedDaysToComplete(completedIds)
+    val mastery = SmartGuide.categoryMastery(completedIds)
 
     val filtered = if (searchQuery.isNotBlank()) {
         SmartGuide.search(searchQuery)
@@ -133,6 +134,13 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                             color = KukaOrange
                         )
+                        if (mastery.isNotEmpty()) {
+                            Text("Mastery по категориям:", fontWeight = FontWeight.SemiBold, color = TextPrimary, fontSize = 12.sp)
+                            mastery.entries.take(4).forEach { (cat, prog) ->
+                                val (d, t) = prog
+                                Text("$cat: $d/$t", fontSize = 11.sp, color = TextSecondary)
+                            }
+                        }
                         if (nextId != null) {
                             TextButton(onClick = { onProcedureClick(nextId) }) {
                                 Text("Далее: ${allProcedures.find { it.id == nextId }?.title ?: nextId}", color = KukaOrange)
