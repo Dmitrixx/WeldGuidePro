@@ -60,6 +60,10 @@ fun HomeScreen(
     val avgScore = if (quizHistory.isNotEmpty()) {
         quizHistory.map { it.first * 100 / maxOf(it.second, 1) }.average().toInt()
     } else null
+    val lastQuiz = quizHistory.lastOrNull()
+    val lastQuizPct = if (lastQuiz != null && lastQuiz.second > 0) {
+        lastQuiz.first * 100 / lastQuiz.second
+    } else null
 
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -73,7 +77,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.25", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.26", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -81,7 +85,21 @@ fun HomeScreen(
                 Column(Modifier.padding(12.dp)) {
                     Text("Следующее действие", fontWeight = FontWeight.SemiBold, color = KukaOrange)
                     Text(nextAction, color = TextPrimary, fontSize = 14.sp)
-                    Text("Серия: $streak дней • Средний квиз: ${avgScore ?: "—"}%", color = TextSecondary, fontSize = 12.sp)
+                    val statsLine = buildString {
+                        append("Серия: $streak дней")
+                        append(" • Пройдено: ${completedIds.size}/${allProcedures.size}")
+                        if (avgScore != null) append(" • Средний квиз: $avgScore%")
+                        if (lastQuizPct != null) append(" • Последний: $lastQuizPct%")
+                    }
+                    Text(statsLine, color = TextSecondary, fontSize = 12.sp)
+                    if (weakCategories.isNotEmpty()) {
+                        Text(
+                            "Слабые темы: ${weakCategories.joinToString(", ")}",
+                            color = KukaOrange,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                     Text(tip, color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
             }
