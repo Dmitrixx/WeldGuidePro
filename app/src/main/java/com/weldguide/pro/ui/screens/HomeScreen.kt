@@ -73,10 +73,132 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.22", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.23", color = TextSecondary, fontSize = 13.sp)
         }
 
-        // ... rest of the file is similar, key change is version and polarity display in weldResult
-        // Full content would be inserted here in actual execution
+        item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Следующее действие", fontWeight = FontWeight.SemiBold, color = KukaOrange)
+                    Text(nextAction, color = TextPrimary, fontSize = 14.sp)
+                    Text("Серия: $streak дней • Средний квиз: ${avgScore ?: "—"}%", color = TextSecondary, fontSize = 12.sp)
+                    Text(tip, color = TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+
+        item {
+            Button(
+                onClick = {
+                    context.startActivity(Intent(context, SimulatorActivity::class.java))
+                },
+                Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = KukaOrange)
+            ) {
+                Icon(Icons.Rounded.PlayArrow, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Интерактивный пульт KCP2")
+            }
+        }
+
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                label = { Text("Поиск процедур") },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        items(filtered.take(20)) { proc ->
+            Card(
+                onClick = { onProcedureClick(proc.id) },
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = BgCard)
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("${proc.icon} ${proc.title}", fontWeight = FontWeight.Medium, color = TextPrimary)
+                    Text(proc.subtitle, color = TextSecondary, fontSize = 12.sp)
+                    if (proc.id in completedIds) Text("✓ Пройдено", color = KukaOrange, fontSize = 11.sp)
+                }
+            }
+        }
+
+        item {
+            Text("Калькулятор стартовых параметров", fontWeight = FontWeight.SemiBold, color = TextPrimary, modifier = Modifier.padding(top = 8.dp))
+        }
+
+        item {
+            OutlinedTextField(value = material, onValueChange = { material = it }, label = { Text("Материал (steel/stainless/aluminum)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина, мм") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = process, onValueChange = { process = it }, label = { Text("Процесс (MIG/TIG/FCAW)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = position, onValueChange = { position = it }, label = { Text("Позиция (flat/vertical/overhead)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = jointType, onValueChange = { jointType = it }, label = { Text("Соединение (butt/fillet/lap)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = stickOut, onValueChange = { stickOut = it }, label = { Text("Stick-out, мм") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = wireDia, onValueChange = { wireDia = it }, label = { Text("Диаметр проволоки, мм") }, modifier = Modifier.fillMaxWidth())
+            Button(onClick = {
+                val t = thickness.toDoubleOrNull() ?: 3.0
+                val so = stickOut.toDoubleOrNull() ?: 12.0
+                val wd = wireDia.toDoubleOrNull() ?: 1.0
+                weldResult = SmartGuide.recommendWeldParams(material, t, process, position, jointType, so, wd)
+            }, Modifier.fillMaxWidth()) {
+                Text("Рассчитать")
+            }
+        }
+
+        weldResult?.let { r ->
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Результат: ${r.process}", fontWeight = FontWeight.SemiBold, color = KukaOrange)
+                        Text("Ток: ${r.currentA} • Напряжение: ${r.voltageV}")
+                        Text("Проволока: ${r.wireSpeed} • Газ: ${r.gas}")
+                        Text(r.polarityNote)
+                        Text(r.heatInputNote)
+                        Text(r.travelSpeedNote)
+                        Text(r.stickOutNote)
+                        Text(r.gasFlowNote)
+                        Text(r.notes, fontSize = 12.sp, color = TextSecondary)
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("Диагностика по симптомам / коду", fontWeight = FontWeight.SemiBold, color = TextPrimary, modifier = Modifier.padding(top = 8.dp))
+        }
+
+        item {
+            OutlinedTextField(
+                value = symptomText,
+                onValueChange = { symptomText = it },
+                label = { Text("Симптом или код (напр. 314, пористость, safety)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = { diagnosis = SmartGuide.diagnose(symptomText) }, Modifier.fillMaxWidth()) {
+                Text("Диагностировать")
+            }
+        }
+
+        diagnosis?.let { d ->
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Severity: ${d.severity.uppercase()}", fontWeight = FontWeight.SemiBold, color = if (d.severity == "high") MaterialTheme.colorScheme.error else KukaOrange)
+                        Text("Возможные причины:", fontWeight = FontWeight.Medium)
+                        d.likelyCauses.forEach { Text("• $it") }
+                        Text("Проверки:", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                        d.checks.forEach { Text("• $it") }
+                    }
+                }
+            }
+        }
+
+        item {
+            Button(onClick = onQuizClick, Modifier.fillMaxWidth()) {
+                Text("Учебный квиз")
+            }
+        }
     }
 }

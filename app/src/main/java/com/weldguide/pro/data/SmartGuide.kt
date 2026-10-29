@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 object SmartGuide {
@@ -80,5 +81,208 @@ object SmartGuide {
         return "Все процедуры пройдены. Практикуйтесь на пульте KCP2."
     }
 
-    // ... (truncated for this example call; in real it would be full)
+    fun dailyTip(weakCategories: Set<String>): String {
+        val tips = listOf(
+            "Тепловой ввод: HI = (V × I × k) / v × 0.06 (кДж/мм). k≈0.8 для MIG, 0.6 для TIG.",
+            "Для алюминия TIG часто используется AC с balance ~70-80% EN.",
+            "Stick-out 10-15 мм для MIG снижает риск подрезов.",
+            "Всегда проверяйте enabling в центральном положении в T1/T2.",
+            "Код 314 часто связан с разрядом батареи энкодера — проверьте mastering.",
+            "Перед AUT убедитесь, что программа протестирована в T1 и зона свободна.",
+            "Полярность DCEP стандарт для стали MIG; DCEN для некоторых флюсов.",
+            "Расход газа ~10-15 л/мин для MIG, зависит от диаметра сопла.",
+            "Слабые категории: ${weakCategories.joinToString(", ").ifEmpty { "нет" }} — сфокусируйтесь на них.",
+            "Используйте калькулятор параметров как стартовую точку, затем подстройте по шву."
+        )
+        return tips.random()
+    }
+
+    fun searchProcedures(query: String): List<Procedure> {
+        if (query.isBlank()) return allProcedures
+        val q = query.lowercase()
+        return allProcedures.filter { proc ->
+            proc.title.lowercase().contains(q) ||
+            proc.subtitle.lowercase().contains(q) ||
+            proc.category.lowercase().contains(q) ||
+            proc.steps.any { step ->
+                step.title.lowercase().contains(q) ||
+                step.text.lowercase().contains(q) ||
+                step.checks.any { it.lowercase().contains(q) } ||
+                step.legend.any { it.title.lowercase().contains(q) || it.desc.lowercase().contains(q) }
+            }
+        }.sortedByDescending { proc ->
+            var score = 0
+            if (proc.title.lowercase().contains(q)) score += 10
+            if (proc.subtitle.lowercase().contains(q)) score += 5
+            score
+        }
+    }
+
+    fun related(procedureId: String): List<String> {
+        val proc = allProcedures.find { it.id == procedureId } ?: return emptyList()
+        return allProcedures
+            .filter { it.id != procedureId && (it.category == proc.category || it.title.contains(proc.category, true)) }
+            .take(4)
+            .map { it.id }
+    }
+
+    fun adaptiveQuizCount(completedIds: Set<String>, weakCategories: Set<String>, lastScore: Int?, lastTotal: Int?): Int {
+        val base = 5 + completedIds.size / 3
+        val weakBonus = weakCategories.size * 2
+        val performance = if (lastTotal != null && lastTotal > 0 && lastScore != null) {
+            if (lastScore * 100 / lastTotal < 70) 3 else 0
+        } else 0
+        return (base + weakBonus + performance).coerceIn(5, 15)
+    }
+
+    fun generateQuizQuestions(completedIds: Set<String>, count: Int, weakCategories: Set<String>): List<QuizQuestion> {
+        val pool = allProcedures.filter { it.id in completedIds || it.category in weakCategories }
+        if (pool.isEmpty()) return emptyList()
+        val questions = mutableListOf<QuizQuestion>()
+        repeat(count.coerceAtMost(pool.size * 2)) {
+            val proc = pool.random()
+            val step = proc.steps.randomOrNull() ?: return@repeat
+            val correct = step.checks.randomOrNull() ?: step.title
+            val options = listOf(correct, "Неверное действие", "Игнорировать предупреждение", "Пропустить проверку").shuffled()
+            questions.add(
+                QuizQuestion(
+                    question = "Что важно в процедуре «${proc.title}»: ${step.title}?",
+                    options = options,
+                    correctIndex = options.indexOf(correct),
+                    procedureId = proc.id,
+                    explanation = step.text.take(120) + "..."
+                )
+            )
+        }
+        return questions.distinctBy { it.question }.take(count)
+    }
+
+    fun generateCertificateText(completedIds: Set<String>, streak: Int, score: Int, total: Int): String {
+        val percent = if (total > 0) score * 100 / total else 0
+        return """
+            Учебный сертификат WeldGuide Pro
+            Пройдено процедур: ${completedIds.size}
+            Серия: $streak дней
+            Результат квиза: $score / $total ($percent%)
+            Дата: ${LocalDate.now()}
+            Это учебный документ, не официальный сертификат.
+        """.trimIndent()
+    }
+
+    fun recommendWeldParams(
+        material: String,
+        thicknessMm: Double,
+        process: String,
+        position: String,
+        jointType: String,
+        stickOutMm: Double,
+        wireDiaMm: Double
+    ): WeldParams {
+        val t = thicknessMm.coerceIn(0.5, 20.0)
+        val baseCurrent = when (process.uppercase()) {
+            "MIG", "GMAW" -> (t * 40 + 20).roundToInt()
+            "TIG", "GTAW" -> (t * 30 + 10).roundToInt()
+            "FCAW" -> (t * 38 + 15).roundToInt()
+            else -> (t * 35).roundToInt()
+        }
+        val current = when (position.lowercase()) {
+            "vertical", "overhead" -> (baseCurrent * 0.85).roundToInt()
+            else -> baseCurrent
+        }.coerceIn(40, 350)
+
+        val voltage = when (process.uppercase()) {
+            "MIG", "GMAW" -> 14.0 + current / 25.0
+            "TIG", "GTAW" -> 10.0 + current / 30.0
+            else -> 16.0 + current / 28.0
+        }
+        val wireSpeed = when (process.uppercase()) {
+            "MIG", "GMAW", "FCAW" -> "${(current * 0.15).roundToInt()} м/мин"
+            else -> "—"
+        }
+        val gas = when {
+            material.contains("alu", true) || material.contains("aluminum", true) -> "Ar 100% или Ar/He"
+            material.contains("stainless", true) || material.contains("нерж", true) -> "Ar + 2% CO2 или Ar/O2"
+            else -> "Ar + 8-18% CO2"
+        }
+        val polarity = when {
+            process.uppercase() == "TIG" && material.contains("alu", true) -> "AC"
+            process.uppercase() in listOf("MIG", "GMAW", "FCAW") -> "DCEP (электрод +)"
+            else -> "DCEN или по рекомендации"
+        }
+        val k = when (process.uppercase()) {
+            "TIG", "GTAW" -> 0.6
+            else -> 0.8
+        }
+        val travelSpeed = when (position.lowercase()) {
+            "vertical", "overhead" -> 15.0
+            else -> 25.0
+        } // cm/min approx
+        val heatInput = (voltage * current * k) / (travelSpeed * 10) * 0.06 // rough kJ/mm
+        val gasFlow = when (process.uppercase()) {
+            "TIG" -> "6-10 л/мин"
+            else -> "12-16 л/мин"
+        }
+
+        return WeldParams(
+            process = process,
+            currentA = "$current A",
+            voltageV = "%.1f V".format(voltage),
+            wireSpeed = wireSpeed,
+            gas = gas,
+            notes = "Стартовые параметры для $material, толщина ${"%.1f".format(t)} мм, соединение $jointType. Подстройте по внешнему виду шва.",
+            heatInputNote = "Ориентир HI ≈ %.2f кДж/мм (k=$k)".format(heatInput),
+            travelSpeedNote = "Скорость ≈ %.0f см/мин".format(travelSpeed),
+            stickOutNote = "Stick-out ≈ ${"%.0f".format(stickOutMm)} мм",
+            gasFlowNote = "Расход газа: $gasFlow",
+            polarityNote = "Полярность: $polarity"
+        )
+    }
+
+    fun diagnose(symptom: String): DiagnosisResult {
+        val s = symptom.lowercase()
+        return when {
+            s.contains("314") || s.contains("батаре") || s.contains("encoder") || s.contains("энкодер") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Разряд батареи энкодера", "Потеря mastering", "Проблема с кабелем X11"),
+                    listOf("Проверить напряжение батареи", "Выполнить mastering", "Проверить разъёмы энкодеров"),
+                    listOf("mastering", "diagnostics")
+                )
+            s.contains("310") || s.contains("safety") || s.contains("безопас") ->
+                DiagnosisResult(
+                    "high",
+                    listOf("Разомкнута цепь безопасности", "E-STOP нажат", "Ограждение открыто", "Проблема SSB"),
+                    listOf("Проверить все E-STOP", "Закрыть ограждения", "Сбросить safety circuit"),
+                    listOf("safety", "estop")
+                )
+            s.contains("106") || s.contains("master") || s.contains("мастер") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Требуется mastering", "Потеря позиции после выключения"),
+                    listOf("Выполнить mastering всех осей", "Проверить батарею"),
+                    listOf("mastering")
+                )
+            s.contains("porosity") || s.contains("порист") || s.contains("газ") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Недостаток защитного газа", "Загрязнение, влага", "Сквозняк"),
+                    listOf("Проверить расход газа", "Очистить поверхность", "Увеличить stick-out?"),
+                    listOf("welding-defects")
+                )
+            s.contains("undercut") || s.contains("подрез") ->
+                DiagnosisResult(
+                    "low",
+                    listOf("Слишком высокая скорость", "Неправильный угол", "Высокий ток"),
+                    listOf("Снизить ток или скорость", "Скорректировать угол горелки"),
+                    emptyList()
+                )
+            else ->
+                DiagnosisResult(
+                    "low",
+                    listOf("Требуется дополнительная диагностика", "Проверьте сообщения на пульте"),
+                    listOf("Записать точный код/текст сообщения", "Проверить логи", "Обратиться к руководству KSS"),
+                    listOf("diagnostics")
+                )
+        }
+    }
 }
