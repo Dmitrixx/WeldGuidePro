@@ -45,6 +45,8 @@ fun HomeScreen(
     var thickness by remember { mutableStateOf("3.0") }
     var process by remember { mutableStateOf("MIG") }
     var position by remember { mutableStateOf("flat") }
+    var jointType by remember { mutableStateOf("butt") }
+    var stickOut by remember { mutableStateOf("12.0") }
     var weldResult by remember { mutableStateOf<SmartGuide.WeldParams?>(null) }
     var exportText by remember { mutableStateOf("") }
     var symptomText by remember { mutableStateOf("") }
@@ -70,7 +72,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.19", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.20", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -129,7 +131,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = symptomText,
                         onValueChange = { symptomText = it },
-                        label = { Text("Симптом / код / сообщение (напр. 314, encoder, E-STOP, porosity, collision)") },
+                        label = { Text("Симптом / код / сообщение (напр. 314, encoder, E-STOP, porosity, spatter, crack)") },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 2
                     )
@@ -190,15 +192,32 @@ fun HomeScreen(
                             )
                         }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("butt" to "Стык", "fillet" to "Угол", "lap" to "Нахлёст").forEach { (id, label) ->
+                            FilterChip(
+                                selected = jointType == id,
+                                onClick = { jointType = id },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = thickness,
                         onValueChange = { thickness = it },
                         label = { Text("Толщина, мм") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = stickOut,
+                        onValueChange = { stickOut = it },
+                        label = { Text("Вылет (stick-out), мм") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Button(onClick = {
                         val t = thickness.toDoubleOrNull() ?: 3.0
-                        weldResult = SmartGuide.recommendWeldParams(material, t, process, position)
+                        val so = stickOut.toDoubleOrNull() ?: 12.0
+                        weldResult = SmartGuide.recommendWeldParams(material, t, process, position, jointType, so)
                     }) { Text("Рассчитать") }
                     weldResult?.let { r ->
                         Spacer(Modifier.height(8.dp))
@@ -213,6 +232,9 @@ fun HomeScreen(
                         }
                         if (r.travelSpeedNote.isNotBlank()) {
                             Text(r.travelSpeedNote, color = TextMuted, fontSize = 11.sp)
+                        }
+                        if (r.stickOutNote.isNotBlank()) {
+                            Text(r.stickOutNote, color = TextMuted, fontSize = 11.sp)
                         }
                     }
                 }
