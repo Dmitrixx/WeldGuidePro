@@ -73,7 +73,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.23", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.24", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -159,6 +159,8 @@ fun HomeScreen(
                         Text(r.travelSpeedNote)
                         Text(r.stickOutNote)
                         Text(r.gasFlowNote)
+                        if (r.depositionRateNote.isNotBlank()) Text(r.depositionRateNote)
+                        if (r.adjustmentHint.isNotBlank()) Text("Подсказка: ${r.adjustmentHint}", color = KukaOrange)
                         Text(r.notes, fontSize = 12.sp, color = TextSecondary)
                     }
                 }
@@ -173,7 +175,7 @@ fun HomeScreen(
             OutlinedTextField(
                 value = symptomText,
                 onValueChange = { symptomText = it },
-                label = { Text("Симптом или код (напр. 314, пористость, safety)") },
+                label = { Text("Симптом или код (напр. 314, пористость, safety, непровар)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = { diagnosis = SmartGuide.diagnose(symptomText) }, Modifier.fillMaxWidth()) {
@@ -190,6 +192,9 @@ fun HomeScreen(
                         d.likelyCauses.forEach { Text("• $it") }
                         Text("Проверки:", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                         d.checks.forEach { Text("• $it") }
+                        if (d.recommendedFix.isNotBlank()) {
+                            Text("Рекомендация: ${d.recommendedFix}", fontWeight = FontWeight.Medium, color = KukaOrange, modifier = Modifier.padding(top = 4.dp))
+                        }
                     }
                 }
             }
