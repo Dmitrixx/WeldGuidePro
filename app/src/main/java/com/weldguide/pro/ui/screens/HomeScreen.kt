@@ -73,7 +73,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.24", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.25", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -160,6 +160,8 @@ fun HomeScreen(
                         Text(r.stickOutNote)
                         Text(r.gasFlowNote)
                         if (r.depositionRateNote.isNotBlank()) Text(r.depositionRateNote)
+                        if (r.preheatNote.isNotBlank()) Text(r.preheatNote, color = TextSecondary, fontSize = 12.sp)
+                        if (r.interpassNote.isNotBlank()) Text(r.interpassNote, color = TextSecondary, fontSize = 12.sp)
                         if (r.adjustmentHint.isNotBlank()) Text("Подсказка: ${r.adjustmentHint}", color = KukaOrange)
                         Text(r.notes, fontSize = 12.sp, color = TextSecondary)
                     }
@@ -175,7 +177,7 @@ fun HomeScreen(
             OutlinedTextField(
                 value = symptomText,
                 onValueChange = { symptomText = it },
-                label = { Text("Симптом или код (напр. 314, пористость, safety, непровар)") },
+                label = { Text("Симптом или код (напр. 314, пористость, safety, непровар, брызги)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = { diagnosis = SmartGuide.diagnose(symptomText) }, Modifier.fillMaxWidth()) {
