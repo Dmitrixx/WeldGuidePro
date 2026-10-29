@@ -70,7 +70,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.18", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.19", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
