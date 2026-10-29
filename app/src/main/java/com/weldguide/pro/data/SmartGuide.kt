@@ -5,6 +5,7 @@ import java.time.ZoneId
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.pow
 import kotlin.random.Random
 
 object SmartGuide {
@@ -20,14 +21,17 @@ object SmartGuide {
         val travelSpeedNote: String = "",
         val stickOutNote: String = "",
         val gasFlowNote: String = "",
-        val polarityNote: String = ""
+        val polarityNote: String = "",
+        val depositionRateNote: String = "",
+        val adjustmentHint: String = ""
     )
 
     data class DiagnosisResult(
         val severity: String, // low | medium | high
         val likelyCauses: List<String>,
         val checks: List<String>,
-        val relatedProcedureIds: List<String>
+        val relatedProcedureIds: List<String>,
+        val recommendedFix: String = ""
     )
 
     data class QuizQuestion(
@@ -38,13 +42,13 @@ object SmartGuide {
         val explanation: String = ""
     )
 
-    // --- SM-2-like spaced repetition ---
+    // --- SM-2-like spaced repetition (improved ease adjustment) ---
     fun updateSm2(ease: Double, quality: Int): Pair<Double, Int> {
         val q = quality.coerceIn(0, 5)
         val newEase = max(1.3, ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)))
         val intervalDays = when {
             q < 3 -> 1
-            else -> max(1, (ease * (q / 5.0) * 3).toInt())
+            else -> max(1, (newEase * (q / 5.0) * 4).toInt())
         }
         return newEase to intervalDays
     }
@@ -60,13 +64,13 @@ object SmartGuide {
         val due = allProcedures.filter { proc ->
             val last = lastReviewed[proc.id] ?: 0L
             val ease = easeFactors[proc.id] ?: 2.5
-            val interval = max(1, (ease * 2).toInt())
+            val interval = max(1, (ease * 2.2).toInt())
             (today - last) >= interval && proc.id !in completedIds
         }
 
         if (due.isNotEmpty()) {
             val next = due.minByOrNull { lastReviewed[it.id] ?: 0L }
-            return "Пора повторить: ${next?.title ?: "урок"} (due review, SM-2)"
+            return "Пора повторить: ${next?.title ?: "урок"} (due review, SM-2+)"
         }
 
         if (weakCategories.isNotEmpty()) {
@@ -78,7 +82,7 @@ object SmartGuide {
         if (unfinished != null) return "Продолжить обучение: ${unfinished.title}"
 
         if (streak >= 3) return "Отличная серия $streak дней! Пройдите квиз или симулятор."
-        return "Все процедуры пройдены. Практикуйтесь на пульте KCP2."
+        return "Все процедуры пройдены. Практикуйтесь на пульте KCP2 или рассчитывайте параметры."
     }
 
     fun dailyTip(weakCategories: Set<String>): String {
@@ -92,7 +96,9 @@ object SmartGuide {
             "Полярность DCEP стандарт для стали MIG; DCEN для некоторых флюсов.",
             "Расход газа ~10-15 л/мин для MIG, зависит от диаметра сопла.",
             "Слабые категории: ${weakCategories.joinToString(", ").ifEmpty { "нет" }} — сфокусируйтесь на них.",
-            "Используйте калькулятор параметров как стартовую точку, затем подстройте по шву."
+            "Используйте калькулятор параметров как стартовую точку, затем подстройте по шву.",
+            "Диаметр проволоки сильно влияет на ток: для 1.0 мм MIG ~150-250 A, для 1.2 мм выше.",
+            "При пористости сначала проверьте газ и чистоту, потом ток/скорость."
         )
         return tips.random()
     }
@@ -178,49 +184,67 @@ object SmartGuide {
         stickOutMm: Double,
         wireDiaMm: Double
     ): WeldParams {
-        val t = thicknessMm.coerceIn(0.5, 20.0)
-        val baseCurrent = when (process.uppercase()) {
-            "MIG", "GMAW" -> (t * 40 + 20).roundToInt()
-            "TIG", "GTAW" -> (t * 30 + 10).roundToInt()
-            "FCAW" -> (t * 38 + 15).roundToInt()
-            else -> (t * 35).roundToInt()
+        val t = thicknessMm.coerceIn(0.5, 25.0)
+        val wd = wireDiaMm.coerceIn(0.6, 1.6)
+        val procUp = process.uppercase()
+
+        // More accurate base current considering wire diameter (rough empirical)
+        val diaFactor = (wd / 1.0).pow(1.6)
+        val baseCurrent = when (procUp) {
+            "MIG", "GMAW" -> ((t * 35 + 40) * diaFactor).roundToInt()
+            "TIG", "GTAW" -> ((t * 28 + 15)).roundToInt()
+            "FCAW" -> ((t * 36 + 30) * diaFactor).roundToInt()
+            else -> ((t * 32) * diaFactor).roundToInt()
         }
         val current = when (position.lowercase()) {
-            "vertical", "overhead" -> (baseCurrent * 0.85).roundToInt()
+            "vertical", "overhead" -> (baseCurrent * 0.82).roundToInt()
             else -> baseCurrent
-        }.coerceIn(40, 350)
+        }.coerceIn(50, 400)
 
-        val voltage = when (process.uppercase()) {
-            "MIG", "GMAW" -> 14.0 + current / 25.0
-            "TIG", "GTAW" -> 10.0 + current / 30.0
-            else -> 16.0 + current / 28.0
+        val voltage = when (procUp) {
+            "MIG", "GMAW" -> 14.5 + current / 28.0 + (wd - 1.0) * 1.5
+            "TIG", "GTAW" -> 10.5 + current / 35.0
+            else -> 16.5 + current / 30.0
         }
-        val wireSpeed = when (process.uppercase()) {
-            "MIG", "GMAW", "FCAW" -> "${(current * 0.15).roundToInt()} м/мин"
-            else -> "—"
+        val wireSpeedMmin = when (procUp) {
+            "MIG", "GMAW", "FCAW" -> (current * 0.12 / wd.pow(0.5)).roundToInt().coerceIn(2, 20)
+            else -> 0
         }
+        val wireSpeed = if (wireSpeedMmin > 0) "$wireSpeedMmin м/мин" else "—"
+
         val gas = when {
             material.contains("alu", true) || material.contains("aluminum", true) -> "Ar 100% или Ar/He"
             material.contains("stainless", true) || material.contains("нерж", true) -> "Ar + 2% CO2 или Ar/O2"
             else -> "Ar + 8-18% CO2"
         }
         val polarity = when {
-            process.uppercase() == "TIG" && material.contains("alu", true) -> "AC"
-            process.uppercase() in listOf("MIG", "GMAW", "FCAW") -> "DCEP (электрод +)"
+            procUp == "TIG" && material.contains("alu", true) -> "AC"
+            procUp in listOf("MIG", "GMAW", "FCAW") -> "DCEP (электрод +)"
             else -> "DCEN или по рекомендации"
         }
-        val k = when (process.uppercase()) {
+        val k = when (procUp) {
             "TIG", "GTAW" -> 0.6
             else -> 0.8
         }
         val travelSpeed = when (position.lowercase()) {
-            "vertical", "overhead" -> 15.0
-            else -> 25.0
-        } // cm/min approx
+            "vertical", "overhead" -> 12.0 + t * 0.5
+            else -> 22.0 + t * 0.8
+        }.coerceIn(8.0, 40.0) // cm/min
         val heatInput = (voltage * current * k) / (travelSpeed * 10) * 0.06 // rough kJ/mm
-        val gasFlow = when (process.uppercase()) {
+        val gasFlow = when (procUp) {
             "TIG" -> "6-10 л/мин"
-            else -> "12-16 л/мин"
+            else -> "12-18 л/мин"
+        }
+        // Rough deposition rate g/min for MIG (approx 0.9 * wire density * area * speed)
+        val depRate = if (procUp in listOf("MIG", "GMAW", "FCAW") && wireSpeedMmin > 0) {
+            val area = Math.PI * (wd / 2).pow(2)
+            (area * wireSpeedMmin * 7.8 * 0.95 / 100).roundToInt() // rough g/min
+        } else 0
+
+        val adjustment = when {
+            jointType.contains("fillet", true) -> "Для углового шва можно чуть повысить ток."
+            position.contains("overhead", true) -> "В потолочной позиции снижайте ток и увеличивайте stick-out."
+            else -> "Наблюдайте за ванной: при избытке металла снизьте скорость проволоки."
         }
 
         return WeldParams(
@@ -229,12 +253,14 @@ object SmartGuide {
             voltageV = "%.1f V".format(voltage),
             wireSpeed = wireSpeed,
             gas = gas,
-            notes = "Стартовые параметры для $material, толщина ${"%.1f".format(t)} мм, соединение $jointType. Подстройте по внешнему виду шва.",
+            notes = "Стартовые параметры для $material, толщина ${"%.1f".format(t)} мм, ø${"%.1f".format(wd)} мм, соединение $jointType. Подстройте по внешнему виду шва.",
             heatInputNote = "Ориентир HI ≈ %.2f кДж/мм (k=$k)".format(heatInput),
             travelSpeedNote = "Скорость ≈ %.0f см/мин".format(travelSpeed),
             stickOutNote = "Stick-out ≈ ${"%.0f".format(stickOutMm)} мм",
             gasFlowNote = "Расход газа: $gasFlow",
-            polarityNote = "Полярность: $polarity"
+            polarityNote = "Полярность: $polarity",
+            depositionRateNote = if (depRate > 0) "Ориентир наплавки ≈ $depRate г/мин" else "",
+            adjustmentHint = adjustment
         )
     }
 
@@ -246,42 +272,72 @@ object SmartGuide {
                     "medium",
                     listOf("Разряд батареи энкодера", "Потеря mastering", "Проблема с кабелем X11"),
                     listOf("Проверить напряжение батареи", "Выполнить mastering", "Проверить разъёмы энкодеров"),
-                    listOf("mastering", "diagnostics")
+                    listOf("mastering", "diagnostics"),
+                    "Выполните mastering после замены батареи."
                 )
             s.contains("310") || s.contains("safety") || s.contains("безопас") ->
                 DiagnosisResult(
                     "high",
                     listOf("Разомкнута цепь безопасности", "E-STOP нажат", "Ограждение открыто", "Проблема SSB"),
                     listOf("Проверить все E-STOP", "Закрыть ограждения", "Сбросить safety circuit"),
-                    listOf("safety", "estop")
+                    listOf("safety", "estop"),
+                    "Сбросьте цепь безопасности только после устранения причины."
                 )
             s.contains("106") || s.contains("master") || s.contains("мастер") ->
                 DiagnosisResult(
                     "medium",
                     listOf("Требуется mastering", "Потеря позиции после выключения"),
                     listOf("Выполнить mastering всех осей", "Проверить батарею"),
-                    listOf("mastering")
+                    listOf("mastering"),
+                    "Mastering обязателен после сбоя батареи или механического вмешательства."
+                )
+            s.contains("144") || s.contains("soft") || s.contains("софт") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Ошибка программного обеспечения", "Проблема с KSS"),
+                    listOf("Перезагрузить контроллер", "Проверить версию KSS"),
+                    listOf("diagnostics"),
+                    "Запишите полный текст сообщения и перезагрузите."
                 )
             s.contains("porosity") || s.contains("порист") || s.contains("газ") ->
                 DiagnosisResult(
                     "medium",
-                    listOf("Недостаток защитного газа", "Загрязнение, влага", "Сквозняк"),
-                    listOf("Проверить расход газа", "Очистить поверхность", "Увеличить stick-out?"),
-                    listOf("welding-defects")
+                    listOf("Недостаток защитного газа", "Загрязнение, влага", "Сквозняк", "Неправильный stick-out"),
+                    listOf("Проверить расход газа", "Очистить поверхность", "Увеличить stick-out при необходимости"),
+                    listOf("welding-defects"),
+                    "Проверьте газ первым делом."
                 )
             s.contains("undercut") || s.contains("подрез") ->
                 DiagnosisResult(
                     "low",
                     listOf("Слишком высокая скорость", "Неправильный угол", "Высокий ток"),
                     listOf("Снизить ток или скорость", "Скорректировать угол горелки"),
-                    emptyList()
+                    emptyList(),
+                    "Снизьте ток на 10-15% или скорость перемещения."
+                )
+            s.contains("crack") || s.contains("трещ") || s.contains("hot crack") ->
+                DiagnosisResult(
+                    "high",
+                    listOf("Высокий тепловой ввод", "Неподходящий присадочный материал", "Высокое содержание примесей"),
+                    listOf("Снизить ток/скорость", "Проверить материал присадки", "Контролировать межпроходную температуру"),
+                    emptyList(),
+                    "Снизьте тепловой ввод и проверьте соответствие присадки."
+                )
+            s.contains("lack of fusion") || s.contains("непровар") || s.contains("fusion") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Низкий ток", "Высокая скорость", "Неправильный угол", "Загрязнение"),
+                    listOf("Повысить ток", "Снизить скорость", "Очистить кромки"),
+                    emptyList(),
+                    "Повысьте ток или снизьте скорость перемещения."
                 )
             else ->
                 DiagnosisResult(
                     "low",
                     listOf("Требуется дополнительная диагностика", "Проверьте сообщения на пульте"),
                     listOf("Записать точный код/текст сообщения", "Проверить логи", "Обратиться к руководству KSS"),
-                    listOf("diagnostics")
+                    listOf("diagnostics"),
+                    "Уточните код сообщения для более точной диагностики."
                 )
         }
     }
