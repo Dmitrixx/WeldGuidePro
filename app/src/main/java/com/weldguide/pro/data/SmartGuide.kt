@@ -16,7 +16,8 @@ object SmartGuide {
         val gas: String,
         val notes: String,
         val heatInputNote: String = "",
-        val travelSpeedNote: String = ""
+        val travelSpeedNote: String = "",
+        val stickOutNote: String = ""
     )
 
     data class DiagnosisResult(
@@ -84,7 +85,9 @@ object SmartGuide {
             "Пористость часто связана с газом, чистотой или вылетом.",
             "Сингулярность: избегайте вытянутого положения и низкого A5.",
             "E-STOP проверяйте в начале смены.",
-            "Drives ON только после проверки зоны."
+            "Drives ON только после проверки зоны.",
+            "Stick-out 10-15 мм обычно оптимален для MIG.",
+            "Для угловых швов снижайте ток на 10-15%."
         )
         if ("welding" in weakCategories) tips.add(0, "Повторите параметры сварки и дефекты.")
         if ("interface" in weakCategories) tips.add(0, "Отработайте режимы T1/T2/AUT на симуляторе.")
@@ -133,6 +136,20 @@ object SmartGuide {
                     listOf("Увеличить ток", "Проверить подготовку кромок", "Очистить"),
                     listOf("welding-defects")
                 )
+            s.contains("spatter") || s.contains("брызг") ->
+                DiagnosisResult(
+                    "low",
+                    listOf("Высокое напряжение", "Неправильный газ", "Загрязнение", "Большой stick-out"),
+                    listOf("Снизить напряжение", "Проверить газ", "Очистить", "Уменьшить вылет"),
+                    listOf("welding-defects", "welding-setup")
+                )
+            s.contains("crack") || s.contains("трещин") ->
+                DiagnosisResult(
+                    "high",
+                    listOf("Высокий тепловой ввод", "Загрязнение", "Неправильный материал присадки", "Остаточные напряжения"),
+                    listOf("Снизить ток/скорость", "Очистить", "Проверить WPS", "Предварительный подогрев"),
+                    listOf("welding-defects")
+                )
             s.contains("encoder") || s.contains("314") || s.contains("position") ->
                 DiagnosisResult(
                     "high",
@@ -168,11 +185,18 @@ object SmartGuide {
                     listOf("Drives ON", "Проверить охлаждение", "Сообщения"),
                     listOf("kcp-overview", "drives")
                 )
-            s.contains("wire") || s.contains("проволок") || s.contains("feed") ->
+            s.contains("wire") || s.contains("проволок") || s.contains("feed") || s.contains("stick") ->
                 DiagnosisResult(
                     "medium",
-                    listOf("Проблема подачи", "Ролики", "Линер", "Натяжение"),
-                    listOf("Проверить ролики", "Очистить канал", "Натяжение"),
+                    listOf("Проблема подачи", "Ролики", "Линер", "Натяжение", "Прилипание проволоки"),
+                    listOf("Проверить ролики", "Очистить канал", "Натяжение", "Проверить контактный наконечник"),
+                    listOf("welding-setup")
+                )
+            s.contains("arc blow") || s.contains("дутье") ->
+                DiagnosisResult(
+                    "medium",
+                    listOf("Магнитное поле", "Неправильное заземление", "Высокий ток"),
+                    listOf("Изменить точку заземления", "Снизить ток", "Использовать AC для некоторых материалов"),
                     listOf("welding-setup")
                 )
             else -> DiagnosisResult(
@@ -188,7 +212,9 @@ object SmartGuide {
         material: String,
         thickness: Double,
         process: String,
-        position: String = "flat"
+        position: String = "flat",
+        jointType: String = "butt",
+        stickOut: Double = 12.0
     ): WeldParams {
         val t = thickness.coerceIn(0.5, 25.0)
         var current = when (process.uppercase()) {
@@ -208,6 +234,19 @@ object SmartGuide {
             else -> "Положение 1G/flat: стандартные параметры"
         }
 
+        val jointNote = when (jointType.lowercase()) {
+            "fillet", "угол" -> { current = (current * 0.9).toInt(); "Угловой шов: -10% тока" }
+            "lap", "нахлест" -> { current = (current * 0.95).toInt(); "Нахлёст: небольшое снижение тока" }
+            else -> "Стыковой шов: стандарт"
+        }
+
+        val so = stickOut.coerceIn(5.0, 25.0)
+        val stickNote = when {
+            so > 18 -> { current = (current * 1.05).toInt(); "Большой вылет: чуть выше ток, риск пористости" }
+            so < 8 -> { current = (current * 0.95).toInt(); "Малый вылет: ниже ток" }
+            else -> "Вылет ~$so мм: оптимально"
+        }
+
         val materialNote = when (material.lowercase()) {
             "stainless" -> "Нержавейка: держите низкий тепловой ввод"
             "aluminum" -> "Алюминий: выше ток, чистая поверхность, AC для TIG"
@@ -225,9 +264,10 @@ object SmartGuide {
                 process.uppercase() == "FCAW" -> "CO2 или Ar/CO2"
                 else -> "Ar/CO2 80/20"
             },
-            notes = "$materialNote. $posNote. Учебные значения — сверяйте с WPS.",
+            notes = "$materialNote. $posNote. $jointNote. Учебные значения — сверяйте с WPS.",
             heatInputNote = "Ориентир теплового ввода: ~$heat кДж/мм",
-            travelSpeedNote = "Скорость сварки скорректирована под позицию (×${"%.2f".format(speedFactor)})"
+            travelSpeedNote = "Скорость сварки скорректирована под позицию (×${"%.2f".format(speedFactor)})",
+            stickOutNote = stickNote
         )
     }
 
