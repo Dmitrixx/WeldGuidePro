@@ -1,22 +1,20 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-29) — maximally smarter v1.18.0
+## Обновлено AI (2026-10-29) — maximally smarter v1.19.0
 
-### `SmartGuide.kt` — расширенная реализация
-- **Диагностика по симптомам** (`diagnose`) — добавлены ветки для пористости, подреза, непровара, подачи проволоки и др. UI на HomeScreen.
-- Расширенные **KSS-hints** (porosity, undercut, fusion, wire, gas...).
-- **Калькулятор стартовых параметров** `recommendWeldParams` теперь учитывает позицию сварки (flat / horizontal / vertical / overhead) с корректировкой тока, скорости и теплового ввода.
-- `nextBestAction` + SM-2, due reviews.
-- Расширенный пул квиз-вопросов (добавлены вопросы по пористости, сингулярности, recovery, multipass...).
-- `dailyTip(weakCategories)` — адаптивен к слабым категориям.
-- Ранжированный поиск.
-- Расширенные `related()` связи.
-- `exportProgressSummary` + сертификат.
+### `SmartGuide.kt` — полная реализация
+- **Диагностика по симптомам** (`diagnose`) — porosity, undercut, fusion, encoder, E-STOP, singularity, collision, drives, wire feed и др. UI на HomeScreen.
+- **Калькулятор стартовых параметров** `recommendWeldParams` с учётом позиции (flat/horiz/vert/over), материала и процесса + ориентировочный тепловой ввод.
+- `nextBestAction` + SM-2-like spaced repetition, due reviews, weak categories.
+- Ранжированный полнотекстовый `searchProcedures`.
+- Адаптивный `dailyTip`.
+- Генерация квиз-вопросов + `adaptiveQuizCount` + сертификат.
+- `related()` связи и `exportProgressSummary`.
+- `updateSm2` для ease factors.
 
-### UI (HomeScreen)
-- Версия v1.18.
-- Калькулятор: чипы позиции (Flat/Horiz/Vert/Over).
-- Диагностика: обновлённый label с примерами дефектов.
+### UI
+- Версия v1.19.
+- Калькулятор и диагностика на HomeScreen.
 
 ### Дальнейшие автономные улучшения
 - История ошибок в симуляторе и JS-bridge подсказки.
