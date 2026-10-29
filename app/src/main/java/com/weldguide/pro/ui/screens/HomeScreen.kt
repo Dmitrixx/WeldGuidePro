@@ -44,6 +44,7 @@ fun HomeScreen(
     var material by remember { mutableStateOf("steel") }
     var thickness by remember { mutableStateOf("3.0") }
     var process by remember { mutableStateOf("MIG") }
+    var position by remember { mutableStateOf("flat") }
     var weldResult by remember { mutableStateOf<SmartGuide.WeldParams?>(null) }
     var exportText by remember { mutableStateOf("") }
     var symptomText by remember { mutableStateOf("") }
@@ -69,7 +70,7 @@ fun HomeScreen(
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
-            Text("Умный офлайн-тренажёр KCP2 / KSS v1.17", color = TextSecondary, fontSize = 13.sp)
+            Text("Умный офлайн-тренажёр KCP2 / KSS v1.18", color = TextSecondary, fontSize = 13.sp)
         }
 
         item {
@@ -128,7 +129,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = symptomText,
                         onValueChange = { symptomText = it },
-                        label = { Text("Симптом / код / сообщение (напр. 314, encoder, E-STOP, collision)") },
+                        label = { Text("Симптом / код / сообщение (напр. 314, encoder, E-STOP, porosity, collision)") },
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 2
                     )
@@ -179,6 +180,16 @@ fun HomeScreen(
                             )
                         }
                     }
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("flat" to "Flat/1G", "horiz" to "Horiz", "vert" to "Vert", "over" to "Over").forEach { (id, label) ->
+                            FilterChip(
+                                selected = position == id,
+                                onClick = { position = id },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = thickness,
                         onValueChange = { thickness = it },
@@ -187,7 +198,7 @@ fun HomeScreen(
                     )
                     Button(onClick = {
                         val t = thickness.toDoubleOrNull() ?: 3.0
-                        weldResult = SmartGuide.recommendWeldParams(material, t, process)
+                        weldResult = SmartGuide.recommendWeldParams(material, t, process, position)
                     }) { Text("Рассчитать") }
                     weldResult?.let { r ->
                         Spacer(Modifier.height(8.dp))
