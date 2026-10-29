@@ -1,28 +1,28 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-29) — maximally smarter v1.17.0
+## Обновлено AI (2026-10-29) — maximally smarter v1.18.0
 
 ### `SmartGuide.kt` — расширенная реализация
-- **Диагностика по симптомам** (`diagnose`) — UI интегрирован на HomeScreen (ввод симптома/кода → причины, проверки, связанные уроки)
-- Расширенные **KSS-hints** (добавлены 320, 330, tool, base и др.)
-- Улучшенный **калькулятор стартовых параметров** `recommendWeldParams`
-- `nextBestAction` + SM-2, due reviews
-- Расширенный пул квиз-вопросов (mastering, tool-calib, base-calib, multipass, enabling)
-- `dailyTip(weakCategories)` — теперь используется с реальными слабыми категориями
-- Ранжированный поиск
-- Расширенные `related()` связи (включая welding-*, mastering, tool/base-calib, power-on)
-- `exportProgressSummary` + сертификат
+- **Диагностика по симптомам** (`diagnose`) — добавлены ветки для пористости, подреза, непровара, подачи проволоки и др. UI на HomeScreen.
+- Расширенные **KSS-hints** (porosity, undercut, fusion, wire, gas...).
+- **Калькулятор стартовых параметров** `recommendWeldParams` теперь учитывает позицию сварки (flat / horizontal / vertical / overhead) с корректировкой тока, скорости и теплового ввода.
+- `nextBestAction` + SM-2, due reviews.
+- Расширенный пул квиз-вопросов (добавлены вопросы по пористости, сингулярности, recovery, multipass...).
+- `dailyTip(weakCategories)` — адаптивен к слабым категориям.
+- Ранжированный поиск.
+- Расширенные `related()` связи.
+- `exportProgressSummary` + сертификат.
 
-### UI
-- HomeScreen: новая карточка «Диагностика по симптомам» с кнопками перехода к урокам
-- Версия отображается v1.17
-- Совет дня адаптивен к слабым категориям
+### UI (HomeScreen)
+- Версия v1.18.
+- Калькулятор: чипы позиции (Flat/Horiz/Vert/Over).
+- Диагностика: обновлённый label с примерами дефектов.
 
 ### Дальнейшие автономные улучшения
-- История ошибок в симуляторе и JS-bridge подсказки
-- Дополнительные учебные процедуры (сварка, mastering, внешние оси)
-- Более точная 3D-визуализация и кинематика
-- Локальные паттерны ошибок по категориям
-- Интеграция export в Settings + более умный recommendWeldParams (позиции, stick)
+- История ошибок в симуляторе и JS-bridge подсказки.
+- Дополнительные учебные процедуры (сварка, mastering, внешние оси).
+- Более точная 3D-визуализация и кинематика.
+- Локальные паттерны ошибок по категориям.
+- Интеграция export в Settings + более умный recommendWeldParams (joint type, stick-out).
 
 **Не заменяет официальную документацию KUKA, обучение и оценку рисков.**
