@@ -140,7 +140,14 @@ object SmartGuide {
             "Неполное проплавление: увеличьте ток, снизьте скорость, проверьте подготовку кромок и угол.",
             "Трещины: контролируйте HI, подогрев, interpass, чистоту и последовательность швов.",
             "Брызги: оптимизируйте voltage, stick-out, pulse, чистоту сопла и полярность.",
-            "После коллизии всегда проверяйте mastering и TCP перед продолжением работы."
+            "После коллизии всегда проверяйте mastering и TCP перед продолжением работы.",
+            "Undercut часто от слишком высокого тока или угла горелки — снизьте ток, корректируйте угол и скорость.",
+            "Нестабильная дуга: проверьте stick-out, чистоту сопла, gas flow, полярность и voltage.",
+            "Ошибка 114 / Soft PLC: часто связана с конфигурацией или external signals.",
+            "После смены инструмента всегда проверяйте TCP и load data перед работой.",
+            "Для нержавейки контролируйте interpass <120°C чтобы избежать сенсибилизации.",
+            "Используйте симулятор для отработки enabling switch, modes (T1/AUT) и recovery после ошибок.",
+
         )
         val weakTip = if (weakCategories.isNotEmpty()) " Обратите внимание на: ${weakCategories.joinToString(", ")}." else ""
         return (tips.random() + weakTip).trim()
@@ -436,12 +443,44 @@ object SmartGuide {
                 recommendedFix = "Увеличить ток, снизить скорость, улучшить разделку кромок.",
                 confidence = 78
             )
+            s.contains("undercut") || s.contains("подрез") -> DiagnosisResult(
+                severity = "medium",
+                likelyCauses = listOf("Слишком высокий ток", "Неправильный угол горелки", "Слишком высокая скорость", "Длинный stick-out"),
+                checks = listOf("Ток", "Угол", "Скорость", "Stick-out", "Позиция"),
+                relatedProcedureIds = emptyList(),
+                recommendedFix = "Снизить ток, скорректировать угол (5-15° push/pull), оптимизировать скорость и stick-out.",
+                confidence = 82
+            )
+            s.contains("arc") && (s.contains("unstable") || s.contains("нестабил") || s.contains("erratic")) -> DiagnosisResult(
+                severity = "medium",
+                likelyCauses = listOf("Неправильный stick-out", "Загрязнённое сопло", "Недостаточный gas flow", "Неправильная полярность", "Voltage слишком высокий/низкий"),
+                checks = listOf("Stick-out 10-15мм", "Чистота сопла", "Gas flow", "Полярность", "Параметры"),
+                relatedProcedureIds = emptyList(),
+                recommendedFix = "Очистить сопло, проверить gas, оптимизировать stick-out и voltage, включить pulse при необходимости.",
+                confidence = 80
+            )
+            s.contains("114") || s.contains("soft plc") || s.contains("softplc") -> DiagnosisResult(
+                severity = "medium",
+                likelyCauses = listOf("Проблема Soft PLC / external signals", "Конфигурация I/O", "PLC communication"),
+                checks = listOf("Сообщения", "I/O status", "External axes", "Safety"),
+                relatedProcedureIds = emptyList(),
+                recommendedFix = "Проверить конфигурацию Soft PLC, external signals и документацию по I/O.",
+                confidence = 70
+            )
+            s.contains("porosity") || s.contains("порист") -> DiagnosisResult(
+                severity = "medium",
+                likelyCauses = listOf("Недостаточный защитный газ", "Сквозняк", "Влага/загрязнение", "Длинный stick-out", "Неправильный газ"),
+                checks = listOf("Gas flow 12-20 л/мин", "Чистота зоны", "Stick-out", "Тип газа", "Подготовка"),
+                relatedProcedureIds = emptyList(),
+                recommendedFix = "Увеличить gas flow, защитить от сквозняка, очистить, проверить stick-out и газ.",
+                confidence = 85
+            )
             else -> DiagnosisResult(
                 severity = "low",
                 likelyCauses = listOf("Общая ошибка или симптом"),
                 checks = listOf("Проверить окно Messages", "Статус приводов", "Режим", "Кабели", "Mastering"),
                 relatedProcedureIds = listOf("kcp-overview"),
-                recommendedFix = "Сверьте с руководством KSS 5.5 и сообщениями на пульте. Используйте поиск по процедурам или детальную диагностику. Попробуйте более конкретный симптом (пористость, following, TCP, battery).",
+                recommendedFix = "Сверьте с руководством KSS 5.5 и сообщениями на пульте. Используйте поиск по процедурам или детальную диагностику. Попробуйте более конкретный симптом (пористость, undercut, following, TCP, battery, arc).",
                 confidence = 55
             )
         }
