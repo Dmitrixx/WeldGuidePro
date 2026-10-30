@@ -1,10 +1,10 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-30) — maximally smarter v1.29.0
+## Обновлено AI (2026-10-30) — maximally smarter v1.30.0
 
-### Улучшения v1.29.0
-- **Улучшенный SmartGuide**: более точные эмпирические формулы параметров сварки (корректировка по позиции, диаметру проволоки, лучшие HI/WFS/газ), расширенная диагностика (добавлены прожог, несплавление, mastering, safety + выше confidence и recommendedFix), улучшенный поиск, tips, nextBestAction.
-- Версия 1.29.0 (versionCode 29).
+### Улучшения v1.30.0
+- **Улучшенный SmartGuide**: более точные эмпирические формулы параметров сварки (корректировка по позиции, диаметру проволоки, типу соединения, лучшие HI/WFS/газ, выше confidence), расширенная диагностика (добавлены battery/mastering loss после power-off, TCP/measurement error, детали X11/310, collision/following error, safety + выше confidence и recommendedFix), улучшенные tips.
+- Версия 1.30.0.
 
 ### Сохранено из предыдущих
 - Диагностика кодов/симптомов + дефекты сварки.
