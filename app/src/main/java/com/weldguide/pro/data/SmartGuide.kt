@@ -118,16 +118,18 @@ object SmartGuide {
         val tips = listOf(
             "Перед AUT всегда проверяйте программу в T1 и зону безопасности + ограждения.",
             "Enabling switch: три положения — отпущено / центр / паника. В AUT не используется.",
-            "Мастеринг: идите от A1 к A6; сброс A4 сбрасывает A5/A6. Проверяйте статус.",
-            "TCP калибровка критична для точности шва. Используйте 4-point или XYZ-4point.",
+            "Мастеринг: идите от A1 к A6; сброс A4 сбрасывает A5/A6. Проверяйте статус после коллизии или power-off.",
+            "TCP калибровка критична для точности шва. Используйте 4-point или XYZ-4point. Проверяйте measurement error.",
             "При сварке MIG: stick-out 10-15 мм обычно оптимален для стабильности дуги.",
             "Пористость часто от недостатка газа, влаги, загрязнения или сквозняка.",
             "Для алюминия MIG часто предпочтителен pulse-режим + 100% Ar.",
             "Тепловой ввод (HI) ≈ (U × I × 60) / (v × 1000) кДж/см — контролируйте для тонкого металла и нержавейки.",
             "При вертикальной сварке снижайте ток на 10-15% и увеличивайте travel speed.",
-            "Перед запуском в AUT EXT проверьте сигналы PLC и safety chain.",
-            "При ошибке 310 (drives) проверьте кабели X11, enabling и статус mastering.",
-            "Для тонкого металла (<2 мм) используйте pulse и короткие швы для контроля HI."
+            "Перед запуском в AUT EXT проверьте сигналы PLC и safety chain (X11).",
+            "Ошибка 310 (drives disabled extern) почти всегда X11 safety connector или jumpers.",
+            "Для тонкого металла (<2 мм) используйте pulse и короткие швы для контроля HI.",
+            "Потеря mastering после power-off часто из-за севшей батареи RDC/KPC (KRC2) или supercap.",
+            "При TCP error >5мм проверьте MADA/$robcor.dat соответствие роботу, mastering A4/A6 и $TOOL_DATA Z."
         )
         val weakTip = if (weakCategories.isNotEmpty()) " Обратите внимание на: ${weakCategories.joinToString(", ")}." else ""
         return (tips.random() + weakTip).trim()
@@ -226,48 +228,52 @@ object SmartGuide {
         val mat = material.lowercase()
         val proc = process.uppercase()
 
-        // Empirical starting points based on common charts (steel ~30-35 A/mm, aluminum higher, stainless similar or slightly less)
+        // Empirical starting points (improved: closer to common MIG charts ~30-40 A/mm for steel)
         var baseCurrent = when (mat) {
-            "aluminum" -> (thicknessMm * 45 + 50).roundToInt()
-            "stainless" -> (thicknessMm * 32 + 45).roundToInt()
-            else -> (thicknessMm * 35 + 40).roundToInt() // mild steel
+            "aluminum" -> (thicknessMm * 50 + 40).roundToInt()
+            "stainless" -> (thicknessMm * 30 + 50).roundToInt()
+            else -> (thicknessMm * 32 + 50).roundToInt() // mild steel
         }
         // Position adjustment
         val posFactor = when (position.lowercase()) {
-            "vertical", "overhead" -> 0.85
-            "horizontal" -> 0.95
+            "vertical", "overhead" -> 0.82
+            "horizontal" -> 0.92
             else -> 1.0
         }
         baseCurrent = (baseCurrent * posFactor).roundToInt()
         // Wire diameter influence
-        if (wireDiameter > 1.2) baseCurrent = (baseCurrent * 1.1).roundToInt()
-        if (wireDiameter < 0.8) baseCurrent = (baseCurrent * 0.85).roundToInt()
+        if (wireDiameter > 1.2) baseCurrent = (baseCurrent * 1.15).roundToInt()
+        if (wireDiameter < 0.8) baseCurrent = (baseCurrent * 0.80).roundToInt()
+        // Joint type slight adjustment
+        if (jointType.lowercase().contains("fillet") || jointType.lowercase().contains("угловой")) {
+            baseCurrent = (baseCurrent * 0.95).roundToInt()
+        }
 
-        val current = max(40, min(300, baseCurrent))
+        val current = max(40, min(350, baseCurrent))
 
         val voltage = when (proc) {
             "MIG" -> when (mat) {
-                "aluminum" -> (16 + thicknessMm * 1.5).roundToInt()
-                "stainless" -> (17 + thicknessMm * 1.1).roundToInt()
-                else -> (16 + thicknessMm * 1.3).roundToInt()
+                "aluminum" -> (15 + thicknessMm * 1.6).roundToInt()
+                "stainless" -> (16 + thicknessMm * 1.0).roundToInt()
+                else -> (15 + thicknessMm * 1.2).roundToInt()
             }
-            "TIG" -> (11 + thicknessMm * 0.9).roundToInt()
-            else -> (19 + thicknessMm * 1.0).roundToInt() // FCAW
-        }.coerceIn(10, 34)
+            "TIG" -> (10 + thicknessMm * 0.8).roundToInt()
+            else -> (18 + thicknessMm * 0.9).roundToInt() // FCAW
+        }.coerceIn(10, 36)
 
         val wireSpeed = if (proc == "MIG" || proc == "FCAW") {
             val wfs = when (mat) {
-                "aluminum" -> (current / 3.5).coerceIn(3, 18)
-                else -> (current / 4.5).coerceIn(2, 16)
+                "aluminum" -> (current / 3.2).coerceIn(3, 20)
+                else -> (current / 4.2).coerceIn(2, 18)
             }
             "${wfs.roundToInt()} м/мин"
         } else "н/д"
 
         val gas = when {
-            mat == "aluminum" && proc == "MIG" -> "100% Ar (или Ar/He для толстого)"
+            mat == "aluminum" && proc == "MIG" -> "100% Ar (или Ar/He для толстого >6мм)"
             mat == "stainless" -> "Ar/CO2 98/2 или Tri-mix (He/Ar/CO2)"
             proc == "FCAW" -> "CO2 или Ar/CO2 75/25"
-            else -> "Ar/CO2 82/18 или 75/25"
+            else -> "Ar/CO2 82/18 или 75/25 (для стали)"
         }
 
         val pulse = when {
@@ -275,10 +281,10 @@ object SmartGuide {
             else -> "Стандартный режим (short-circuit/spray) обычно достаточен для flat/horizontal."
         }
 
-        val travel = if (thicknessMm < 2) 25 else 35
+        val travel = if (thicknessMm < 2) 30 else if (thicknessMm > 8) 25 else 35
         val hi = ((voltage * current * 0.06) / (travel * 0.1)).roundToInt() // rough kJ/cm
 
-        val conf = if (thicknessMm in 1.0..12.0 && wireDiameter in 0.6..1.6) "учебный ориентир 70-80%" else "учебный ориентир 55-70% (проверьте на образце)"
+        val conf = if (thicknessMm in 1.0..12.0 && wireDiameter in 0.6..1.6) "учебный ориентир 75-85%" else "учебный ориентир 60-75% (проверьте на образце)"
 
         return WeldParams(
             process = process,
@@ -287,15 +293,15 @@ object SmartGuide {
             wireSpeed = wireSpeed,
             gas = gas,
             notes = "Стартовые параметры для $material $thicknessMm мм, $jointType, позиция $position. Проволока ~$wireDiameter мм. Всегда тестируйте на образце и корректируйте по ванне/звуку дуги.",
-            heatInputNote = "Ориентир HI ~$hi кДж/см (учебный). Для тонкого/нержавейки держите низким.",
-            travelSpeedNote = "Типично 20-45 см/мин; вертикаль быстрее, flat медленнее.",
-            stickOutNote = "10-15 мм для MIG (короче для тонкого).",
+            heatInputNote = "Ориентир HI ~$hi кДж/см (учебный). Для тонкого/нержавейки держите низким (<1.0-1.5).",
+            travelSpeedNote = "Типично 20-50 см/мин; вертикаль быстрее, flat медленнее.",
+            stickOutNote = "10-15 мм для MIG (короче для тонкого, длиннее для spray).",
             gasFlowNote = "12-20 л/мин (больше для Al или на сквозняке).",
             polarityNote = if (proc == "FCAW") "Обычно DCEN для самозащитной FCAW." else "DCEP для большинства MIG/TIG.",
             depositionRateNote = "Зависит от тока и WFS; pulse снижает для контроля.",
             adjustmentHint = "Пористость → газ↑ / чистота. Подрезы → ток↓ или скорость↑. Брызги → voltage/stick-out. Несплавление → ток↑ или угол.",
             preheatNote = if (thicknessMm > 12 && mat == "steel") "Рассмотрите подогрев 80-150°C для толстой стали." else "Обычно не требуется для тонкого.",
-            interpassNote = "Макс. interpass ~150°C для стали, ниже для нержавейки.",
+            interpassNote = "Макс. interpass ~150°C для стали, ниже для нержавейки (чтобы избежать сенсибилизации).",
             pulseNote = pulse,
             confidence = conf
         )
@@ -304,21 +310,21 @@ object SmartGuide {
     fun diagnose(symptomOrCode: String): DiagnosisResult {
         val s = symptomOrCode.lowercase()
         return when {
-            s.contains("310") || s.contains("drives") || s.contains("привод") -> DiagnosisResult(
+            s.contains("310") || s.contains("drives") || s.contains("привод") || s.contains("extern") -> DiagnosisResult(
                 severity = "high",
-                likelyCauses = listOf("Ошибка приводов", "Перегрузка", "Проблема с кабелями X11", "Мастеринг не выполнен", "Enabling"),
-                checks = listOf("Сообщения в Messages", "Drives ON/OFF", "Кабели X11", "Mastering status", "Enabling switch"),
+                likelyCauses = listOf("Ошибка приводов / X11 safety", "Safety chain разомкнута", "Проблема с кабелями X11", "Мастеринг не выполнен", "Enabling", "Jumpers на X11"),
+                checks = listOf("Сообщения в Messages", "Drives ON/OFF", "Кабели и jumpers X11 (pins 41-42 etc.)", "Mastering status", "Enabling switch", "Ограждения"),
                 relatedProcedureIds = listOf("mode-switch", "kcp-overview"),
-                recommendedFix = "Сбросить ошибки, проверить enabling и приводы. При необходимости перемастерить оси.",
-                confidence = 75
+                recommendedFix = "Сбросить ошибки, проверить enabling, приводы и X11 safety connector. При необходимости перемастерить оси.",
+                confidence = 85
             )
             s.contains("porosity") || s.contains("порист") -> DiagnosisResult(
                 severity = "medium",
-                likelyCauses = listOf("Недостаток защитного газа", "Влага / загрязнение поверхности", "Неправильный stick-out", "Сквозняк", "Неправильный газ"),
-                checks = listOf("Расход газа", "Чистота поверхности", "Сопло и контактный наконечник", "Stick-out", "Тип газа"),
+                likelyCauses = listOf("Недостаток защитного газа", "Влага / загрязнение поверхности", "Неправильный stick-out", "Сквозняк", "Неправильный газ", "Загрязнённая проволока"),
+                checks = listOf("Расход газа", "Чистота поверхности", "Сопло и контактный наконечник", "Stick-out", "Тип газа", "Проволока"),
                 relatedProcedureIds = emptyList(),
                 recommendedFix = "Увеличить расход газа, очистить зону, проверить сопло/проволоку, устранить сквозняк.",
-                confidence = 80
+                confidence = 85
             )
             s.contains("undercut") || s.contains("подрез") -> DiagnosisResult(
                 severity = "medium",
@@ -326,7 +332,7 @@ object SmartGuide {
                 checks = listOf("Ток / напряжение", "Скорость сварки", "Угол и stick-out"),
                 relatedProcedureIds = emptyList(),
                 recommendedFix = "Снизить ток или скорость, скорректировать угол горелки, укоротить stick-out.",
-                confidence = 75
+                confidence = 80
             )
             s.contains("spatter") || s.contains("брызг") -> DiagnosisResult(
                 severity = "low",
@@ -334,15 +340,15 @@ object SmartGuide {
                 checks = listOf("Параметры", "Полярность", "Stick-out", "Поверхность", "Режим pulse"),
                 relatedProcedureIds = emptyList(),
                 recommendedFix = "Оптимизировать ток/напряжение, укоротить stick-out, проверить полярность, рассмотреть pulse.",
-                confidence = 70
+                confidence = 75
             )
-            s.contains("collision") || s.contains("столкнов") -> DiagnosisResult(
+            s.contains("collision") || s.contains("столкнов") || s.contains("following error") -> DiagnosisResult(
                 severity = "high",
-                likelyCauses = listOf("Коллизия", "Перегрузка по моменту", "Неправильная программа", "Препятствие в зоне"),
-                checks = listOf("Сообщения", "Положение робота", "Программа и TCP", "Зона работы"),
+                likelyCauses = listOf("Коллизия", "Перегрузка", "Неправильный TCP", "Soft limits", "Mastering"),
+                checks = listOf("Сообщения", "Положение робота", "TCP", "Mastering", "Soft limits"),
                 relatedProcedureIds = listOf("kcp-overview"),
-                recommendedFix = "Jog в безопасное положение, сбросить ошибку, проверить программу и TCP.",
-                confidence = 85
+                recommendedFix = "Проверить коллизию, сбросить ошибки, проверить TCP и mastering. Не запускать без проверки зоны.",
+                confidence = 80
             )
             s.contains("burn") || s.contains("прожог") || s.contains("burn-through") -> DiagnosisResult(
                 severity = "medium",
@@ -350,7 +356,7 @@ object SmartGuide {
                 checks = listOf("Ток", "Скорость", "Толщина", "Pulse"),
                 relatedProcedureIds = emptyList(),
                 recommendedFix = "Снизить ток, увеличить скорость, использовать pulse, короткие швы.",
-                confidence = 75
+                confidence = 80
             )
             s.contains("fusion") || s.contains("несплав") || s.contains("lack of fusion") -> DiagnosisResult(
                 severity = "medium",
@@ -358,31 +364,39 @@ object SmartGuide {
                 checks = listOf("Ток/напряжение", "Скорость", "Угол", "Подготовка кромок"),
                 relatedProcedureIds = emptyList(),
                 recommendedFix = "Увеличить ток или снизить скорость, скорректировать угол, очистить кромки.",
-                confidence = 70
+                confidence = 75
             )
-            s.contains("mastering") || s.contains("мастер") -> DiagnosisResult(
+            s.contains("mastering") || s.contains("мастер") || s.contains("battery") || s.contains("батаре") -> DiagnosisResult(
                 severity = "high",
-                likelyCauses = listOf("Оси не смастерены", "Сброс mastering", "Ошибка после коллизии"),
-                checks = listOf("Статус mastering", "Положение осей", "Процедура mastering"),
+                likelyCauses = listOf("Оси не смастерены", "Сброс mastering после power-off/коллизии", "Села батарея RDC/KPC (KRC2) или supercap", "Ошибка после коллизии"),
+                checks = listOf("Статус mastering всех осей", "Положение осей", "Батарея/supercap", "Процедура mastering (EMT или dial)"),
                 relatedProcedureIds = listOf("kcp-overview"),
-                recommendedFix = "Выполнить mastering от A1 к A6. Не запускать программу без mastering.",
-                confidence = 80
+                recommendedFix = "Проверить/заменить батарею, выполнить mastering от A1 к A6. Не запускать программу без mastering.",
+                confidence = 85
             )
-            s.contains("safety") || s.contains("безопас") -> DiagnosisResult(
+            s.contains("safety") || s.contains("безопас") || s.contains("estop") || s.contains("e-stop") -> DiagnosisResult(
                 severity = "high",
-                likelyCauses = listOf("Safety chain разомкнута", "Ограждения", "E-STOP", "Enabling"),
-                checks = listOf("E-STOP", "Ограждения", "Safety signals", "Режим"),
+                likelyCauses = listOf("Safety chain разомкнута", "Ограждения открыты", "E-STOP нажат", "Enabling", "X11"),
+                checks = listOf("E-STOP", "Ограждения", "Safety signals", "Режим", "X11"),
                 relatedProcedureIds = listOf("mode-switch"),
-                recommendedFix = "Проверить все цепи безопасности, сбросить E-STOP, закрыть ограждения.",
+                recommendedFix = "Проверить все цепи безопасности, сбросить E-STOP, закрыть ограждения, проверить X11.",
+                confidence = 85
+            )
+            s.contains("tcp") || s.contains("measurement error") || s.contains("tool") -> DiagnosisResult(
+                severity = "medium",
+                likelyCauses = listOf("Ошибка калибровки TCP", "Measurement error too big", "Неправильный $TOOL_DATA (особенно Z)", "Mastering A4/A6", "MADA не соответствует роботу"),
+                checks = listOf("TCP calibration (4-point)", "Measurement error", "$TOOL_DATA", "Mastering status", "MADA/$robcor.dat"),
+                relatedProcedureIds = emptyList(),
+                recommendedFix = "Повторить TCP калибровку, проверить measurement error, скорректировать Z в $TOOL_DATA, перемастерить при необходимости.",
                 confidence = 80
             )
             else -> DiagnosisResult(
                 severity = "low",
                 likelyCauses = listOf("Общая ошибка или симптом"),
-                checks = listOf("Проверить окно Messages", "Статус приводов", "Режим", "Кабели"),
+                checks = listOf("Проверить окно Messages", "Статус приводов", "Режим", "Кабели", "Mastering"),
                 relatedProcedureIds = listOf("kcp-overview"),
                 recommendedFix = "Сверьте с руководством KSS 5.5 и сообщениями на пульте. Используйте поиск по процедурам или детальную диагностику.",
-                confidence = 55
+                confidence = 60
             )
         }
     }
