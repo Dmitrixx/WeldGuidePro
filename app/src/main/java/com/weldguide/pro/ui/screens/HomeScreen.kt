@@ -151,8 +151,15 @@ fun HomeScreen(
                     calcResult?.let { r ->
                         Spacer(Modifier.height(8.dp))
                         Text("${r.process}: ${r.currentA}, ${r.voltageV}", fontWeight = FontWeight.Bold)
+                        Text("Газ: ${r.gas}", fontSize = 12.sp)
+                        Text("WFS: ${r.wireSpeed}", fontSize = 12.sp)
                         Text(r.notes, fontSize = 12.sp)
                         Text(r.heatInputNote, fontSize = 12.sp)
+                        Text(r.travelSpeedNote, fontSize = 12.sp)
+                        Text(r.stickOutNote, fontSize = 12.sp)
+                        Text(r.gasFlowNote, fontSize = 12.sp)
+                        Text(r.polarityNote, fontSize = 12.sp)
+                        Text(r.adjustmentHint, fontSize = 12.sp, color = KukaOrange)
                         Text(r.pulseNote, fontSize = 12.sp, color = KukaOrange)
                         Text("Уверенность: ${r.confidence}", fontSize = 11.sp, color = TextSecondary)
                     }
@@ -175,7 +182,7 @@ fun HomeScreen(
             title = { Text("Диагностика по симптомам / коду") },
             text = {
                 Column {
-                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, cold, following)") })
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, cold, following, TCP, battery)") })
                     diagResult?.let { d ->
                         Spacer(Modifier.height(8.dp))
                         Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
