@@ -1,1 +1,197 @@
-PLACEHOLDER_WILL_REPLACE
+package com.weldguide.pro.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.weldguide.pro.data.SmartGuide
+import com.weldguide.pro.data.allProcedures
+import com.weldguide.pro.ui.theme.*
+import com.weldguide.pro.viewmodel.ProgressViewModel
+
+@Composable
+fun HomeScreen(
+    settings: com.weldguide.pro.data.AppSettings,
+    progressVm: ProgressViewModel,
+    onProcedureClick: (String) -> Unit,
+    onSettingsClick: () -> Unit,
+    onQuizClick: () -> Unit
+) {
+    val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
+    val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
+    val streak by progressVm.streakDays.collectAsStateWithLifecycle()
+    val lastReviewed by progressVm.lastReviewed.collectAsStateWithLifecycle()
+    val easeFactors by progressVm.easeFactors.collectAsStateWithLifecycle()
+    val quizHistory by progressVm.quizHistory.collectAsStateWithLifecycle()
+    val lastScore by progressVm.lastQuizScore.collectAsStateWithLifecycle()
+    val lastTotal by progressVm.lastQuizTotal.collectAsStateWithLifecycle()
+
+    var searchQuery by remember { mutableStateOf("") }
+    val searchResults = remember(searchQuery) { SmartGuide.search(searchQuery) }
+    val nextAction = remember(completedIds, weakCategories, lastReviewed, streak, easeFactors, quizHistory) {
+        SmartGuide.nextBestAction(completedIds, weakCategories, lastReviewed, streak, easeFactors, quizHistory)
+    }
+    val dailyTip = remember(streak, weakCategories) { SmartGuide.dailyTip(streak, weakCategories) }
+
+    var showCalc by remember { mutableStateOf(false) }
+    var showDiag by remember { mutableStateOf(false) }
+    var calcResult by remember { mutableStateOf<SmartGuide.WeldParams?>(null) }
+    var diagResult by remember { mutableStateOf<SmartGuide.DiagnosisResult?>(null) }
+    var material by remember { mutableStateOf("steel") }
+    var process by remember { mutableStateOf("MIG") }
+    var thickness by remember { mutableStateOf("3.0") }
+    var symptom by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize()) {
+        Surface(color = BgPanel, shadowElevation = 2.dp) {
+            Column(Modifier.statusBarsPadding().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("WeldGuide Pro", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onQuizClick) { Text("Квиз", color = KukaOrange) }
+                    TextButton(onClick = onSettingsClick) { Text("Настройки", color = TextSecondary) }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Поиск процедур, шагов, дефектов...") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+                )
+            }
+        }
+
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Умная рекомендация", fontWeight = FontWeight.Bold, color = KukaOrange)
+                        Text(nextAction, color = TextPrimary, fontSize = 14.sp)
+                        Text("Серия: $streak дней | Квиз: $lastScore/$lastTotal", color = TextSecondary, fontSize = 12.sp)
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Совет дня", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                        Text(dailyTip, color = TextSecondary, fontSize = 13.sp)
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { showCalc = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = KukaOrange)) {
+                        Text("Калькулятор")
+                    }
+                    Button(onClick = { showDiag = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = BgElevated, contentColor = TextPrimary)) {
+                        Text("Диагностика")
+                    }
+                }
+            }
+            if (searchQuery.isNotBlank()) {
+                item { Text("Результаты поиска (${searchResults.size})", fontWeight = FontWeight.SemiBold, color = TextPrimary) }
+                items(searchResults) { proc ->
+                    ProcedureItem(proc, completedIds, onProcedureClick)
+                }
+            } else {
+                item { Text("Процедуры (${allProcedures.size})", fontWeight = FontWeight.SemiBold, color = TextPrimary) }
+                items(allProcedures) { proc ->
+                    ProcedureItem(proc, completedIds, onProcedureClick)
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+
+    if (showCalc) {
+        AlertDialog(
+            onDismissRequest = { showCalc = false },
+            title = { Text("Калькулятор параметров") },
+            text = {
+                Column {
+                    Text("Материал: $material")
+                    Row { listOf("steel", "stainless", "aluminum").forEach { m ->
+                        FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
+                    } }
+                    Text("Процесс: $process")
+                    Row { listOf("MIG", "TIG", "FCAW").forEach { p ->
+                        FilterChip(selected = process == p, onClick = { process = p }, label = { Text(p) })
+                    } }
+                    OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
+                    calcResult?.let { r ->
+                        Spacer(Modifier.height(8.dp))
+                        Text("${r.process}: ${r.currentA}, ${r.voltageV}", fontWeight = FontWeight.Bold)
+                        Text(r.notes, fontSize = 12.sp)
+                        Text(r.pulseNote, fontSize = 12.sp, color = KukaOrange)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val th = thickness.toDoubleOrNull() ?: 3.0
+                    calcResult = SmartGuide.recommendWeldParams(material, process, th)
+                }) { Text("Рассчитать") }
+            },
+            dismissButton = { TextButton(onClick = { showCalc = false }) { Text("Закрыть") } }
+        )
+    }
+
+    if (showDiag) {
+        AlertDialog(
+            onDismissRequest = { showDiag = false },
+            title = { Text("Диагностика по симптомам / коду") },
+            text = {
+                Column {
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость)") })
+                    diagResult?.let { d ->
+                        Spacer(Modifier.height(8.dp))
+                        Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
+                        Text("Причины: ${d.likelyCauses.joinToString()}")
+                        Text("Проверки: ${d.checks.joinToString()}")
+                        Text(d.recommendedFix, color = KukaOrange)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { diagResult = SmartGuide.diagnose(symptom) }) { Text("Диагностировать") }
+            },
+            dismissButton = { TextButton(onClick = { showDiag = false }) { Text("Закрыть") } }
+        )
+    }
+}
+
+@Composable
+private fun ProcedureItem(proc: com.weldguide.pro.data.Procedure, completed: Set<String>, onClick: (String) -> Unit) {
+    Card(
+        onClick = { onClick(proc.id) },
+        colors = CardDefaults.cardColors(containerColor = if (proc.id in completed) Success.copy(0.1f) else BgCard)
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(proc.icon, fontSize = 24.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(proc.title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                Text(proc.subtitle, color = TextSecondary, fontSize = 12.sp)
+            }
+            if (proc.id in completed) Text("✓", color = Success)
+        }
+    }
+}
