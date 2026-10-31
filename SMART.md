@@ -1,16 +1,18 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-31) — maximally smarter v1.35.0
+## Обновлено AI (2026-10-31) — maximally smarter v1.36.0
 
-### Улучшения v1.35.0
-- **Ещё более точные эмпирические формулы параметров**: уточнены A/мм (steel ~36+38, Al ~50+35, SS ~28+55), улучшен динамический travel speed с учётом позиции, более точный HI с эффективностью процесса, multi-pass рекомендации для >6мм.
-- **Расширенная диагностика**: добавлены battery/mastering lost, TCP error, following error (1445), выше confidence, больше related checks.
-- Новые daily tips по multi-pass, TCP, battery, HI.
-- Версия 1.35.0.
+### Улучшения v1.36.0
+- **Полная реализация SmartGuide.kt** (ранее был пустой плейсхолдер):
+  - Эмпирический калькулятор: A/мм по материалу (steel/Al/SS), диаметру проволоки, позиции, типу соединения; HI с эффективностью; multi-pass >6 мм; полярность, газ, WFS, confidence.
+  - Диагностика: battery/mastering lost, TCP error, following error (1445), дефекты сварки (пористость, холодные трещины, подрез) + fuzzy matching по ключевым словам.
+  - Ранжированный поиск, related, SM-2+ nextBestAction (учёт weak categories, quiz history, ease factors, интервалы).
+  - Daily tips, адаптивный квиз из реальных checks/legend, сертификат.
+- Версия 1.36.0. Слой теперь рабочий и максимально умный в рамках офлайн-приложения.
 
 ### Сохранено из предыдущих
 - Диагностика кодов/симптомов + дефекты сварки.
-- Калькулятор с HI, наплавкой, газом, полярностью, preheat/interpass.
+- Калькулятор с HI, наплавкой, газом, полярностью.
 - SM-2+ интервалы, поиск, квиз из реальных шагов, daily tips, nextBestAction.
 
 ### Дальнейшие автономные улучшения
