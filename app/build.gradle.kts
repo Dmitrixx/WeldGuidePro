@@ -11,8 +11,8 @@ android {
         applicationId = "com.weldguide.pro"
         minSdk = 26
         targetSdk = 34
-        versionCode = 40
-        versionName = "1.40.0"
+        versionCode = 41
+        versionName = "1.41.0"
     }
 
     buildTypes {
