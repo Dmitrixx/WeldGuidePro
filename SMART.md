@@ -1,14 +1,14 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-10-31) — maximally smarter v1.36.0
+## Обновлено AI (2026-10-31) — maximally smarter v1.37.0
 
-### Улучшения v1.36.0
-- **Полная реализация SmartGuide.kt** (ранее был пустой плейсхолдер):
-  - Эмпирический калькулятор: A/мм по материалу (steel/Al/SS), диаметру проволоки, позиции, типу соединения; HI с эффективностью; multi-pass >6 мм; полярность, газ, WFS, confidence.
-  - Диагностика: battery/mastering lost, TCP error, following error (1445), дефекты сварки (пористость, холодные трещины, подрез) + fuzzy matching по ключевым словам.
-  - Ранжированный поиск, related, SM-2+ nextBestAction (учёт weak categories, quiz history, ease factors, интервалы).
-  - Daily tips, адаптивный квиз из реальных checks/legend, сертификат.
-- Версия 1.36.0. Слой теперь рабочий и максимально умный в рамках офлайн-приложения.
+### Улучшения v1.37.0
+- **Улучшенный SmartGuide.kt**:
+  - Уточнённые эмпирические формулы калькулятора (A/мм, позиционные факторы, joint, multi-pass >5 мм, preheat, HI, WFS, confidence).
+  - Расширенная диагностика: +E-STOP/safety (1100), spatter, incomplete fusion + better fuzzy.
+  - Новая функция `predictIssues` по параметрам.
+  - Улучшенный ранжированный поиск, related, SM-2, nextBestAction, daily tips.
+- Версия 1.37.0. Слой стал ещё умнее.
 
 ### Сохранено из предыдущих
 - Диагностика кодов/симптомов + дефекты сварки.
