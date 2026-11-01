@@ -1,17 +1,16 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-01) — v1.50.0 enhanced SmartGuide + goal optimization
+## Обновлено AI (2026-11-01) — v1.51.0
 
-### Улучшения v1.50.0
-- **SmartGuide стал ещё точнее**:
-  - Уточнены amp/mm для материалов, добавлены Inconel и brass.
-  - Новая функция optimizeForGoal: min_HI, max_speed, min_spatter, root_pass.
-  - Расширены daily tips (Inconel, multi-pass cleaning, stick-out, high-speed).
-  - Улучшен risk scoring baseline.
-- Калькулятор UI: выбор цели оптимизации + новые материалы.
-- Версия 1.50.0 / versionCode 50.
+### Улучшения v1.51.0
+- Калькулятор принимает цель: balanced, min_hi, max_speed, min_spatter, root_pass. Цель меняет ток и скорость хода, а не только текст.
+- Материалы Inconel и латунь реально участвуют в А/мм, газе и рисках (до этого были только в описании).
+- TIG алюминия и магния: полярность AC, а не ошибочный DCEN.
+- Диагностика закрывает трещины, брызги, непровар, подачу, деформацию, шлак, нестабильную дугу и учебные коды 1024/1025.
+- Новые советы дня про AC, E-STOP и цинк.
+- Оцинковка больше не попадает в ветку алюминия из-за подстроки «al».
 
-### Дальнейшие автономные улучшения
-- Больше кодов ошибок KUKA в diagnose, интеграция оптимизации в симулятор, дополнительные процедуры, adaptive learning improvements, UI polish, offline predictive tips.
+### Граница
+Учебные ориентиры. Это не WPS и не каталог сообщений KSS.
 
 **Не заменяет официальную документацию KUKA.**
