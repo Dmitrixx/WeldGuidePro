@@ -131,9 +131,11 @@ fun HomeScreen(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Материал: $material")
-                    Row { listOf("steel", "stainless", "aluminum").forEach { m ->
-                        FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
-                    } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { 
+                        listOf("steel", "stainless", "aluminum", "hsla", "galvanized").forEach { m ->
+                            FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
+                        } 
+                    }
                     Text("Процесс: $process")
                     Row { listOf("MIG", "TIG", "FCAW").forEach { p ->
                         FilterChip(selected = process == p, onClick = { process = p }, label = { Text(p) })
@@ -143,7 +145,7 @@ fun HomeScreen(
                         FilterChip(selected = position == p, onClick = { position = p }, label = { Text(p) })
                     } }
                     Text("Тип соединения: $jointType")
-                    Row { listOf("butt", "fillet").forEach { j ->
+                    Row { listOf("butt", "fillet", "lap").forEach { j ->
                         FilterChip(selected = jointType == j, onClick = { jointType = j }, label = { Text(j) })
                     } }
                     OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
@@ -161,6 +163,8 @@ fun HomeScreen(
                         Text(r.polarityNote, fontSize = 12.sp)
                         Text(r.adjustmentHint, fontSize = 12.sp, color = KukaOrange)
                         Text(r.pulseNote, fontSize = 12.sp, color = KukaOrange)
+                        if (r.multiPassNote.isNotBlank()) Text(r.multiPassNote, fontSize = 12.sp, color = KukaOrange)
+                        if (r.optimizationTips.isNotBlank()) Text("Советы: ${r.optimizationTips}", fontSize = 12.sp, color = Success)
                         Text("Уверенность: ${r.confidence}", fontSize = 11.sp, color = TextSecondary)
                     }
                 }
@@ -182,7 +186,7 @@ fun HomeScreen(
             title = { Text("Диагностика по симптомам / коду") },
             text = {
                 Column {
-                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, cold, following, TCP, battery)") })
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, undercut, crack, TCP)") })
                     diagResult?.let { d ->
                         Spacer(Modifier.height(8.dp))
                         Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
