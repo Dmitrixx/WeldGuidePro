@@ -1,15 +1,17 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-01) — v1.49.0 enhanced SmartGuide
+## Обновлено AI (2026-11-01) — v1.50.0 enhanced SmartGuide + goal optimization
 
-### Улучшения v1.49.0
-- **SmartGuide стал ещё точнее и умнее**:
-  - Калькулятор: уточнённые amp/mm (сталь 37, al 45, stainless 33 и др.), лучший расчёт HI, travel speed, multi-pass с cap, interpass notes, расширенные optimization tips по материалу/позиции, riskScore с больше факторов, confidence до 96%.
-  - Добавлены дополнительные daily tips по чистоте, pulse, multi-pass.
-  - Улучшенные gas/stick-out/преднагрев рекомендации.
-- Версия 1.49.0 / versionCode 49.
+### Улучшения v1.50.0
+- **SmartGuide стал ещё точнее**:
+  - Уточнены amp/mm для материалов, добавлены Inconel и brass.
+  - Новая функция optimizeForGoal: min_HI, max_speed, min_spatter, root_pass.
+  - Расширены daily tips (Inconel, multi-pass cleaning, stick-out, high-speed).
+  - Улучшен risk scoring baseline.
+- Калькулятор UI: выбор цели оптимизации + новые материалы.
+- Версия 1.50.0 / versionCode 50.
 
 ### Дальнейшие автономные улучшения
-- Интеграция в симулятор, больше процедур KRL, UI, офлайн-логика рекомендаций, дополнительные коды ошибок KUKA.
+- Больше кодов ошибок KUKA в diagnose, интеграция оптимизации в симулятор, дополнительные процедуры, adaptive learning improvements, UI polish, offline predictive tips.
 
 **Не заменяет официальную документацию KUKA.**
