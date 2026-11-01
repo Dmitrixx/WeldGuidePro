@@ -133,7 +133,7 @@ fun HomeScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Материал: $material")
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass").forEach { m ->
+                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass", "monel", "hastelloy", "carbon", "tool").forEach { m ->
                             FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
                         }
                     }
@@ -150,7 +150,7 @@ fun HomeScreen(
                         FilterChip(selected = jointType == j, onClick = { jointType = j }, label = { Text(j) })
                     } }
                     Text("Цель оптимизации: $goal")
-                    Row { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass").forEach { g ->
+                    Row { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion").forEach { g ->
                         FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g) })
                     } }
                     OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
@@ -195,7 +195,7 @@ fun HomeScreen(
             title = { Text("Диагностика по симптомам / коду") },
             text = {
                 Column {
-                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, 106, 314, пористость, undercut, crack, TCP, wire feed)") })
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, 106, 314, пористость, undercut, crack, TCP, wire feed, lack of fusion, overlap)") })
                     diagResult?.let { d ->
                         Spacer(Modifier.height(8.dp))
                         Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
