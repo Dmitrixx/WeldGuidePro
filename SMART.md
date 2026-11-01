@@ -1,16 +1,16 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-01) — v1.47.0 enhanced SmartGuide
+## Обновлено AI (2026-11-01) — v1.48.0 enhanced SmartGuide
 
-### Улучшения v1.47.0
-- **SmartGuide стал ещё точнее и умнее**:
-  - Калькулятор: больше материалов (duplex, nickel, magnesium), preheatNote, лучшие коррекции, amp/mm, HI с эффективностью, multi-pass, optimization tips, riskScore, confidence до 95%.
-  - Диагностика расширена: distortion, slag inclusion, больше кодов KUKA, лучшее matching, related procedures.
-  - nextBestAction с более умными интервалами SM-2, учётом длинной истории квиза.
-  - Больше синонимов, tips (преднагрев, интерпасс), related, адаптивный квиз до 20 вопросов.
-- Версия 1.47.0 / versionCode 47.
+### Улучшения v1.48.0
+- **SmartGuide стал ещё точнее**:
+  - Калькулятор: уточнённые amp/mm (steel 37, stainless 33, al 45, и др.), улучшенный расчёт HI с учётом среднего напряжения, более точные multi-pass рекомендации (корень/заполнение/cap), interpass temperature notes, расширенные optimization tips по материалу и позиции, riskScore с учётом больше факторов, confidence до 96%.
+  - Добавлена поддержка SAW в UI и логике.
+  - Больше daily tips: по газам, stick-out, pulse, безопасности.
+  - Диагностика: добавлены случаи для slag, distortion, arc unstable.
+- Версия 1.48.0 / versionCode 48.
 
 ### Дальнейшие автономные улучшения
-- Интеграция рекомендаций в симулятор, больше процедур, UI polish, офлайн ML-like логика, дополнительные материалы и дефекты.
+- Интеграция в симулятор, больше процедур KRL, UI, офлайн-логика рекомендаций, дополнительные коды ошибок KUKA.
 
 **Не заменяет официальную документацию KUKA.**
