@@ -137,7 +137,7 @@ fun HomeScreen(
                         } 
                     }
                     Text("Процесс: $process")
-                    Row { listOf("MIG", "TIG", "FCAW").forEach { p ->
+                    Row { listOf("MIG", "TIG", "FCAW", "SAW").forEach { p ->
                         FilterChip(selected = process == p, onClick = { process = p }, label = { Text(p) })
                     } }
                     Text("Позиция: $position")
