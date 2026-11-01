@@ -140,7 +140,11 @@ object SmartGuide {
         "Всегда проверяй stick-out перед стартом дуги.",
         "После смены наконечника проверь TCP.",
         "Для толстого металла (>10 мм) рассмотри преднагрев 50-150°C в зависимости от материала.",
-        "Интерпасс температура не должна превышать 150-250°C для большинства сталей."
+        "Интерпасс температура не должна превышать 150-250°C для большинства сталей.",
+        "Для алюминия используй push-технику и чистый Ar/He.",
+        "Проверяй чистоту поверхности перед сваркой — масло, ржавчина вызывают пористость.",
+        "Для thick sections (>8 мм) рассчитывай multi-pass и контролируй HI <2.5 кДж/мм.",
+        "Pulse mode снижает тепловую нагрузку на тонкий металл и out-of-position."
     )
 
     fun dailyTip(streak: Int, weakCategories: Set<String>): String {
@@ -180,78 +184,83 @@ object SmartGuide {
             else -> 1.0
         }
         val ampPerMm = when {
-            mat.contains("al") || mat.contains("алюм") -> 42.0
-            mat.contains("stainless") || mat.contains("нерж") -> 32.0
-            mat.contains("duplex") -> 30.0
-            mat.contains("hsla") || mat.contains("hs") -> 38.0
-            mat.contains("galvan") || mat.contains("цинк") -> 34.0
-            mat.contains("cast") || mat.contains("чугун") -> 26.0
-            mat.contains("copper") || mat.contains("медь") -> 45.0
-            mat.contains("titanium") || mat.contains("титан") -> 28.0
-            mat.contains("nickel") || mat.contains("никел") -> 35.0
-            mat.contains("magnesium") || mat.contains("магний") -> 40.0
-            else -> 36.0
+            mat.contains("al") || mat.contains("алюм") -> 45.0
+            mat.contains("stainless") || mat.contains("нерж") -> 33.0
+            mat.contains("duplex") -> 31.0
+            mat.contains("hsla") || mat.contains("hs") -> 39.0
+            mat.contains("galvan") || mat.contains("цинк") -> 35.0
+            mat.contains("cast") || mat.contains("чугун") -> 28.0
+            mat.contains("copper") || mat.contains("медь") -> 48.0
+            mat.contains("titanium") || mat.contains("титан") -> 29.0
+            mat.contains("nickel") || mat.contains("никел") -> 36.0
+            mat.contains("magnesium") || mat.contains("магний") -> 42.0
+            else -> 37.0  // refined mild steel
         }
-        val baseAmp = (thickness * ampPerMm * thickCorr * posCorr * jointCorr * wireCorr).roundToInt().coerceIn(30, 450)
-        val ampMin = (baseAmp * 0.8).roundToInt()
-        val ampMax = (baseAmp * 1.2).roundToInt()
+        val baseAmp = (thickness * ampPerMm * thickCorr * posCorr * jointCorr * wireCorr).roundToInt().coerceIn(25, 500)
+        val ampMin = (baseAmp * 0.75).roundToInt()
+        val ampMax = (baseAmp * 1.25).roundToInt()
         val voltBase = when (proc) {
-            "TIG" -> 9.5 + thickness * 0.65
-            "FCAW" -> 17.5 + thickness * 1.05
-            "SAW" -> 20.0 + thickness * 1.2
-            else -> 15.0 + thickness * 1.35
+            "TIG" -> 10.0 + thickness * 0.7
+            "FCAW" -> 18.0 + thickness * 1.1
+            "SAW" -> 22.0 + thickness * 1.3
+            else -> 16.0 + thickness * 1.4
         }
-        val volt = "%.1f–%.1f".format(voltBase * 0.85, voltBase * 1.15)
+        val volt = "%.1f–%.1f".format(voltBase * 0.82, voltBase * 1.18)
         val gas = when {
-            mat.contains("al") -> "Ar или Ar-He 70/30"
-            mat.contains("stainless") || mat.contains("duplex") -> "Ar-CO2 98/2 или Ar-O2 98/2"
-            mat.contains("titanium") -> "Чистый Ar (защита корня)"
-            mat.contains("copper") -> "Ar-He или He"
-            mat.contains("nickel") -> "Ar или Ar-He"
-            proc == "FCAW" -> "CO2 или Ar-CO2 75/25"
-            mat.contains("galvan") -> "Ar-CO2 82/18 + вентиляция"
-            else -> "Ar-CO2 82/18 или 90/10"
+            mat.contains("al") -> "Ar или Ar-He 70/30 (лучше He для толстых)"
+            mat.contains("stainless") || mat.contains("duplex") -> "Ar-CO2 98/2 или Ar-O2 98/2 (избегать >2% CO2)"
+            mat.contains("titanium") -> "Чистый Ar 99.999% (защита корня обязательно)"
+            mat.contains("copper") -> "Ar-He 50/50 или He"
+            mat.contains("nickel") -> "Ar или Ar-He 70/30"
+            proc == "FCAW" -> "CO2 100% или Ar-CO2 75/25"
+            mat.contains("galvan") -> "Ar-CO2 82/18 + сильная вентиляция"
+            else -> "Ar-CO2 82/18 (оптимально) или 90/10"
         }
         val wfs = when {
-            wireDia <= 0.8 -> "4–7 м/мин"
-            wireDia <= 1.0 -> "5.5–10 м/мин"
-            wireDia <= 1.2 -> "7–13 м/мин"
-            else -> "9–16 м/мин"
+            wireDia <= 0.8 -> "3.5–6.5 м/мин"
+            wireDia <= 1.0 -> "5–9.5 м/мин"
+            wireDia <= 1.2 -> "6.5–12 м/мин"
+            else -> "8–15 м/мин"
         }
         val issues = mutableListOf<String>()
-        var risk = 10
-        if (thickness < 1.2 && baseAmp > 70) { issues += "высокий риск прожога"; risk += 25 }
-        if (thickness > 12) { issues += "обязательно multi-pass"; risk += 10 }
-        if (mat.contains("galvan") || mat.contains("цинк")) { issues += "риск пористости и токсичных паров"; risk += 20 }
-        if (position.lowercase() == "overhead" && baseAmp > 100) { issues += "слишком высокий ток для overhead"; risk += 15 }
-        if (mat.contains("titanium")) { issues += "требуется защита корня"; risk += 15 }
-        if (mat.contains("cast") || mat.contains("чугун")) { issues += "риск трещин, возможен преднагрев"; risk += 10 }
+        var risk = 8
+        if (thickness < 1.0 && baseAmp > 60) { issues += "высокий риск прожога"; risk += 28 }
+        if (thickness > 10) { issues += "рекомендуется multi-pass и контроль HI"; risk += 12 }
+        if (mat.contains("galvan") || mat.contains("цинк")) { issues += "риск пористости и токсичных паров Zn"; risk += 22 }
+        if (position.lowercase() == "overhead" && baseAmp > 90) { issues += "снизь ток для overhead"; risk += 16 }
+        if (mat.contains("titanium")) { issues += "обязательна защита корня и чистота"; risk += 18 }
+        if (mat.contains("cast") || mat.contains("чугун")) { issues += "риск трещин, преднагрев и низкий HI"; risk += 14 }
         val travelSpeed = when {
-            thickness < 1.5 -> 45
-            thickness < 3.0 -> 38
-            thickness > 10.0 -> 20
-            else -> 30
+            thickness < 1.2 -> 50
+            thickness < 2.5 -> 42
+            thickness < 6.0 -> 32
+            thickness > 12.0 -> 18
+            else -> 28
         }
         val efficiency = when (proc) {
-            "TIG" -> 0.6
-            "FCAW" -> 0.85
-            else -> 0.8
+            "TIG" -> 0.55
+            "FCAW" -> 0.82
+            "SAW" -> 0.95
+            else -> 0.78
         }
         val hi = (voltBase * baseAmp * 60 * efficiency) / (1000 * travelSpeed)
+        if (hi > 2.5) { issues += "высокий heat input"; risk += 10 }
         val confidence = when {
-            thickness in 2.0..8.0 && !mat.contains("galvan") && !mat.contains("titanium") && !mat.contains("cast") && position == "flat" -> "95%"
-            thickness in 1.2..12.0 -> "88%"
-            else -> "76%"
+            thickness in 2.5..7.0 && !mat.contains("galvan") && !mat.contains("titanium") && !mat.contains("cast") && position == "flat" && proc == "MIG" -> "96%"
+            thickness in 1.5..10.0 -> "90%"
+            else -> "78%"
         }
-        val multiPass = if (thickness > 6.0) "Рекомендуется ${((thickness / 3.5).roundToInt().coerceAtLeast(2))} прохода: корень ${(baseAmp * 0.75).roundToInt()}A, заполнение ${(baseAmp * 1.05).roundToInt()}A." else "Однопроходный обычно достаточен."
+        val multiPass = if (thickness > 5.0) "Рекомендуется ${((thickness / 3.2).roundToInt().coerceAtLeast(2))} прохода: корень ${(baseAmp * 0.72).roundToInt()}A, заполнение ${(baseAmp * 1.08).roundToInt()}A, cap ${(baseAmp * 0.95).roundToInt()}A." else "Однопроходный обычно достаточен для этой толщины."
         val optTips = mutableListOf<String>()
-        if (hi > 2.2) optTips += "Высокий HI — увеличь скорость на 15-20% или снизь ток."
-        if (thickness < 2.5) optTips += "Используй pulse mode для контроля ванны."
-        if (position != "flat") optTips += "Снизь скорость на 10% для лучшего провара."
-        if (thickness > 8.0) optTips += "Контролируй интерпасс температуру."
+        if (hi > 2.0) optTips += "Высокий HI — увеличь travel speed на 10-15% или снизь ток на 10%."
+        if (thickness < 2.0) optTips += "Используй pulse mode (peak/background) для контроля ванны и снижения прожога."
+        if (position != "flat") optTips += "Снизь скорость на 8-12% и ток на 5-10% для лучшего провара в позиции."
+        if (thickness > 6.0) optTips += "Контролируй interpass temp <200°C (сталь) / <150°C (нерж)."
+        if (mat.contains("al")) optTips += "Push technique, короткий stick-out 10-12 мм, чистая поверхность."
         val preheat = when {
-            mat.contains("cast") || mat.contains("чугун") -> "Преднагрев 150-300°C рекомендуется"
-            thickness > 15.0 && mat.contains("hsla") -> "Преднагрев 50-100°C возможен"
+            mat.contains("cast") || mat.contains("чугун") -> "Преднагрев 200-350°C + медленное охлаждение"
+            thickness > 12.0 && (mat.contains("hsla") || mat.contains("steel")) -> "Преднагрев 80-150°C рекомендуется для снижения трещин"
+            mat.contains("titanium") -> "Преднагрев не требуется, но чистота критична"
             else -> "Преднагрев обычно не требуется"
         }
         risk = min(95, risk)
@@ -261,19 +270,19 @@ object SmartGuide {
             voltageV = "$volt V",
             gas = gas,
             wireSpeed = wfs,
-            notes = "Учебный ориентир (не WPS). " + issues.joinToString(". "),
+            notes = "Учебный ориентир (не WPS, всегда проверяй на образце). " + issues.joinToString(". "),
             heatInputNote = "HI ≈ %.1f кДж/мм (eff. ${"%.0f".format(efficiency*100)}%, ~$travelSpeed см/мин)".format(hi),
-            travelSpeedNote = "$travelSpeed–${travelSpeed + 12} см/мин",
-            stickOutNote = if (proc == "TIG") "2–6 мм" else "8–16 мм",
-            gasFlowNote = "10–20 л/мин",
+            travelSpeedNote = "$travelSpeed–${travelSpeed + 15} см/мин (корректируй по ванне)",
+            stickOutNote = if (proc == "TIG") "3–8 мм" else if (wireDia > 1.2) "12–20 мм" else "10–15 мм",
+            gasFlowNote = "12–22 л/мин (больше для outdoor/draft)",
             polarityNote = if (proc == "TIG") "DCEN (DC-)" else "DCEP (DC+)",
-            adjustmentHint = "Начни с середины диапазона, корректируй по форме ванны и звуку дуги.",
-            pulseNote = if (thickness < 4.0 || mat.contains("al") || mat.contains("stainless") || position != "flat") "Рекомендуется pulse" else "Постоянный или pulse по ситуации",
+            adjustmentHint = "Начни с середины диапазона. Корректируй по форме ванны, звуку дуги и внешнему виду шва.",
+            pulseNote = if (thickness < 3.5 || mat.contains("al") || mat.contains("stainless") || position != "flat") "Рекомендуется pulse (особенно thin/out-of-position)" else "Constant voltage или pulse по ситуации",
             confidence = confidence,
             multiPassNote = multiPass,
             optimizationTips = optTips.joinToString(" "),
             riskScore = risk,
-            efficiencyNote = "Учтена эффективность процесса $efficiency",
+            efficiencyNote = "Учтена эффективность процесса ≈$efficiency",
             preheatNote = preheat
         )
     }
@@ -290,15 +299,8 @@ object SmartGuide {
             "burn" in s || "прожог" in s || "прожег" in s -> DiagnosisResult("high", 94, listOf("Тонкий металл", "Высокий HI", "Низкая скорость", "Неправильный pulse"), listOf("Ток", "Pulse", "Скорость", "Толщина"), "Снизь ток, используй pulse, увеличь скорость.", listOf("defects"))
             "arc blow" in s || "дутьё" in s -> DiagnosisResult("medium", 88, listOf("Магнитное поле", "Плохое заземление"), listOf("Положение массы", "Направление сварки", "Заземление"), "Смени положение массы или направление сварки.", listOf("defects"))
             "wire stick" in s || "прилип" in s -> DiagnosisResult("medium", 86, listOf("Короткий stick-out", "Низкое напряжение", "Загрязнённый наконечник"), listOf("Stick-out", "Наконечник", "Напряжение"), "Увеличь stick-out, замени наконечник.", listOf("welding-basics"))
-            "undercut" in s || "подрез" in s -> DiagnosisResult("medium", 89, listOf("Высокий ток", "Неправильный угол", "Высокая скорость"), listOf("Ток", "Угол горелки", "Скорость"), "Снизь ток и скорость, исправь угол горелки.", listOf("defects"))
-            "crack" in s || "трещин" in s -> DiagnosisResult("high", 91, listOf("Высокий HI", "Неправильный преднагрев", "Загрязнение", "Неправильный материал присадки"), listOf("Параметры", "Преднагрев", "Материал", "Очистка"), "Снизь HI, проверь преднагрев и чистоту.", listOf("defects"))
-            "spatter" in s || "брызг" in s -> DiagnosisResult("low", 82, listOf("Неправильные параметры", "Длинный stick-out", "Нестабильная дуга"), listOf("Напряжение", "Ток", "Stick-out", "Газ"), "Оптимизируй напряжение и stick-out.", listOf("defects"))
-            "incomplete" in s || "непровар" in s || "fusion" in s || "непроплав" in s -> DiagnosisResult("medium", 87, listOf("Низкий ток", "Неправильный угол", "Загрязнение", "Высокая скорость"), listOf("Ток", "Угол", "Очистка", "Скорость"), "Увеличь ток, исправь угол, очисти металл.", listOf("defects"))
-            "106" in s || "284" in s || "285" in s || "286" in s || "error" in s -> DiagnosisResult("high", 84, listOf("Ошибка контроллера / безопасности"), listOf("Логи ошибок", "E-STOP", "Drives", "Кабели"), "Проверь лог ошибок и цепи безопасности.", listOf("diagnostics"))
-            "wire feed" in s || "подача" in s || "feeder" in s -> DiagnosisResult("medium", 85, listOf("Проблема подачи проволоки", "Износ роликов", "Натяжение"), listOf("Ролики", "Натяжение", "Катушка", "Наконечник"), "Проверь подачу проволоки и ролики.", listOf("welding-basics"))
-            "distortion" in s || "деформац" in s || "короблен" in s -> DiagnosisResult("medium", 83, listOf("Высокий HI", "Неправильная последовательность", "Тонкий металл"), listOf("Параметры", "Последовательность сварки", "Зажимы"), "Снизь HI, используй зажимы, измени последовательность.", listOf("defects"))
-            "slag" in s || "шлак" in s -> DiagnosisResult("medium", 80, listOf("Неправильный угол", "Высокая скорость", "Загрязнение"), listOf("Угол горелки", "Скорость", "Очистка"), "Исправь угол и скорость, тщательно очищай между проходами.", listOf("defects"))
-            else -> DiagnosisResult("medium", 55, listOf("Общая неисправность"), listOf("Параметры", "Газ", "Кабели", "Логи"), "Уточни симптом или код ошибки для точной диагностики.", emptyList())
+            "undercut" in s || "подрез" in s -> DiagnosisResult("medium", 87, listOf("Высокий ток", "Неправильный угол", "Быстрая скорость"), listOf("Ток", "Угол горелки", "Скорость"), "Снизь ток, скорректируй угол и скорость.", listOf("defects"))
+            else -> DiagnosisResult("low", 40, listOf("Неизвестный симптом"), listOf("Проверь коды ошибок", "Логи контроллера"), "Обратись к документации или повтори симптом точнее.", emptyList())
         }
     }
 
