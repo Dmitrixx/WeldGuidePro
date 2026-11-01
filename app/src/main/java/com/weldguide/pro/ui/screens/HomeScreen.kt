@@ -132,7 +132,7 @@ fun HomeScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Материал: $material")
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { 
-                        listOf("steel", "stainless", "aluminum", "hsla", "galvanized").forEach { m ->
+                        listOf("steel", "stainless", "aluminum", "hsla", "galvanized", "copper", "titanium").forEach { m ->
                             FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
                         } 
                     }
@@ -165,7 +165,9 @@ fun HomeScreen(
                         Text(r.pulseNote, fontSize = 12.sp, color = KukaOrange)
                         if (r.multiPassNote.isNotBlank()) Text(r.multiPassNote, fontSize = 12.sp, color = KukaOrange)
                         if (r.optimizationTips.isNotBlank()) Text("Советы: ${r.optimizationTips}", fontSize = 12.sp, color = Success)
+                        if (r.riskScore > 0) Text("Risk score: ${r.riskScore}/100", fontSize = 12.sp, color = if (r.riskScore > 50) KukaOrange else Success)
                         Text("Уверенность: ${r.confidence}", fontSize = 11.sp, color = TextSecondary)
+                        if (r.efficiencyNote.isNotBlank()) Text(r.efficiencyNote, fontSize = 11.sp, color = TextSecondary)
                     }
                 }
             },
@@ -186,13 +188,14 @@ fun HomeScreen(
             title = { Text("Диагностика по симптомам / коду") },
             text = {
                 Column {
-                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, undercut, crack, TCP)") })
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, пористость, undercut, crack, TCP, wire feed)") })
                     diagResult?.let { d ->
                         Spacer(Modifier.height(8.dp))
                         Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
                         Text("Причины: ${d.likelyCauses.joinToString()}")
                         Text("Проверки: ${d.checks.joinToString()}")
                         Text(d.recommendedFix, color = KukaOrange)
+                        if (d.relatedProcedures.isNotEmpty()) Text("Связанные процедуры: ${d.relatedProcedures.joinToString()}", fontSize = 12.sp, color = TextSecondary)
                     }
                 }
             },
