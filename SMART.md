@@ -1,16 +1,17 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-02) — v1.55.0 full SmartGuide implementation
+## Обновлено AI (2026-11-02) — v1.56.0 enhanced SmartGuide
 
-### Улучшения v1.55.0
-- Полностью реализован SmartGuide.kt (ранее был стуб):
-  - recommendWeldParams + optimizeForGoal (min_HI, max_speed, min_spatter, root_pass, min_distortion, min_porosity, min_crack) с эмпирическими формулами тока/напряжения/WFS, коррекциями позиции/соединению, HI, riskScore, preheat, multi-pass.
-  - Материалы: 22+ включая bronze/invar.
-  - diagnose по симптомам/кодам (310, crack, undercut, TCP, wire feed...).
-  - Поиск, nextBestAction (SM-2 + weak categories), dailyTip, related, адаптивный квиз, сертификат, updateSm2.
-- versionCode 55 / 1.55.0.
+### Улучшения v1.56.0
+- Улучшенные формулы HI (на основе скорости перемещения по позиции), тока, напряжения и WFS.
+- Новые материалы: maraging, superalloy, austenitic, ferritic.
+- Расширенная диагностика: 284/285, black screen, collision, lack of fusion и др.
+- Поиск с синонимами (пористость↔porosity, трещина↔crack и т.д.).
+- Новые цели оптимизации: max_penetration, min_hydrogen.
+- Предиктивные tips на основе HI, более точный riskScore, уверенность до 96%.
+- versionCode 56 / 1.56.0.
 
 ### Дальнейшие автономные улучшения
-- Расширение процедур, интеграция в симулятор, более точные модели, UI polish, предиктивные tips.
+- Расширение процедур, интеграция в симулятор, более точные эмпирические модели, UI polish, предиктивные tips.
 
 **Не заменяет официальную документацию KUKA.**
