@@ -133,7 +133,7 @@ fun HomeScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Материал: $material")
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass", "monel", "hastelloy", "carbon", "tool", "zircon", "tantalum", "cobalt").forEach { m ->
+                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass", "monel", "hastelloy", "carbon", "tool", "zircon", "tantalum", "cobalt", "bronze", "invar").forEach { m ->
                             FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
                         }
                     }
@@ -150,7 +150,7 @@ fun HomeScreen(
                         FilterChip(selected = jointType == j, onClick = { jointType = j }, label = { Text(j) })
                     } }
                     Text("Цель оптимизации: $goal")
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity").forEach { g ->
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity", "min_crack").forEach { g ->
                         FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g) })
                     } }
                     OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
