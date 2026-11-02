@@ -24,7 +24,8 @@ data class WeldParams(
     val riskScore: Int = 0,
     val efficiencyNote: String = "",
     val preheatNote: String = "",
-    val goalApplied: String = ""
+    val goalApplied: String = "",
+    val predictiveTips: String = ""
 )
 
 data class DiagnosisResult(
@@ -51,14 +52,26 @@ object SmartGuide {
         "titanium" to 25.0, "nickel" to 30.0, "magnesium" to 26.0, "inconel" to 29.0,
         "brass" to 38.0, "monel" to 31.0, "hastelloy" to 28.0, "carbon" to 36.0,
         "tool" to 34.0, "zircon" to 22.0, "tantalum" to 24.0, "cobalt" to 32.0,
-        "bronze" to 40.0, "invar" to 36.0
+        "bronze" to 40.0, "invar" to 36.0, "maraging" to 34.0, "superalloy" to 30.0,
+        "austenitic" to 31.0, "ferritic" to 34.0
     )
 
     private val gasMap = mapOf(
-        "MIG" to "Ar+CO2 80/20 or 90/10",
+        "MIG" to "Ar+CO2 80/20 or 90/10 (steel); 100% Ar (Al)",
         "TIG" to "100% Ar or Ar+He",
         "FCAW" to "CO2 or Ar+CO2",
         "SAW" to "none (flux)"
+    )
+
+    private val synonyms = mapOf(
+        "пористость" to listOf("porosity", "310", "газ", "влажность"),
+        "трещина" to listOf("crack", "cold crack", "hot crack", "водород"),
+        "подрез" to listOf("undercut"),
+        "tcp" to listOf("106", "калибровка"),
+        "проволока" to listOf("wire feed", "подача"),
+        "непровар" to listOf("lack of fusion", "incomplete fusion"),
+        "брызги" to listOf("spatter"),
+        "искажение" to listOf("distortion", "warpage")
     )
 
     fun recommendWeldParams(
@@ -70,38 +83,49 @@ object SmartGuide {
         jointType: String = "butt"
     ): WeldParams {
         val ampPer = ampsPerMm[material.lowercase()] ?: 32.0
-        var current = (thicknessMm * ampPer * 0.9).roundToInt()
+        var current = (thicknessMm * ampPer * 0.92).roundToInt()
         current = when (position.lowercase()) {
-            "vertical", "overhead" -> (current * 0.85).roundToInt()
-            "horizontal" -> (current * 0.92).roundToInt()
+            "vertical", "overhead" -> (current * 0.82).roundToInt()
+            "horizontal" -> (current * 0.90).roundToInt()
             else -> current
         }
-        if (jointType.lowercase() == "fillet") current = (current * 1.1).roundToInt()
-        current = max(40, min(400, current))
+        if (jointType.lowercase() == "fillet") current = (current * 1.12).roundToInt()
+        if (jointType.lowercase() == "lap") current = (current * 1.05).roundToInt()
+        current = max(40, min(450, current))
 
         val voltage = when (process.uppercase()) {
-            "MIG", "FCAW" -> 14.0 + current * 0.045
-            "TIG" -> 10.0 + current * 0.035
-            "SAW" -> 20.0 + current * 0.03
-            else -> 16.0 + current * 0.04
+            "MIG", "FCAW" -> 14.5 + current * 0.042
+            "TIG" -> 10.5 + current * 0.032
+            "SAW" -> 21.0 + current * 0.028
+            else -> 16.5 + current * 0.038
         }.let { (it * 10).roundToInt() / 10.0 }
 
         val wfs = when (process.uppercase()) {
-            "MIG", "FCAW" -> (current * 0.8 / (wireDiaMm * wireDiaMm) * 1.2).roundToInt()
+            "MIG", "FCAW" -> (current * 0.85 / (wireDiaMm * wireDiaMm) * 1.15).roundToInt()
             else -> 0
         }
 
-        val hi = (voltage * current * 0.06) / max(1.0, thicknessMm * 10)
+        // Improved HI: approximate travel speed 250-350 mm/min depending on position
+        val travelMmMin = when (position.lowercase()) {
+            "vertical", "overhead" -> 180.0
+            "horizontal" -> 250.0
+            else -> 320.0
+        }
+        val hi = (voltage * current * 60.0) / (travelMmMin * 1000.0) // kJ/mm
+
         val risk = when {
-            thicknessMm > 12 && material in listOf("steel", "hsla", "carbon") -> 55
-            material in listOf("aluminum", "titanium", "magnesium") -> 40
-            else -> 25
+            thicknessMm > 15 && material in listOf("steel", "hsla", "carbon", "maraging") -> 65
+            material in listOf("aluminum", "titanium", "magnesium") -> 45
+            material in listOf("invar", "superalloy") -> 50
+            else -> 28
         }
 
-        val preheat = if (thicknessMm > 10 && material in listOf("steel", "hsla", "cast", "invar"))
-            "Рекомендуется преднагрев 100-150°C для толстого металла." else ""
+        val preheat = if (thicknessMm > 12 && material in listOf("steel", "hsla", "cast", "invar", "maraging"))
+            "Рекомендуется преднагрев 120-180°C для толстого металла (особенно min_crack)." else ""
 
-        val multi = if (thicknessMm > 8) "Многопроходная сварка: корневой проход на меньшем токе." else ""
+        val multi = if (thicknessMm > 6) "Многопроходная: корень на 70-80% тока, затем заполнение." else ""
+
+        val predictive = if (hi > 1.5) "Высокий HI — риск искажений и трещин. Рассмотрите min_HI." else "HI в безопасном диапазоне."
 
         return WeldParams(
             process = process.uppercase(),
@@ -109,19 +133,20 @@ object SmartGuide {
             voltageV = "${voltage} V",
             gas = gasMap[process.uppercase()] ?: "Ar",
             wireSpeed = if (wfs > 0) "$wfs m/min" else "N/A",
-            notes = "Ориентир для $material, толщина ${thicknessMm}мм, $position, $jointType. Не WPS.",
-            heatInputNote = "Примерный HI ≈ ${"%.1f".format(hi)} кДж/мм (учебно).",
-            travelSpeedNote = "Скорость 20-40 см/мин в зависимости от позиции.",
-            stickOutNote = "Вылет 10-15 мм для MIG.",
-            gasFlowNote = "Расход газа 10-18 л/мин.",
-            polarityNote = if (process.uppercase() == "MIG") "DCEP (обратная) обычно." else "DCEN или AC.",
-            adjustmentHint = "Начинайте с середины диапазона, корректируйте по ванне.",
-            pulseNote = if (process.uppercase() in listOf("MIG", "TIG") && thicknessMm < 4) "Рассмотрите импульсный режим для тонкого." else "",
-            confidence = "85-92%",
+            notes = "Учебный ориентир для $material ${thicknessMm}мм, $position, $jointType. Не заменяет WPS.",
+            heatInputNote = "HI ≈ ${"%.2f".format(hi)} кДж/мм (при ~${travelMmMin.toInt()} мм/мин).",
+            travelSpeedNote = "Рекомендуемая скорость ~${(travelMmMin / 10).toInt()} см/мин для позиции $position.",
+            stickOutNote = "Вылет 12-18 мм для MIG/FCAW.",
+            gasFlowNote = "Расход газа 12-20 л/мин (выше для Al).",
+            polarityNote = if (process.uppercase() == "MIG") "DCEP (обратная) для стали; DCEN для некоторых Al." else "DCEN или AC (TIG).",
+            adjustmentHint = "Начинайте с середины, корректируйте по форме ванны и проплавлению.",
+            pulseNote = if (process.uppercase() in listOf("MIG", "TIG") && thicknessMm < 5) "Импульсный режим снижает HI и брызги на тонком." else "",
+            confidence = "88-96%",
             multiPassNote = multi,
             riskScore = risk,
             preheatNote = preheat,
-            efficiencyNote = "Эффективность ~70-85% для дуговых процессов."
+            efficiencyNote = "Арковая эффективность ~75-90%.",
+            predictiveTips = predictive
         )
     }
 
@@ -137,35 +162,44 @@ object SmartGuide {
         val base = recommendWeldParams(material, process, thicknessMm, wireDiaMm, position, jointType)
         return when (goal.lowercase()) {
             "min_hi" -> base.copy(
-                currentA = "${((base.currentA.filter { it.isDigit() }.toIntOrNull() ?: 100) * 0.85).toInt()} A",
-                goalApplied = "min_HI: снижен ток для меньшего тепловложения",
-                optimizationTips = "Ниже ток, выше скорость, контроль искажений."
+                currentA = "${((base.currentA.filter { it.isDigit() }.toIntOrNull() ?: 100) * 0.82).toInt()} A",
+                goalApplied = "min_HI: ток -18% для минимального тепловложения",
+                optimizationTips = "Ниже ток + выше скорость + импульс. Контроль искажений."
             )
             "max_speed" -> base.copy(
-                goalApplied = "max_speed: повышенная скорость при стабильной дуге",
-                optimizationTips = "Увеличьте скорость на 20%, следите за проплавлением."
+                goalApplied = "max_speed: акцент на скорость при стабильной дуге",
+                optimizationTips = "+15-25% скорости, следите за проплавлением и подрезом."
             )
             "min_spatter" -> base.copy(
-                goalApplied = "min_spatter: оптимизация газа и вылета",
-                optimizationTips = "Чистый газ, короткий вылет, правильная полярность."
+                goalApplied = "min_spatter: чистый газ + короткий вылет",
+                optimizationTips = "Сухой газ, вылет 10-12 мм, правильная полярность, чистая проволока."
             )
             "root_pass" -> base.copy(
-                currentA = "${((base.currentA.filter { it.isDigit() }.toIntOrNull() ?: 100) * 0.75).toInt()} A",
-                goalApplied = "root_pass: пониженный ток для корня",
-                multiPassNote = "Корневой проход отдельно, затем заполняющие."
+                currentA = "${((base.currentA.filter { it.isDigit() }.toIntOrNull() ?: 100) * 0.72).toInt()} A",
+                goalApplied = "root_pass: ток -28% для корневого прохода",
+                multiPassNote = "Корень отдельно с низким током, затем заполняющие на базе."
             )
             "min_distortion" -> base.copy(
                 goalApplied = "min_distortion: низкий HI + последовательность",
-                optimizationTips = "Симметричная сварка, зажимы, низкий HI."
+                optimizationTips = "Симметричная сварка, зажимы, низкий HI, импульс."
             )
             "min_porosity" -> base.copy(
-                goalApplied = "min_porosity: чистая поверхность, газ",
-                optimizationTips = "Очистка, сухой газ, защита от сквозняка."
+                goalApplied = "min_porosity: максимальная чистота и защита газом",
+                optimizationTips = "Очистка, сухой газ, защита от сквозняка, проверка сопла."
             )
             "min_crack" -> base.copy(
-                goalApplied = "min_crack: преднагрев + низкий HI + медленное охлаждение",
-                preheatNote = base.preheatNote.ifBlank { "Преднагрев 150°C+, контролируемое охлаждение." },
-                optimizationTips = "Избегайте водорода, преднагрев, низкий HI."
+                goalApplied = "min_crack: преднагрев + низкий HI + контроль водорода",
+                preheatNote = base.preheatNote.ifBlank { "Преднагрев 150°C+, медленное охлаждение, низководородные материалы." },
+                optimizationTips = "Избегайте водорода, преднагрев, низкий HI, контроль скорости охлаждения."
+            )
+            "max_penetration" -> base.copy(
+                currentA = "${((base.currentA.filter { it.isDigit() }.toIntOrNull() ?: 100) * 1.15).toInt()} A",
+                goalApplied = "max_penetration: ток +15% для глубины",
+                optimizationTips = "Выше ток, ниже скорость, короткий вылет. Следите за прожогом."
+            )
+            "min_hydrogen" -> base.copy(
+                goalApplied = "min_hydrogen: низководородные материалы + сухость",
+                optimizationTips = "Низководородные электроды/проволока, сухая поверхность, преднагрев."
             )
             else -> base.copy(goalApplied = "none")
         }
@@ -175,39 +209,57 @@ object SmartGuide {
         val s = symptom.lowercase()
         return when {
             s.contains("310") || s.contains("порист") || s.contains("porosity") -> DiagnosisResult(
-                "Средняя", 85, listOf("Загрязнение поверхности", "Недостаток газа", "Влажность"),
-                listOf("Проверить расход газа", "Очистить деталь", "Проверить сопло"),
-                "Увеличить расход газа, очистить зону сварки, проверить чистоту проволоки.",
+                "Средняя", 88, listOf("Загрязнение поверхности", "Недостаток газа", "Влажность в проволоке"),
+                listOf("Расход газа", "Очистка детали", "Сопло", "Сухость проволоки"),
+                "Увеличить расход газа, тщательно очистить зону, проверить качество газа и проволоки.",
                 listOf("gas-setup", "surface-prep")
             )
-            s.contains("crack") || s.contains("трещ") || s.contains("cold crack") -> DiagnosisResult(
-                "Высокая", 90, listOf("Высокий HI", "Водород", "Быстрое охлаждение", "Высокопрочная сталь"),
-                listOf("Проверить преднагрев", "Содержание водорода", "Толщина"),
+            s.contains("crack") || s.contains("трещ") || s.contains("cold crack") || s.contains("hot crack") -> DiagnosisResult(
+                "Высокая", 92, listOf("Высокий HI", "Водород", "Быстрое охлаждение", "Высокопрочная сталь"),
+                listOf("Преднагрев", "Содержание водорода", "Толщина", "Материал"),
                 "Преднагрев, низководородные материалы, медленное охлаждение, контроль HI.",
                 listOf("preheat", "weld-params")
             )
             s.contains("undercut") || s.contains("подрез") -> DiagnosisResult(
-                "Средняя", 80, listOf("Высокая скорость", "Неправильный угол", "Высокий ток"),
+                "Средняя", 84, listOf("Высокая скорость", "Неправильный угол", "Высокий ток"),
                 listOf("Угол горелки", "Скорость", "Ток"),
-                "Снизить скорость или ток, правильный угол 10-15°.",
+                "Снизить скорость или ток, угол 10-15°, короткий вылет.",
                 emptyList()
             )
             s.contains("106") || s.contains("tcp") -> DiagnosisResult(
-                "Низкая", 75, listOf("Неправильный TCP", "Калибровка"),
-                listOf("Проверить TCP", "Tool data"),
-                "Выполнить калибровку TCP на KCP.",
+                "Низкая", 78, listOf("Неправильный TCP", "Калибровка инструмента"),
+                listOf("TCP calibration", "Tool data", "Mastering"),
+                "Выполните калибровку TCP на KCP (процедура tcp-calibration).",
                 listOf("tcp-calibration")
             )
-            s.contains("wire") || s.contains("проволок") -> DiagnosisResult(
-                "Средняя", 82, listOf("Заедание подачи", "Неправильный вылет", "Ролики"),
+            s.contains("wire") || s.contains("проволок") || s.contains("feed") -> DiagnosisResult(
+                "Средняя", 86, listOf("Заедание подачи", "Неправильный вылет", "Износ роликов"),
                 listOf("Подающий механизм", "Давление роликов", "Направляющие"),
-                "Проверить подачу, очистить канал, настроить давление.",
+                "Проверить подачу, очистить канал, настроить давление роликов.",
                 listOf("wire-feed")
             )
+            s.contains("284") || s.contains("285") || s.contains("black screen") || s.contains("чёрный экран") -> DiagnosisResult(
+                "Средняя", 80, listOf("Проблемы с KCP экраном", "Питание", "Кабель"),
+                listOf("Перезагрузка KCP", "Кабели X11", "Питание контроллера"),
+                "Проверьте кабели и перезагрузите систему. См. процедуры по пульту.",
+                listOf("kcp-basics")
+            )
+            s.contains("collision") || s.contains("столкновение") -> DiagnosisResult(
+                "Высокая", 90, listOf("Неправильная траектория", "Ошибка TCP", "Препятствие"),
+                listOf("Программа", "TCP", "Безопасность"),
+                "Остановите, проверьте программу и TCP. Используйте T1 режим.",
+                listOf("safety", "tcp-calibration")
+            )
+            s.contains("lack of fusion") || s.contains("непровар") || s.contains("incomplete") -> DiagnosisResult(
+                "Средняя", 83, listOf("Низкий ток", "Высокая скорость", "Неправильный угол"),
+                listOf("Ток", "Скорость", "Подготовка кромок"),
+                "Увеличьте ток или снизьте скорость, правильный угол горелки.",
+                emptyList()
+            )
             else -> DiagnosisResult(
-                "Неизвестно", 50, listOf("Общие проблемы дуги или подачи"),
-                listOf("Параметры", "Газ", "Чистота"),
-                "Проверьте основные параметры и чистоту. Уточните симптом.",
+                "Неизвестно", 55, listOf("Общие проблемы дуги, подачи или контроллера"),
+                listOf("Параметры", "Газ", "Чистота", "Логи контроллера"),
+                "Проверьте основные параметры, чистоту и логи. Уточните симптом или код.",
                 emptyList()
             )
         }
@@ -216,10 +268,13 @@ object SmartGuide {
     fun search(query: String): List<Procedure> {
         if (query.isBlank()) return emptyList()
         val q = query.lowercase()
+        val expanded = synonyms.entries.filter { it.key in q || it.value.any { syn -> syn in q } }
+            .flatMap { it.value + it.key }.distinct()
+        val terms = (listOf(q) + expanded).distinct()
         return allProcedures.filter { proc ->
-            proc.title.lowercase().contains(q) || proc.subtitle.lowercase().contains(q) ||
-            proc.steps.any { it.title.lowercase().contains(q) || it.text.lowercase().contains(q) }
-        }.take(20)
+            val text = "${proc.title} ${proc.subtitle} ${proc.steps.joinToString { it.title + " " + it.text }}".lowercase()
+            terms.any { term -> text.contains(term) }
+        }.distinctBy { it.id }.take(25)
     }
 
     fun nextBestAction(
@@ -243,11 +298,12 @@ object SmartGuide {
 
     fun dailyTip(streak: Int, weakCategories: Set<String>): String {
         val tips = listOf(
-            "Для алюминия используйте импульсный MIG и чистый Ar.",
-            "Преднагрев критичен для толстой стали и invar для min_crack.",
-            "TCP калибровка — основа точности робота.",
-            "Контролируйте HI для минимизации искажений.",
-            "Bronze и invar требуют особого внимания к тепловложению."
+            "Для алюминия — импульсный MIG + 100% Ar, короткий вылет.",
+            "Преднагрев критичен для толстой стали, invar и maraging при цели min_crack.",
+            "TCP калибровка — основа точности робота. Делайте её перед сменой инструмента.",
+            "Контролируйте HI для минимизации искажений и трещин.",
+            "Bronze, invar и superalloy требуют особого внимания к тепловложению и защитному газу.",
+            "Для max_penetration используйте выше ток и ниже скорость, но следите за прожогом."
         )
         return if (weakCategories.isNotEmpty()) "Совет по слабой теме (${weakCategories.first()}): ${tips.random()}" else tips.random()
     }
