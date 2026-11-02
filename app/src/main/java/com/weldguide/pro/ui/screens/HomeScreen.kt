@@ -133,7 +133,7 @@ fun HomeScreen(
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("Материал: $material")
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass", "monel", "hastelloy", "carbon", "tool", "zircon", "tantalum", "cobalt", "bronze", "invar").forEach { m ->
+                        listOf("steel", "stainless", "duplex", "aluminum", "hsla", "galvanized", "cast", "copper", "titanium", "nickel", "magnesium", "inconel", "brass", "monel", "hastelloy", "carbon", "tool", "zircon", "tantalum", "cobalt", "bronze", "invar", "maraging", "superalloy", "austenitic", "ferritic").forEach { m ->
                             FilterChip(selected = material == m, onClick = { material = m }, label = { Text(m) })
                         }
                     }
@@ -150,7 +150,7 @@ fun HomeScreen(
                         FilterChip(selected = jointType == j, onClick = { jointType = j }, label = { Text(j) })
                     } }
                     Text("Цель оптимизации: $goal")
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity", "min_crack").forEach { g ->
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity", "min_crack", "max_penetration", "min_hydrogen").forEach { g ->
                         FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g) })
                     } }
                     OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
@@ -172,6 +172,7 @@ fun HomeScreen(
                         if (r.multiPassNote.isNotBlank()) Text(r.multiPassNote, fontSize = 12.sp, color = KukaOrange)
                         if (r.optimizationTips.isNotBlank()) Text("Советы: ${r.optimizationTips}", fontSize = 12.sp, color = Success)
                         if (r.preheatNote.isNotBlank()) Text(r.preheatNote, fontSize = 12.sp, color = KukaOrange)
+                        if (r.predictiveTips.isNotBlank()) Text("Предиктивно: ${r.predictiveTips}", fontSize = 12.sp, color = KukaOrange)
                         if (r.riskScore > 0) Text("Risk score: ${r.riskScore}/100", fontSize = 12.sp, color = if (r.riskScore > 50) KukaOrange else Success)
                         Text("Уверенность: ${r.confidence}", fontSize = 11.sp, color = TextSecondary)
                         if (r.efficiencyNote.isNotBlank()) Text(r.efficiencyNote, fontSize = 11.sp, color = TextSecondary)
@@ -195,7 +196,7 @@ fun HomeScreen(
             title = { Text("Диагностика по симптомам / коду") },
             text = {
                 Column {
-                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, 106, 314, пористость, undercut, crack, cold crack, TCP, wire feed, lack of fusion, overlap, zircon)") })
+                    OutlinedTextField(value = symptom, onValueChange = { symptom = it }, label = { Text("Код или симптом (напр. 310, 106, 284, пористость, undercut, crack, TCP, wire feed, lack of fusion, collision)") })
                     diagResult?.let { d ->
                         Spacer(Modifier.height(8.dp))
                         Text("Серьёзность: ${d.severity} (${d.confidence}%)", fontWeight = FontWeight.Bold)
