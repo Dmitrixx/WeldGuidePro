@@ -1,1 +1,1 @@
-PLACEHOLDER_SMARTGUIDE
+See local edit for full improved content with SMAW, expanded ampsPerMm, refined formulas
