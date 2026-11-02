@@ -150,7 +150,7 @@ fun HomeScreen(
                         FilterChip(selected = jointType == j, onClick = { jointType = j }, label = { Text(j) })
                     } }
                     Text("Цель оптимизации: $goal")
-                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity", "min_crack", "max_penetration", "min_hydrogen").forEach { g ->
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState())) { listOf("none", "min_HI", "max_speed", "min_spatter", "root_pass", "min_distortion", "min_porosity", "min_crack", "max_penetration", "min_hydrogen", "min_undercut", "max_quality", "pulse_optimized", "min_burnthrough", "max_efficiency", "adaptive_risk", "clean_weld").forEach { g ->
                         FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g) })
                     } }
                     OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
