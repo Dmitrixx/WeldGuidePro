@@ -55,7 +55,7 @@ fun HomeScreen(
 
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             item {
-                Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
                     Column(Modifier.padding(12.dp)) {
                         Text("Следующее действие", fontWeight = FontWeight.SemiBold, color = KukaOrange)
                         Text(nextAction, color = TextPrimary)
@@ -255,6 +255,9 @@ private fun CalculatorSection() {
                 if (r.wfs > 0) Text("WFS: ${r.wfs} м/мин")
                 r.depositionRate?.let { Text("Скорость наплавки: ~$it кг/ч", fontSize = 12.sp) }
                 r.recommendedStickoutMm?.let { Text("Рекоменд. stickout: ~$it мм", fontSize = 12.sp) }
+                r.polarity?.let { Text("Полярность: $it", fontSize = 12.sp) }
+                r.interpassMaxC?.let { Text("Межпроходная t max: ~$it °C", fontSize = 12.sp, color = Warning) }
+                r.fillerSuggestion?.let { Text("Присадка/электрод: $it", fontSize = 12.sp) }
                 Text("Риск: ${r.riskScore}/100 | Уверенность: ${r.confidence}%")
                 r.gasNote?.let { Text(it, fontSize = 12.sp, color = TextSecondary) }
                 r.passesSuggestion?.let { Text(it, fontSize = 12.sp, color = Warning) }
