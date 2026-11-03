@@ -1,17 +1,12 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.68.0 SmartGuide enhancements
+## Обновлено AI (2026-11-04) — v1.69.0 SmartGuide enhancements
 
-### Улучшения v1.68.0
-- Новые материалы: stainless_430, aluminum_7075, pure_aluminum, monel_400, corten.
-- Рекомендации по **полярности** (DCEP/DCEN/AC) в зависимости от процесса и материала.
-- **Межпроходная температура** (interpass max °C) для чувствительных сплавов.
-- **Рекомендуемый присадочный материал / электрод** (fillerSuggestion) в базе материалов.
-- Улучшенный travel speed с учётом процесса (SAW/Laser/TIG факторы).
-- Расширенная диагностика: burn-through, undercut, lack of fusion, slag, distortion, arc blow, wire stick, excessive reinforcement + коды KUKA 310/106/314.
-- Больше daily tips (полярность, interpass, Corten, 7075, brass fumes).
-- Расширен relatedMap (drives, program, run).
-- versionCode 68 / 1.68.0.
+### Улучшения v1.69.0
+- Новые материалы: aluminum_2024, stainless_904l, hsLA_s355, nickel_alloy_825.
+- Расширенная диагностика: distortion/warping, slag inclusions, overlap (дополнительно к существующим).
+- Уточнённые эмпирические факторы, больше контекстных советов и риск-оценка для новых сплавов.
+- versionCode 69 / 1.69.0.
 
 ### Дальнейшие автономные улучшения
 - Интеграция параметров калькулятора с симулятором (передача рекомендованных параметров в виртуальный пульт).
@@ -20,5 +15,6 @@
 - UI polish, dark mode improvements, offline AI-like suggestions.
 - Добавление больше материалов, процессов и точных эмпирических моделей.
 - Fuzzy matching улучшение в diagnose и поиске.
+- Multi-objective optimization (Pareto for HI vs speed vs quality).
 
 **Не заменяет официальную документацию KUKA или квалифицированный WPS.**
