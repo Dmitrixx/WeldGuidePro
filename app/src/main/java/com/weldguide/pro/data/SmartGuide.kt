@@ -27,7 +27,12 @@ object SmartGuide {
         "high_strength_s690" to MaterialSpec(29.0, 0.9..1.3, "HSLA structural. Match consumables, control HI and preheat.", "Ar/CO2", 7.85),
         "nickel_200" to MaterialSpec(24.0, 1.0..1.4, "Pure nickel. Low HI, stringer beads preferred.", "Ar", 8.90),
         "hastelloy_c276" to MaterialSpec(22.5, 1.1..1.5, "Nickel-moly. Excellent corrosion resistance. Low HI critical.", "Ar", 8.89),
-        "magnesium_az31" to MaterialSpec(30.0, 0.5..0.9, "Magnesium. Very reactive. Strict cleanliness and inert shielding. Low melting point.", "100% Ar or Ar/He", 1.77)
+        "magnesium_az31" to MaterialSpec(30.0, 0.5..0.9, "Magnesium. Very reactive. Strict cleanliness and inert shielding. Low melting point.", "100% Ar or Ar/He", 1.77),
+        "aluminum_5356" to MaterialSpec(34.5, 0.6..1.0, "Aluminum filler. Higher strength for 5xxx series. Pure Ar.", "100% Ar", 2.66),
+        "bronze_ph" to MaterialSpec(36.0, 0.8..1.2, "Phosphor bronze. Good conductivity. Ar or Ar/He.", "Ar or Ar/He", 8.8),
+        "brass" to MaterialSpec(35.0, 0.75..1.15, "Brass. Zinc fumes caution. Prefer TIG or careful MIG.", "Ar", 8.5),
+        "duplex_2507" to MaterialSpec(24.0, 1.05..1.45, "Super duplex. Even stricter HI control than 2205.", "Ar/N2 mix", 7.8),
+        "titanium_grade5" to MaterialSpec(21.0, 0.65..1.05, "Ti-6Al-4V. High strength titanium. Extreme cleanliness and shielding.", "100% Ar trailing", 4.43)
     )
 
     data class MaterialSpec(
@@ -120,6 +125,7 @@ object SmartGuide {
             "low_spatter" -> amps *= 0.95
             "high_quality" -> amps *= 0.97
             "low_distortion" -> amps *= 0.90
+            "pulsed" -> amps *= 0.88  // pulsed typically lower average current
         }
 
         amps = amps.coerceIn(40.0, 500.0)
@@ -137,7 +143,7 @@ object SmartGuide {
         val voltage = if (params.process.uppercase() == "LASER") 0.0 else voltBase.coerceIn(10.0, 45.0)
 
         // Travel speed based on goal
-        val travel = when (params.goal.lowercase()) {
+        val baseTravel = when (params.goal.lowercase()) {
             "max_speed" -> 650.0
             "min_hi" -> 480.0
             "root_pass" -> 180.0
@@ -145,8 +151,11 @@ object SmartGuide {
             "low_spatter" -> 300.0
             "high_quality" -> 280.0
             "low_distortion" -> 420.0
+            "pulsed" -> 380.0
             else -> 320.0
-        }.let { if (params.thicknessMm > 12) it * 0.85 else it }
+        }
+        val thicknessFactor = (1.0 - (params.thicknessMm - 5.0).coerceIn(-3.0, 15.0) * 0.015).coerceIn(0.7, 1.15)
+        val travel = (baseTravel * thicknessFactor).coerceIn(120.0, 800.0)
 
         // Heat input kJ/mm with process efficiency (EN 1011-1 style)
         val eta = processEfficiency(params.process)
@@ -188,6 +197,7 @@ object SmartGuide {
             tips.add("Critical cleanliness. Use dedicated tools and pure inert gas shielding. Avoid contamination.")
         if (params.process.uppercase() in listOf("PLASMA", "LASER")) tips.add("Plasma/Laser: ensure proper standoff, gas purity, and joint prep for keyhole or conduction mode. Laser is highly focused — precise alignment critical.")
         if (params.goal.lowercase() == "low_distortion") tips.add("Low distortion goal: use balanced sequencing, higher travel speed, and consider pulsed processes.")
+        if (params.goal.lowercase() == "pulsed") tips.add("Pulsed mode: helps control heat on thin sections and out-of-position welding. Average current lower than spray.")
         tips.add("Educational estimate only. Always follow approved WPS and qualified procedures.")
         tips.add("Heat input uses process efficiency factor (η=${eta}): net energy into the weld.")
 
@@ -338,7 +348,10 @@ object SmartGuide {
             "Laser welding requires precise joint fit-up and alignment due to small beam size.",
             "Magnesium is highly flammable when molten — ensure proper fire safety and inert atmosphere.",
             "Recommended stickout for MIG is typically 10-15 mm; longer increases voltage drop and spatter.",
-            "Use pulsed modes on thin aluminum and stainless to reduce heat input and distortion."
+            "Use pulsed modes on thin aluminum and stainless to reduce heat input and distortion.",
+            "For super duplex (2507) keep heat input even lower than standard duplex to preserve phase balance.",
+            "Bronze and brass welding: watch for zinc fumes; good ventilation essential. Prefer TIG.",
+            "Dynamic travel speed adjustment helps balance penetration and heat input across thickness ranges."
         )
         return tips.random()
     }
@@ -423,11 +436,33 @@ object SmartGuide {
                 "Reduce restraint and heat input",
                 "Avoid concave bead profiles"
             )
+            q.contains("burn through") || q.contains("прожог") || q.contains("прожигание") -> listOf(
+                "Reduce current or increase travel speed",
+                "Use pulsed mode or short-circuit for thin material",
+                "Improve heat sink or backing if possible",
+                "Check fit-up and gap"
+            )
+            q.contains("excessive reinforcement") || q.contains("избыточное усиление") || q.contains("convex") -> listOf(
+                "Increase travel speed or reduce WFS",
+                "Improve technique and angle",
+                "May indicate too cold process — adjust voltage/amps"
+            )
+            q.contains("undercut") || q.contains("подрез") -> listOf(
+                "Reduce current or travel speed slightly",
+                "Improve torch angle (more perpendicular)",
+                "Use proper weaving technique if applicable"
+            )
+            q.contains("lack of fusion") || q.contains("непровар") || q.contains("lack of penetration") || q.contains("непроплавление") -> listOf(
+                "Increase current or reduce travel speed",
+                "Improve joint preparation and cleanliness",
+                "Correct angle and stickout",
+                "Ensure adequate root opening if needed"
+            )
             else -> listOf(
                 "Review related procedures and parameters.",
                 "Consult approved WPS and qualified welder for specific diagnosis.",
                 "Check all basic variables: amps, volts, speed, gas, cleanliness, technique.",
-                "Try more specific keywords: porosity, undercut, lack of fusion, cracks, etc."
+                "Try more specific keywords: porosity, undercut, lack of fusion, cracks, burn through, etc."
             )
         }
     }

@@ -225,7 +225,7 @@ private fun CalculatorSection() {
 
             Text("Цель: $goal", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
             Row {
-                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration", "low_spatter", "high_quality", "low_distortion").forEach { g ->
+                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration", "low_spatter", "high_quality", "low_distortion", "pulsed").forEach { g ->
                     FilterChip(
                         selected = goal == g,
                         onClick = { goal = g },
