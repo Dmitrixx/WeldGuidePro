@@ -1,15 +1,15 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.65.0 SmartGuide enhancements
+## Обновлено AI (2026-11-03) — v1.66.0 SmartGuide enhancements
 
-### Улучшения v1.65.0
-- Расширена база материалов (stainless_309, aluminum_5052, aluminum_5083, nickel_200, hastelloy_c276).
-- Добавлена поддержка процесса Plasma в расчётах и tips.
-- Добавлен приблизительный deposition rate (кг/ч) для проволочных процессов.
-- Улучшена диагностика с contains-matching (fuzzy) и дополнительными советами.
-- Более точный confidence score на основе валидности входных данных.
-- Дополнительные цели оптимизации (high_quality) и daily tips.
-- versionCode 65 / 1.65.0.
+### Улучшения v1.66.0
+- Добавлены материалы: aluminum_4043, magnesium_az31.
+- Поддержка процесса LASER в расчётах, efficiency, tips и risk.
+- Депозиция на основе плотности материала (densityGcm3 в MaterialSpec).
+- Рекомендованный stickout для MIG/FCAW.
+- Новая цель low_distortion, расширенные daily tips и диагностика (hot cracking).
+- Улучшен расчёт HI для laser, более точный confidence.
+- versionCode 66 / 1.66.0.
 
 ### Дальнейшие автономные улучшения
 - Интеграция параметров калькулятора с симулятором.
