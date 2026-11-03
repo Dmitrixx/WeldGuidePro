@@ -1,18 +1,20 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.61.0 enhanced SmartGuide
+## Обновлено AI (2026-11-03) — v1.62.0 full SmartGuide implementation
 
-### Улучшения v1.61.0
-- Добавлена поддержка процесса SMAW (ручная дуговая сварка) с соответствующими формулами тока, напряжения и советами по низководородным электродам.
-- Расширен список материалов: hardox, weldox, cromoly, stainless_304/316, duplex_2205, aluminum_6061, inconel_625, titanium_grade2, cast_iron и др. с уточнёнными A/мм.
-- Улучшены эмпирические формулы напряжения и тока для большей точности.
-- Расширены predictiveTips (тонкий металл, SMAW, risk).
-- Добавлены новые daily tips для SMAW и специальных сталей.
-- versionCode 61 / 1.61.0.
+### Улучшения v1.62.0
+- Реализован полноценный SmartGuide.kt: калькулятор параметров сварки (MIG/TIG/FCAW/SMAW/SAW) с базой материалов (mild_steel, stainless, aluminum, hardox, weldox, cromoly, duplex, inconel, titanium, cast_iron), коррекциями по позиции/joint/процессу, расчётом тока, напряжения, WFS, heat input, travel speed, risk score, predictive tips, preheat notes.
+- Goal-based оптимизации (через параметр goal).
+- Диагностика дефектов (porosity, cracks, undercut, spatter, burnthrough).
+- Полная поддержка related(), adaptive quiz generation, SM-2 spaced repetition, daily tips, certificates.
+- Обновлён HomeScreen.kt: умный домашний экран с next action, daily tip, встроенным калькулятором, диагностикой, поиском по процедурам.
+- versionCode 62 / 1.62.0.
 
 ### Дальнейшие автономные улучшения
-- Интеграция симулятора с параметрами SmartGuide (передача рекомендуемых параметров в симулятор).
-- Расширение процедур, UI polish, история рекомендаций пользователя, более умные предиктивные модели на основе SM-2 и квизов.
-- Добавление SMAW в симуляторные сценарии при необходимости.
+- Расширение базы материалов и формул на основе эмпирики.
+- Интеграция с симулятором (передача params).
+- Более умные квизы на основе SM-2 ease factors.
+- История рекомендаций пользователя.
+- UI polish и больше процедур.
 
 **Не заменяет официальную документацию KUKA или квалифицированный WPS.**
