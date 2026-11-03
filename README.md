@@ -1,13 +1,13 @@
-# WeldGuide Pro 1.68.0 — офлайн-тренажёр KCP2 / KSS 5.x
+# WeldGuide Pro 1.69.0 — офлайн-тренажёр KCP2 / KSS 5.x
 
 Учебное Android-приложение с интерактивным виртуальным пультом KCP2, визуализацией шестикоординатного манипулятора, учебными сценариями KRL, офлайн-справочником по KUKA и **максимально умным слоем рекомендаций** (автономно улучшается).
 
 **Не официальный продукт KUKA.** Симулятор не подключается к реальному контроллеру и не управляет промышленным роботом. Он не заменяет руководство по установленной конфигурации, обучение оператора, оценку рисков или аппаратные цепи безопасности.
 
-## Умные функции (v1.68.0)
+## Умные функции (v1.69.0)
 
 - **Полноценный SmartGuide** (непрерывно улучшается автономно):
-  - Калькулятор параметров сварки (MIG/TIG/FCAW/SMAW/SAW/Plasma/Laser) с расширенной базой материалов (включая aluminum_7075, pure_aluminum, stainless_430, monel_400, corten и др.).
+  - Калькулятор параметров сварки (MIG/TIG/FCAW/SMAW/SAW/Plasma/Laser) с расширенной базой материалов (включая aluminum_2024, stainless_904l, hsLA_s355, nickel_alloy_825, aluminum_7075, pure_aluminum, stainless_430, monel_400, corten и др.).
   - **Полярность** (DCEP/DCEN/AC), **межпроходная температура**, **рекомендуемый присадочный материал/электрод**.
   - Ток, напряжение, WFS, тепловложение с КПД (EN 1011-1), travel speed, deposition rate, stickout, risk score, tips, preheat, gas, multi-pass.
   - Goal-based optimization (min HI, max speed, root pass, max penetration, low spatter, high quality, low distortion, pulsed).
