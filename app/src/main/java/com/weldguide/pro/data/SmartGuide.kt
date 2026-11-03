@@ -4,13 +4,16 @@ import kotlin.math.*
 
 object SmartGuide {
 
-    // Enhanced materials database with more accurate empirical factors
+    // Expanded materials database with more accurate empirical factors and additional alloys
     private val materials = mapOf(
         "mild_steel" to MaterialSpec(32.0, 0.8..1.2, "Low carbon steel. Gas: Ar/CO2 mix or CO2. Filler: ER70S-6.", "Ar/CO2 80/20 or C25"),
         "stainless_304" to MaterialSpec(28.0, 0.9..1.3, "Austenitic stainless. Control interpass <150°C. Gas: Ar/He or tri-mix.", "Ar/2-5%CO2 or Ar/He"),
         "stainless_316" to MaterialSpec(27.0, 0.9..1.3, "Marine grade. Similar to 304, watch for hot cracking.", "Ar/2%O2 or Ar/CO2"),
         "stainless_321" to MaterialSpec(26.5, 0.9..1.3, "Stabilized stainless. Good for elevated temp service.", "Ar/CO2 or Ar/He"),
+        "stainless_309" to MaterialSpec(27.5, 0.9..1.3, "Dissimilar welding stainless. Higher ferrite for crack resistance.", "Ar/CO2"),
         "aluminum_6061" to MaterialSpec(35.0, 0.6..1.0, "Aluminum. AC TIG or pulse MIG. Clean thoroughly. Gas: pure Ar.", "100% Ar"),
+        "aluminum_5052" to MaterialSpec(34.0, 0.6..1.0, "Aluminum sheet. Good formability. Pure Ar.", "100% Ar"),
+        "aluminum_5083" to MaterialSpec(33.5, 0.65..1.05, "Marine aluminum. Higher strength. Clean critical.", "100% Ar"),
         "hardox" to MaterialSpec(31.0, 1.0..1.4, "Wear plate. Preheat for thick sections. Low HI preferred.", "Ar/CO2"),
         "weldox" to MaterialSpec(30.0, 0.9..1.3, "High strength structural. Match filler to strength.", "Ar/CO2"),
         "cromoly" to MaterialSpec(28.0, 0.8..1.2, "Chrome-moly. Preheat 150-200°C often required.", "Ar/CO2 or Ar"),
@@ -20,7 +23,9 @@ object SmartGuide {
         "cast_iron" to MaterialSpec(38.0, 1.2..1.6, "Cast iron. Special Ni electrodes or buttering. Slow cool.", "Special"),
         "mild_steel_pipe" to MaterialSpec(30.0, 0.85..1.15, "Pipe welding. Often 5G/6G positions.", "Ar/CO2"),
         "copper" to MaterialSpec(40.0, 0.7..1.1, "High conductivity. High amps, pure Ar or He mixes. Clean thoroughly.", "Ar or Ar/He"),
-        "high_strength_s690" to MaterialSpec(29.0, 0.9..1.3, "HSLA structural. Match consumables, control HI and preheat.", "Ar/CO2")
+        "high_strength_s690" to MaterialSpec(29.0, 0.9..1.3, "HSLA structural. Match consumables, control HI and preheat.", "Ar/CO2"),
+        "nickel_200" to MaterialSpec(24.0, 1.0..1.4, "Pure nickel. Low HI, stringer beads preferred.", "Ar"),
+        "hastelloy_c276" to MaterialSpec(22.5, 1.1..1.5, "Nickel-moly. Excellent corrosion resistance. Low HI critical.", "Ar")
     )
 
     data class MaterialSpec(
@@ -51,12 +56,14 @@ object SmartGuide {
         val confidence: Int,
         val preheatNote: String? = null,
         val gasNote: String? = null,
-        val passesSuggestion: String? = null
+        val passesSuggestion: String? = null,
+        val depositionRate: Double? = null // kg/h approx for wire processes
     )
 
     private fun processEfficiency(process: String): Double = when (process.uppercase()) {
         "TIG", "GTAW" -> 0.6
         "SAW" -> 1.0
+        "PLASMA" -> 0.7
         else -> 0.8 // MIG, GMAW, FCAW, SMAW
     }
 
@@ -90,6 +97,7 @@ object SmartGuide {
             "FCAW" -> 1.08
             "SAW" -> 1.15
             "MIG", "GMAW" -> 1.0
+            "PLASMA" -> 0.85
             else -> 1.0
         }
 
@@ -104,16 +112,18 @@ object SmartGuide {
             "max_penetration" -> amps *= 1.08
             "root_pass" -> amps *= 0.85
             "low_spatter" -> amps *= 0.95
+            "high_quality" -> amps *= 0.97
         }
 
         amps = amps.coerceIn(40.0, 500.0)
 
-        // Voltage estimation (empirical)
+        // Voltage estimation (empirical, refined)
         val voltBase = when (params.process.uppercase()) {
             "MIG", "GMAW", "FCAW" -> 16.0 + (amps / 45.0)
             "TIG", "GTAW" -> 10.0 + (amps / 35.0)
             "SMAW" -> 18.0 + (amps / 40.0)
             "SAW" -> 26.0 + (amps / 55.0)
+            "PLASMA" -> 20.0 + (amps / 40.0)
             else -> 18.0 + (amps / 50.0)
         }
         val voltage = voltBase.coerceIn(10.0, 45.0)
@@ -125,6 +135,7 @@ object SmartGuide {
             "root_pass" -> 180.0
             "max_penetration" -> 220.0
             "low_spatter" -> 300.0
+            "high_quality" -> 280.0
             else -> 320.0
         }.let { if (params.thicknessMm > 12) it * 0.85 else it }
 
@@ -138,6 +149,13 @@ object SmartGuide {
             else -> 0.0
         }
 
+        // Approximate deposition rate kg/h for wire (density ~7.85 for steel)
+        val deposition = if (wfs > 0) {
+            val area = Math.PI * (params.wireDiamMm / 2).pow(2) / 100 // mm2
+            val volumePerMin = area * wfs * 1000 // mm3/min
+            (volumePerMin * 7.85e-6 * 60).roundTo(2) // kg/h
+        } else null
+
         val tips = mutableListOf<String>()
         if (params.thicknessMm < 2.0) tips.add("Thin material: prefer short-circuit or pulsed mode, lower amps to avoid burn-through.")
         if (params.thicknessMm > 15.0) tips.add("Thick section: multi-pass recommended. Control interpass temperature.")
@@ -147,6 +165,7 @@ object SmartGuide {
             tips.add("Strict interpass temperature control (typically <150°C). Stringer beads preferred.")
         if (params.material.contains("aluminum") || params.material.contains("titanium"))
             tips.add("Critical cleanliness. Use dedicated tools and pure inert gas shielding.")
+        if (params.process.uppercase() in listOf("PLASMA", "LASER")) tips.add("Plasma/Laser: ensure proper standoff, gas purity, and joint prep for keyhole or conduction mode.")
         tips.add("Educational estimate only. Always follow approved WPS and qualified procedures.")
         tips.add("Heat input uses process efficiency factor (η=${eta}): net energy into the weld.")
 
@@ -154,7 +173,8 @@ object SmartGuide {
             params.thicknessMm < 1.5 -> 75
             hi > 3.0 -> 70
             params.position in listOf("3G", "4G", "5G", "6G") -> 60
-            params.material.contains("titanium") || params.material.contains("inconel") -> 55
+            params.material.contains("titanium") || params.material.contains("inconel") || params.material.contains("hastelloy") -> 55
+            params.material.contains("aluminum") && params.thicknessMm > 6 -> 45
             else -> 25
         }.coerceIn(10, 90)
 
@@ -163,6 +183,7 @@ object SmartGuide {
             params.material == "cromoly" || (params.material == "hardox" && params.thicknessMm > 12) -> "Preheat often required (check procedure, typically 100-200°C)."
             params.material == "cast_iron" -> "Preheat and slow cool strongly recommended for cast iron."
             params.material == "high_strength_s690" && params.thicknessMm > 15 -> "Preheat and controlled interpass for HSLA steels."
+            params.material.contains("duplex") && params.thicknessMm > 10 -> "Control preheat/interpass carefully for duplex to maintain phase balance."
             else -> null
         }
 
@@ -170,6 +191,11 @@ object SmartGuide {
             val estPasses = ((params.thicknessMm / 4.0).roundToInt()).coerceAtLeast(2)
             "Suggested multi-pass (~$estPasses passes) for thickness >8 mm."
         } else null
+
+        val conf = when {
+            params.material in materials.keys && params.thicknessMm in 1.0..30.0 -> 88
+            else -> 75
+        }
 
         return Recommendation(
             currentA = amps.roundTo(1),
@@ -179,10 +205,11 @@ object SmartGuide {
             travelSpeed = travel.roundTo(0),
             tips = tips,
             riskScore = risk,
-            confidence = 85,
+            confidence = conf,
             preheatNote = preheat,
             gasNote = "Recommended shielding: ${mat.recommendedGas}",
-            passesSuggestion = passes
+            passesSuggestion = passes,
+            depositionRate = deposition
         )
     }
 
@@ -195,15 +222,16 @@ object SmartGuide {
 
     fun materialNote(material: String): String = materials[material]?.note ?: "Unknown material"
 
-    // Expanded related procedures (based on typical training flow)
+    // Expanded related procedures
     private val relatedMap = mapOf(
         "kcp-overview" to listOf("mode-switch", "hmi-keys", "keypad-numpad"),
         "mode-switch" to listOf("kcp-overview", "drives", "safety"),
         "keypad-numpad" to listOf("kcp-overview", "hmi-keys", "program"),
         "hmi-keys" to listOf("kcp-overview", "program", "messages"),
         "welding-basics" to listOf("mig-params", "tig-params", "safety"),
-        "mig-params" to listOf("welding-basics", "diagnostics", "materials")
-        // Extend as more procedures are added
+        "mig-params" to listOf("welding-basics", "diagnostics", "materials"),
+        "diagnostics" to listOf("mig-params", "welding-basics", "safety"),
+        "materials" to listOf("mig-params", "welding-basics", "diagnostics")
     )
 
     fun related(procedureId: String): List<String> = relatedMap[procedureId] ?: emptyList()
@@ -277,80 +305,84 @@ object SmartGuide {
             "Net heat input accounts for process efficiency: lower for TIG, higher for SAW.",
             "For pipe positions (5G/6G) reduce current and use proper technique to control the puddle.",
             "Clean aluminum thoroughly with dedicated stainless brush to avoid porosity and lack of fusion.",
-            "Control interpass temperature strictly on duplex and austenitic stainless to maintain corrosion resistance."
+            "Control interpass temperature strictly on duplex and austenitic stainless to maintain corrosion resistance.",
+            "For plasma cutting or welding, maintain correct standoff distance and gas purity.",
+            "Deposition rate increases with larger wire diameter and higher WFS — balance with heat input.",
+            "Always confirm material certs and match filler metal chemistry for critical applications."
         )
         return tips.random()
     }
 
     fun diagnose(issue: String): List<String> {
-        return when (issue.lowercase().trim()) {
-            "porosity", "pores", "пористость", "поры" -> listOf(
+        val q = issue.lowercase().trim()
+        return when {
+            q.contains("porosity") || q.contains("pores") || q.contains("пористость") || q.contains("поры") -> listOf(
                 "Check shielding gas flow and coverage (no drafts)",
                 "Clean base metal thoroughly (oil, rust, paint, moisture)",
                 "Ensure wire/electrode is dry",
                 "Verify proper gas type and purity",
                 "Avoid excessive stickout or voltage"
             )
-            "cracks", "cracking", "трещины", "трещина" -> listOf(
+            q.contains("cracks") || q.contains("cracking") || q.contains("трещины") || q.contains("трещина") -> listOf(
                 "Check preheat and interpass temperature",
                 "Use correct filler metal matching base",
                 "Control cooling rate (avoid rapid cool on hardenable steels)",
                 "Reduce restraint or use proper joint design",
                 "For hydrogen cracking: low-H electrodes + bake + preheat"
             )
-            "undercut", "подрез" -> listOf(
+            q.contains("undercut") || q.contains("подрез") -> listOf(
                 "Reduce current or increase travel speed",
                 "Improve electrode/torch angle and technique",
                 "Avoid excessive weaving",
                 "Check voltage settings"
             )
-            "spatter", "брызги" -> listOf(
+            q.contains("spatter") || q.contains("брызги") -> listOf(
                 "Adjust voltage and inductance",
                 "Check polarity and contact tip condition",
                 "Clean workpiece and use anti-spatter",
                 "Optimize wire stickout"
             )
-            "burnthrough", "прожог", "burn through" -> listOf(
+            q.contains("burnthrough") || q.contains("прожог") || q.contains("burn through") -> listOf(
                 "Reduce amps significantly",
                 "Increase travel speed",
                 "Use pulsed mode or short-circuit transfer",
                 "Add backing if possible"
             )
-            "lack of fusion", "incomplete fusion", "непровар", "несплавление" -> listOf(
+            q.contains("lack of fusion") || q.contains("incomplete fusion") || q.contains("непровар") || q.contains("несплавление") -> listOf(
                 "Increase current or decrease travel speed",
                 "Improve joint preparation and fit-up",
                 "Correct torch angle",
                 "Clean surfaces thoroughly"
             )
-            "incomplete penetration", "lack of penetration", "непровар корня" -> listOf(
+            q.contains("incomplete penetration") || q.contains("lack of penetration") || q.contains("непровар корня") -> listOf(
                 "Increase current",
                 "Reduce travel speed",
                 "Improve joint geometry (root face, gap)",
                 "Use proper root technique"
             )
-            "slag inclusion", "шлак", "шлаковые включения" -> listOf(
+            q.contains("slag inclusion") || q.contains("шлак") || q.contains("шлаковые включения") -> listOf(
                 "Thorough interpass cleaning",
                 "Correct travel angle and speed",
                 "Avoid excessive weaving in some processes",
                 "Check electrode type"
             )
-            "distortion", "warpage", "деформация", "коробление" -> listOf(
+            q.contains("distortion") || q.contains("warpage") || q.contains("деформация") || q.contains("коробление") -> listOf(
                 "Reduce heat input (higher speed, pulsed, multi-pass balanced)",
                 "Use proper fixturing and sequencing",
                 "Preheat for uniform expansion",
                 "Consider backstepping or skip welding"
             )
-            "overlap", "cold lap", "нахлест" -> listOf(
+            q.contains("overlap") || q.contains("cold lap") || q.contains("нахлест") -> listOf(
                 "Increase current or reduce travel speed",
                 "Improve torch/electrode angle",
                 "Ensure proper joint fit-up and access"
             )
-            "crater crack", "crater", "трещина кратера" -> listOf(
+            q.contains("crater crack") || q.contains("crater") || q.contains("трещина кратера") -> listOf(
                 "Fill the crater properly at the end of the weld",
                 "Use crater fill function if available",
                 "Avoid stopping in the middle of the joint without filling"
             )
-            "arc strike", "зажиг дуги" -> listOf(
+            q.contains("arc strike") || q.contains("зажиг дуги") -> listOf(
                 "Avoid arc strikes outside the weld zone",
                 "Grind out any arc strikes on critical materials",
                 "Use proper starting technique"
@@ -358,7 +390,8 @@ object SmartGuide {
             else -> listOf(
                 "Review related procedures and parameters.",
                 "Consult approved WPS and qualified welder for specific diagnosis.",
-                "Check all basic variables: amps, volts, speed, gas, cleanliness, technique."
+                "Check all basic variables: amps, volts, speed, gas, cleanliness, technique.",
+                "Try more specific keywords: porosity, undercut, lack of fusion, cracks, etc."
             )
         }
     }
