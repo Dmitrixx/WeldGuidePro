@@ -33,16 +33,14 @@ fun HomeScreen(
     var showCalculator by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
 
-    // Simple next action suggestion
     val nextAction = remember(completedIds) {
         val unfinished = allProcedures.firstOrNull { it.id !in completedIds }
-        unfinished?.title ?: "Все процедуры пройдены! Повторите квиз."
+        unfinished?.title ?: "Все процедуры пройдены! Повторите квиз или изучите симулятор."
     }
 
     val dailyTip = remember { SmartGuide.dailyTip() }
 
     Column(Modifier.fillMaxSize()) {
-        // Top bar
         Surface(color = BgPanel) {
             Row(
                 Modifier.statusBarsPadding().padding(16.dp),
@@ -57,7 +55,6 @@ fun HomeScreen(
 
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             item {
-                // Next action card
                 Card(Modifier.fillMaxWidth().padding(vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
                     Column(Modifier.padding(12.dp)) {
                         Text("Следующее действие", fontWeight = FontWeight.SemiBold, color = KukaOrange)
@@ -69,7 +66,6 @@ fun HomeScreen(
             }
 
             item {
-                // Quick actions
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { showCalculator = !showCalculator }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Calculate, null)
@@ -140,41 +136,130 @@ private fun CalculatorSection() {
     var material by remember { mutableStateOf("mild_steel") }
     var thickness by remember { mutableStateOf("5.0") }
     var position by remember { mutableStateOf("1G") }
+    var joint by remember { mutableStateOf("butt") }
+    var wireDiam by remember { mutableStateOf("1.2") }
     var goal by remember { mutableStateOf("balanced") }
     var result by remember { mutableStateOf<SmartGuide.Recommendation?>(null) }
+
+    val materials = SmartGuide.materialKeys()
 
     Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("Калькулятор параметров сварки", fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            // Simplified inputs
-            OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина, мм") }, modifier = Modifier.fillMaxWidth())
-            // Process chips
-            Text("Процесс: $process")
-            Row {
+
+            OutlinedTextField(
+                value = thickness,
+                onValueChange = { thickness = it },
+                label = { Text("Толщина, мм") },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text("Процесс: $process", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("MIG", "TIG", "FCAW", "SMAW", "SAW").forEach { p ->
-                    FilterChip(selected = process == p, onClick = { process = p }, label = { Text(p) }, modifier = Modifier.padding(2.dp))
+                    FilterChip(
+                        selected = process == p,
+                        onClick = { process = p },
+                        label = { Text(p) },
+                        modifier = Modifier.padding(2.dp)
+                    )
                 }
             }
-            Text("Материал: $material")
-            // Add more materials as chips if needed
-            Button(onClick = {
-                val t = thickness.toDoubleOrNull() ?: 5.0
-                result = SmartGuide.calculate(
-                    SmartGuide.WeldParams(process, material, t, position, goal = goal)
+
+            Text("Материал: $material", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            var matExpanded by remember { mutableStateOf(false) }
+            ExposedDropdownMenuBox(expanded = matExpanded, onExpandedChange = { matExpanded = it }) {
+                OutlinedTextField(
+                    value = material,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Материал") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = matExpanded) },
+                    modifier = Modifier.menuAnchor().fillMaxWidth()
                 )
-            }) { Text("Рассчитать") }
+                ExposedDropdownMenu(expanded = matExpanded, onDismissRequest = { matExpanded = false }) {
+                    materials.forEach { mat ->
+                        DropdownMenuItem(
+                            text = { Text(mat) },
+                            onClick = {
+                                material = mat
+                                matExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            Text(SmartGuide.materialNote(material), fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(top = 2.dp))
+
+            Text("Позиция: $position", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            Row {
+                listOf("1G", "2G", "3G", "4G", "5G").forEach { p ->
+                    FilterChip(
+                        selected = position == p,
+                        onClick = { position = p },
+                        label = { Text(p) },
+                        modifier = Modifier.padding(2.dp)
+                    )
+                }
+            }
+
+            Text("Соединение: $joint", fontSize = 14.sp)
+            Row {
+                listOf("butt", "fillet", "lap").forEach { j ->
+                    FilterChip(
+                        selected = joint == j,
+                        onClick = { joint = j },
+                        label = { Text(j) },
+                        modifier = Modifier.padding(2.dp)
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = wireDiam,
+                onValueChange = { wireDiam = it },
+                label = { Text("Диаметр проволоки/электрода, мм") },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+            )
+
+            Text("Цель: $goal", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            Row {
+                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration").forEach { g ->
+                    FilterChip(
+                        selected = goal == g,
+                        onClick = { goal = g },
+                        label = { Text(g.replace("_", " ")) },
+                        modifier = Modifier.padding(2.dp)
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    val t = thickness.toDoubleOrNull() ?: 5.0
+                    val wd = wireDiam.toDoubleOrNull() ?: 1.2
+                    result = SmartGuide.calculate(
+                        SmartGuide.WeldParams(process, material, t, position, joint, wd, goal)
+                    )
+                },
+                modifier = Modifier.padding(top = 12.dp)
+            ) { Text("Рассчитать") }
 
             result?.let { r ->
-                Spacer(Modifier.height(8.dp))
-                Text("Ток: ${r.currentA} A", color = KukaOrange)
+                Spacer(Modifier.height(12.dp))
+                Text("Ток: ${r.currentA} A", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Напряжение: ${r.voltageV} V")
                 Text("Тепловложение: ${r.heatInput} kJ/mm")
-                Text("Скорость: ${r.travelSpeed} мм/мин")
+                Text("Скорость перемещения: ${r.travelSpeed} мм/мин")
+                if (r.wfs > 0) Text("WFS: ${r.wfs} м/мин")
                 Text("Риск: ${r.riskScore}/100")
-                r.tips.forEach { tip -> Text("• $tip", fontSize = 12.sp, color = TextSecondary) }
+                r.gasNote?.let { Text(it, fontSize = 12.sp, color = TextSecondary) }
+                r.passesSuggestion?.let { Text(it, fontSize = 12.sp, color = Warning) }
                 r.preheatNote?.let { Text(it, color = Warning) }
-                Text("Только учебная оценка. Не заменяет WPS.", fontSize = 10.sp, color = TextMuted)
+                Spacer(Modifier.height(4.dp))
+                r.tips.forEach { tip -> Text("• $tip", fontSize = 12.sp, color = TextSecondary) }
+                Text("Только учебная оценка. Не заменяет WPS.", fontSize = 10.sp, color = TextMuted, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -188,9 +273,18 @@ private fun DiagnosticsSection() {
     Card(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("Диагностика дефектов", fontWeight = FontWeight.Bold)
-            OutlinedTextField(value = issue, onValueChange = { issue = it }, label = { Text("Опишите проблему (porosity, cracks, spatter...)") }, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { tips = SmartGuide.diagnose(issue) }) { Text("Диагностировать") }
-            tips.forEach { tip -> Text("• $tip", color = TextPrimary) }
+            OutlinedTextField(
+                value = issue,
+                onValueChange = { issue = it },
+                label = { Text("Опишите проблему (porosity, cracks, undercut, lack of fusion...)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = { tips = SmartGuide.diagnose(issue) }, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Диагностировать")
+            }
+            tips.forEach { tip ->
+                Text("• $tip", color = TextPrimary, modifier = Modifier.padding(vertical = 2.dp))
+            }
         }
     }
 }
