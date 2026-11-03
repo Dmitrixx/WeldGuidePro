@@ -157,7 +157,7 @@ private fun CalculatorSection() {
 
             Text("Процесс: $process", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("MIG", "TIG", "FCAW", "SMAW", "SAW", "PLASMA").forEach { p ->
+                listOf("MIG", "TIG", "FCAW", "SMAW", "SAW", "PLASMA", "LASER").forEach { p ->
                     FilterChip(
                         selected = process == p,
                         onClick = { process = p },
@@ -225,7 +225,7 @@ private fun CalculatorSection() {
 
             Text("Цель: $goal", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
             Row {
-                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration", "low_spatter", "high_quality").forEach { g ->
+                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration", "low_spatter", "high_quality", "low_distortion").forEach { g ->
                     FilterChip(
                         selected = goal == g,
                         onClick = { goal = g },
@@ -254,6 +254,7 @@ private fun CalculatorSection() {
                 Text("Скорость перемещения: ${r.travelSpeed} мм/мин")
                 if (r.wfs > 0) Text("WFS: ${r.wfs} м/мин")
                 r.depositionRate?.let { Text("Скорость наплавки: ~$it кг/ч", fontSize = 12.sp) }
+                r.recommendedStickoutMm?.let { Text("Рекоменд. stickout: ~$it мм", fontSize = 12.sp) }
                 Text("Риск: ${r.riskScore}/100 | Уверенность: ${r.confidence}%")
                 r.gasNote?.let { Text(it, fontSize = 12.sp, color = TextSecondary) }
                 r.passesSuggestion?.let { Text(it, fontSize = 12.sp, color = Warning) }
