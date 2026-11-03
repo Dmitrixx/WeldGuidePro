@@ -1,20 +1,23 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.62.0 full SmartGuide implementation
+## Обновлено AI (2026-11-03) — v1.63.0 enhanced SmartGuide
 
-### Улучшения v1.62.0
-- Реализован полноценный SmartGuide.kt: калькулятор параметров сварки (MIG/TIG/FCAW/SMAW/SAW) с базой материалов (mild_steel, stainless, aluminum, hardox, weldox, cromoly, duplex, inconel, titanium, cast_iron), коррекциями по позиции/joint/процессу, расчётом тока, напряжения, WFS, heat input, travel speed, risk score, predictive tips, preheat notes.
-- Goal-based оптимизации (через параметр goal).
-- Диагностика дефектов (porosity, cracks, undercut, spatter, burnthrough).
-- Полная поддержка related(), adaptive quiz generation, SM-2 spaced repetition, daily tips, certificates.
-- Обновлён HomeScreen.kt: умный домашний экран с next action, daily tip, встроенным калькулятором, диагностикой, поиском по процедурам.
-- versionCode 62 / 1.62.0.
+### Улучшения v1.63.0
+- Значительно улучшен SmartGuide.kt:
+  - Расширенная база материалов с recommended gas, более точные amps/mm и notes.
+  - Более точные коррекции по позиции (включая 5G/6G), joint, process, wire diam, goal.
+  - Улучшенные расчёты напряжения, HI, WFS, risk score.
+  - Добавлены gasNote, passesSuggestion для толстых материалов, preheat notes.
+  - Расширенная диагностика дефектов (lack of fusion, incomplete penetration, slag, distortion и др., поддержка русских терминов).
+  - Улучшенные daily tips, adaptive quiz, SM-2.
+- Обновлён HomeScreen.kt: полноценный калькулятор с dropdown материалов, chips для позиции/joint/goal, отображение новых полей (gas, passes, WFS).
+- versionCode 63 / 1.63.0.
 
 ### Дальнейшие автономные улучшения
-- Расширение базы материалов и формул на основе эмпирики.
-- Интеграция с симулятором (передача params).
-- Более умные квизы на основе SM-2 ease factors.
-- История рекомендаций пользователя.
-- UI polish и больше процедур.
+- Интеграция параметров калькулятора с симулятором.
+- Более глубокая история и персонализация на основе SM-2 и quiz.
+- Расширение процедур и related mappings.
+- UI polish, dark mode improvements, offline AI-like suggestions.
+- Добавление больше материалов и процессов (laser, plasma notes).
 
 **Не заменяет официальную документацию KUKA или квалифицированный WPS.**
