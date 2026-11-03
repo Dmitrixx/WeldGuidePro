@@ -194,7 +194,7 @@ private fun CalculatorSection() {
 
             Text("Позиция: $position", fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             Row {
-                listOf("1G", "2G", "3G", "4G", "5G").forEach { p ->
+                listOf("1G", "2G", "3G", "4G", "5G", "6G").forEach { p ->
                     FilterChip(
                         selected = position == p,
                         onClick = { position = p },
@@ -225,7 +225,7 @@ private fun CalculatorSection() {
 
             Text("Цель: $goal", fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
             Row {
-                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration").forEach { g ->
+                listOf("balanced", "max_speed", "min_HI", "root_pass", "max_penetration", "low_spatter").forEach { g ->
                     FilterChip(
                         selected = goal == g,
                         onClick = { goal = g },
@@ -250,10 +250,10 @@ private fun CalculatorSection() {
                 Spacer(Modifier.height(12.dp))
                 Text("Ток: ${r.currentA} A", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Напряжение: ${r.voltageV} V")
-                Text("Тепловложение: ${r.heatInput} kJ/mm")
+                Text("Тепловложение: ${r.heatInput} kJ/mm (с КПД)")
                 Text("Скорость перемещения: ${r.travelSpeed} мм/мин")
                 if (r.wfs > 0) Text("WFS: ${r.wfs} м/мин")
-                Text("Риск: ${r.riskScore}/100")
+                Text("Риск: ${r.riskScore}/100 | Уверенность: ${r.confidence}%")
                 r.gasNote?.let { Text(it, fontSize = 12.sp, color = TextSecondary) }
                 r.passesSuggestion?.let { Text(it, fontSize = 12.sp, color = Warning) }
                 r.preheatNote?.let { Text(it, color = Warning) }
@@ -276,11 +276,11 @@ private fun DiagnosticsSection() {
             OutlinedTextField(
                 value = issue,
                 onValueChange = { issue = it },
-                label = { Text("Опишите проблему (porosity, cracks, undercut, lack of fusion...)") },
+                label = { Text("Опишите проблему (porosity, cracks, undercut, lack of fusion, overlap...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = { tips = SmartGuide.diagnose(issue) }, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Диагностировать")
+                Text("Диагностицировать")
             }
             tips.forEach { tip ->
                 Text("• $tip", color = TextPrimary, modifier = Modifier.padding(vertical = 2.dp))
