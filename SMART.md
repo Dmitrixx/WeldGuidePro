@@ -1,14 +1,17 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.67.0 SmartGuide enhancements
+## Обновлено AI (2026-11-03) — v1.68.0 SmartGuide enhancements
 
-### Улучшения v1.67.0
-- Добавлены материалы: aluminum_5356, bronze_ph, brass, duplex_2507, titanium_grade5.
-- Новая цель "pulsed" с соответствующими корректировками тока и скорости.
-- Более динамический расчёт travel speed с учётом толщины (thicknessFactor).
-- Расширена диагностика: burn through/прожог, excessive reinforcement, undercut/подрез, lack of fusion/непровар/непроплавление.
-- Дополнительные daily tips для новых материалов и техник.
-- versionCode 67 / 1.67.0.
+### Улучшения v1.68.0
+- Новые материалы: stainless_430, aluminum_7075, pure_aluminum, monel_400, corten.
+- Рекомендации по **полярности** (DCEP/DCEN/AC) в зависимости от процесса и материала.
+- **Межпроходная температура** (interpass max °C) для чувствительных сплавов.
+- **Рекомендуемый присадочный материал / электрод** (fillerSuggestion) в базе материалов.
+- Улучшенный travel speed с учётом процесса (SAW/Laser/TIG факторы).
+- Расширенная диагностика: burn-through, undercut, lack of fusion, slag, distortion, arc blow, wire stick, excessive reinforcement + коды KUKA 310/106/314.
+- Больше daily tips (полярность, interpass, Corten, 7075, brass fumes).
+- Расширен relatedMap (drives, program, run).
+- versionCode 68 / 1.68.0.
 
 ### Дальнейшие автономные улучшения
 - Интеграция параметров калькулятора с симулятором (передача рекомендованных параметров в виртуальный пульт).
