@@ -1,17 +1,15 @@
 # WeldGuide Pro — Smart layer (autonomous continuous improvement)
 
-## Обновлено AI (2026-11-03) — v1.63.0 enhanced SmartGuide
+## Обновлено AI (2026-11-03) — v1.64.0 SmartGuide enhancements
 
-### Улучшения v1.63.0
-- Значительно улучшен SmartGuide.kt:
-  - Расширенная база материалов с recommended gas, более точные amps/mm и notes.
-  - Более точные коррекции по позиции (включая 5G/6G), joint, process, wire diam, goal.
-  - Улучшенные расчёты напряжения, HI, WFS, risk score.
-  - Добавлены gasNote, passesSuggestion для толстых материалов, preheat notes.
-  - Расширенная диагностика дефектов (lack of fusion, incomplete penetration, slag, distortion и др., поддержка русских терминов).
-  - Улучшенные daily tips, adaptive quiz, SM-2.
-- Обновлён HomeScreen.kt: полноценный калькулятор с dropdown материалов, chips для позиции/joint/goal, отображение новых полей (gas, passes, WFS).
-- versionCode 63 / 1.63.0.
+### Улучшения v1.64.0
+- Точный расчёт теплового ввода (HI) с коэффициентом эффективности процесса (η по EN 1011-1: MIG/FCAW/SMAW ~0.8, TIG ~0.6, SAW ~1.0).
+- Расширена база материалов (copper, more stainless, high-strength variants).
+- Улучшенные коррекции тока/напряжения, дополнительные цели оптимизации.
+- Расширенная диагностика (добавлены overlap, crater cracks, arc strike, incomplete fusion variants, больше русских синонимов).
+- Больше daily tips и контекстных подсказок.
+- Обновлён HomeScreen: отображение confidence, лучше подсказки.
+- versionCode 64 / 1.64.0.
 
 ### Дальнейшие автономные улучшения
 - Интеграция параметров калькулятора с симулятором.

@@ -9,6 +9,7 @@ object SmartGuide {
         "mild_steel" to MaterialSpec(32.0, 0.8..1.2, "Low carbon steel. Gas: Ar/CO2 mix or CO2. Filler: ER70S-6.", "Ar/CO2 80/20 or C25"),
         "stainless_304" to MaterialSpec(28.0, 0.9..1.3, "Austenitic stainless. Control interpass <150°C. Gas: Ar/He or tri-mix.", "Ar/2-5%CO2 or Ar/He"),
         "stainless_316" to MaterialSpec(27.0, 0.9..1.3, "Marine grade. Similar to 304, watch for hot cracking.", "Ar/2%O2 or Ar/CO2"),
+        "stainless_321" to MaterialSpec(26.5, 0.9..1.3, "Stabilized stainless. Good for elevated temp service.", "Ar/CO2 or Ar/He"),
         "aluminum_6061" to MaterialSpec(35.0, 0.6..1.0, "Aluminum. AC TIG or pulse MIG. Clean thoroughly. Gas: pure Ar.", "100% Ar"),
         "hardox" to MaterialSpec(31.0, 1.0..1.4, "Wear plate. Preheat for thick sections. Low HI preferred.", "Ar/CO2"),
         "weldox" to MaterialSpec(30.0, 0.9..1.3, "High strength structural. Match filler to strength.", "Ar/CO2"),
@@ -17,7 +18,9 @@ object SmartGuide {
         "inconel_625" to MaterialSpec(23.0, 1.1..1.5, "Nickel alloy. Stringer beads, low HI.", "Ar or Ar/He"),
         "titanium_grade2" to MaterialSpec(22.0, 0.7..1.1, "Titanium. Strict inert gas trailing shield. No contamination.", "100% Ar with trailing"),
         "cast_iron" to MaterialSpec(38.0, 1.2..1.6, "Cast iron. Special Ni electrodes or buttering. Slow cool.", "Special"),
-        "mild_steel_pipe" to MaterialSpec(30.0, 0.85..1.15, "Pipe welding. Often 5G/6G positions.", "Ar/CO2")
+        "mild_steel_pipe" to MaterialSpec(30.0, 0.85..1.15, "Pipe welding. Often 5G/6G positions.", "Ar/CO2"),
+        "copper" to MaterialSpec(40.0, 0.7..1.1, "High conductivity. High amps, pure Ar or He mixes. Clean thoroughly.", "Ar or Ar/He"),
+        "high_strength_s690" to MaterialSpec(29.0, 0.9..1.3, "HSLA structural. Match consumables, control HI and preheat.", "Ar/CO2")
     )
 
     data class MaterialSpec(
@@ -41,7 +44,7 @@ object SmartGuide {
         val currentA: Double,
         val voltageV: Double,
         val wfs: Double, // m/min approx
-        val heatInput: Double, // kJ/mm
+        val heatInput: Double, // kJ/mm (net, with efficiency)
         val travelSpeed: Double, // mm/min
         val tips: List<String>,
         val riskScore: Int, // 0-100
@@ -50,6 +53,12 @@ object SmartGuide {
         val gasNote: String? = null,
         val passesSuggestion: String? = null
     )
+
+    private fun processEfficiency(process: String): Double = when (process.uppercase()) {
+        "TIG", "GTAW" -> 0.6
+        "SAW" -> 1.0
+        else -> 0.8 // MIG, GMAW, FCAW, SMAW
+    }
 
     fun calculate(params: WeldParams): Recommendation {
         val mat = materials[params.material] ?: materials["mild_steel"]!!
@@ -94,6 +103,7 @@ object SmartGuide {
             "min_hi" -> amps *= 0.92
             "max_penetration" -> amps *= 1.08
             "root_pass" -> amps *= 0.85
+            "low_spatter" -> amps *= 0.95
         }
 
         amps = amps.coerceIn(40.0, 500.0)
@@ -114,11 +124,13 @@ object SmartGuide {
             "min_hi" -> 480.0
             "root_pass" -> 180.0
             "max_penetration" -> 220.0
+            "low_spatter" -> 300.0
             else -> 320.0
         }.let { if (params.thicknessMm > 12) it * 0.85 else it }
 
-        // Heat input kJ/mm (standard formula, efficiency ~0.8 assumed in tip)
-        val hi = (amps * voltage * 60.0) / (travel * 1000.0)
+        // Heat input kJ/mm with process efficiency (EN 1011-1 style)
+        val eta = processEfficiency(params.process)
+        val hi = eta * (amps * voltage * 60.0) / (travel * 1000.0)
 
         // WFS approximation for wire processes (m/min)
         val wfs = when (params.process.uppercase()) {
@@ -136,6 +148,7 @@ object SmartGuide {
         if (params.material.contains("aluminum") || params.material.contains("titanium"))
             tips.add("Critical cleanliness. Use dedicated tools and pure inert gas shielding.")
         tips.add("Educational estimate only. Always follow approved WPS and qualified procedures.")
+        tips.add("Heat input uses process efficiency factor (η=${eta}): net energy into the weld.")
 
         val risk = when {
             params.thicknessMm < 1.5 -> 75
@@ -147,8 +160,9 @@ object SmartGuide {
 
         val preheat = when {
             params.thicknessMm > 25 && params.material == "mild_steel" -> "Consider preheat 100-150°C for thick mild steel sections."
-            params.material == "cromoly" || params.material == "hardox" && params.thicknessMm > 12 -> "Preheat often required (check procedure, typically 100-200°C)."
+            params.material == "cromoly" || (params.material == "hardox" && params.thicknessMm > 12) -> "Preheat often required (check procedure, typically 100-200°C)."
             params.material == "cast_iron" -> "Preheat and slow cool strongly recommended for cast iron."
+            params.material == "high_strength_s690" && params.thicknessMm > 15 -> "Preheat and controlled interpass for HSLA steels."
             else -> null
         }
 
@@ -165,7 +179,7 @@ object SmartGuide {
             travelSpeed = travel.roundTo(0),
             tips = tips,
             riskScore = risk,
-            confidence = 82,
+            confidence = 85,
             preheatNote = preheat,
             gasNote = "Recommended shielding: ${mat.recommendedGas}",
             passesSuggestion = passes
@@ -259,21 +273,25 @@ object SmartGuide {
             "Keep welding wire and electrodes dry and clean to prevent porosity.",
             "Use trailing shield for titanium and reactive metals.",
             "Stringer beads are preferred over weaving for many high-strength and stainless applications.",
-            "Check gas flow rate and nozzle condition before starting a weld."
+            "Check gas flow rate and nozzle condition before starting a weld.",
+            "Net heat input accounts for process efficiency: lower for TIG, higher for SAW.",
+            "For pipe positions (5G/6G) reduce current and use proper technique to control the puddle.",
+            "Clean aluminum thoroughly with dedicated stainless brush to avoid porosity and lack of fusion.",
+            "Control interpass temperature strictly on duplex and austenitic stainless to maintain corrosion resistance."
         )
         return tips.random()
     }
 
     fun diagnose(issue: String): List<String> {
         return when (issue.lowercase().trim()) {
-            "porosity", "pores", "пористость" -> listOf(
+            "porosity", "pores", "пористость", "поры" -> listOf(
                 "Check shielding gas flow and coverage (no drafts)",
                 "Clean base metal thoroughly (oil, rust, paint, moisture)",
                 "Ensure wire/electrode is dry",
                 "Verify proper gas type and purity",
                 "Avoid excessive stickout or voltage"
             )
-            "cracks", "cracking", "трещины" -> listOf(
+            "cracks", "cracking", "трещины", "трещина" -> listOf(
                 "Check preheat and interpass temperature",
                 "Use correct filler metal matching base",
                 "Control cooling rate (avoid rapid cool on hardenable steels)",
@@ -292,35 +310,50 @@ object SmartGuide {
                 "Clean workpiece and use anti-spatter",
                 "Optimize wire stickout"
             )
-            "burnthrough", "прожог" -> listOf(
+            "burnthrough", "прожог", "burn through" -> listOf(
                 "Reduce amps significantly",
                 "Increase travel speed",
                 "Use pulsed mode or short-circuit transfer",
                 "Add backing if possible"
             )
-            "lack of fusion", "incomplete fusion", "непровар" -> listOf(
+            "lack of fusion", "incomplete fusion", "непровар", "несплавление" -> listOf(
                 "Increase current or decrease travel speed",
                 "Improve joint preparation and fit-up",
                 "Correct torch angle",
                 "Clean surfaces thoroughly"
             )
-            "incomplete penetration", "lack of penetration" -> listOf(
+            "incomplete penetration", "lack of penetration", "непровар корня" -> listOf(
                 "Increase current",
                 "Reduce travel speed",
                 "Improve joint geometry (root face, gap)",
                 "Use proper root technique"
             )
-            "slag inclusion", "шлак" -> listOf(
+            "slag inclusion", "шлак", "шлаковые включения" -> listOf(
                 "Thorough interpass cleaning",
                 "Correct travel angle and speed",
                 "Avoid excessive weaving in some processes",
                 "Check electrode type"
             )
-            "distortion", "warpage", "деформация" -> listOf(
+            "distortion", "warpage", "деформация", "коробление" -> listOf(
                 "Reduce heat input (higher speed, pulsed, multi-pass balanced)",
                 "Use proper fixturing and sequencing",
                 "Preheat for uniform expansion",
                 "Consider backstepping or skip welding"
+            )
+            "overlap", "cold lap", "нахлест" -> listOf(
+                "Increase current or reduce travel speed",
+                "Improve torch/electrode angle",
+                "Ensure proper joint fit-up and access"
+            )
+            "crater crack", "crater", "трещина кратера" -> listOf(
+                "Fill the crater properly at the end of the weld",
+                "Use crater fill function if available",
+                "Avoid stopping in the middle of the joint without filling"
+            )
+            "arc strike", "зажиг дуги" -> listOf(
+                "Avoid arc strikes outside the weld zone",
+                "Grind out any arc strikes on critical materials",
+                "Use proper starting technique"
             )
             else -> listOf(
                 "Review related procedures and parameters.",
