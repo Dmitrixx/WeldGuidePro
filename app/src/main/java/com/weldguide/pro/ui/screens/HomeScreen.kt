@@ -127,30 +127,29 @@ private fun CalculatorCard() {
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
-            Text("Калькулятор сварки (умный)", fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text("Калькулятор сварки (умный v1.73)", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
-            // Simple material cycle buttons for demo
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                matList.take(4).forEach { m ->
+                matList.take(5).forEach { m ->
                     FilterChip(
                         selected = material == m.id,
                         onClick = { material = m.id },
-                        label = { Text(m.name.take(12), fontSize = 10.sp) }
+                        label = { Text(m.name.take(10), fontSize = 9.sp) }
                     )
                 }
             }
             OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
             Text("Цель: $goal", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("balanced", "max_speed", "min_hi", "penetration", "low_spatter").forEach { g ->
-                    FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g, fontSize = 10.sp) })
+                listOf("balanced", "max_speed", "min_hi", "penetration", "low_spatter", "pulsed").forEach { g ->
+                    FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g, fontSize = 9.sp) })
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Text("Процесс: ${params.process}", color = KukaOrange, fontWeight = FontWeight.SemiBold)
+            Text("Процесс: ${params.process}${if (params.pulsed) " (pulsed)" else ""}", color = KukaOrange, fontWeight = FontWeight.SemiBold)
             Text("Ток: ${params.current} A | U: ${params.voltage} V | WFS: ${params.wfs}", color = TextSecondary)
             Text("Скорость: ${params.travelSpeed} мм/с | HI: ${params.heatInput} кДж/мм", color = TextSecondary)
-            Text("Наплавка: ${params.depositionRate} кг/ч | Risk: ${params.riskScore}/100", color = TextSecondary)
+            Text("Наплавка: ${params.depositionRate} кг/ч | Проволока: ${params.wireDiameter} мм | Risk: ${params.riskScore}/100", color = TextSecondary)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas}", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
             if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)

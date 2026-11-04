@@ -19,17 +19,23 @@ object SmartGuide {
     val materials = mapOf(
         "mild_steel" to Material("mild_steel", "Мягкая сталь (S235)", 7.85, 1500, 50.0, 0, 250, "ER70S-6", "Универсальная"),
         "carbon_steel" to Material("carbon_steel", "Углеродистая сталь", 7.85, 1490, 45.0, 50, 250, "ER70S-6"),
+        "hs_steel" to Material("hs_steel", "Высокопрочная сталь", 7.85, 1480, 40.0, 100, 200, "ER100S-G", "Контроль HI, преднагрев"),
+        "galvanized" to Material("galvanized", "Оцинкованная сталь", 7.85, 1500, 50.0, 0, 200, "ER70S-6", "Вентиляция, специальный газ"),
         "stainless_304" to Material("stainless_304", "Нерж. 304", 8.0, 1450, 16.0, 0, 150, "ER308L", "Низкий HI"),
         "stainless_316" to Material("stainless_316", "Нерж. 316", 8.0, 1400, 15.0, 0, 150, "ER316L"),
+        "stainless_321" to Material("stainless_321", "Нерж. 321", 8.0, 1420, 16.0, 0, 150, "ER321"),
         "stainless_410" to Material("stainless_410", "Нерж. 410", 7.8, 1480, 25.0, 150, 260, "ER410"),
         "duplex_2205" to Material("duplex_2205", "Дуплекс 2205", 7.8, 1450, 15.0, 100, 150, "ER2209", "Контроль HI, феррит"),
         "aluminum_6061" to Material("aluminum_6061", "Алюминий 6061", 2.7, 660, 170.0, 0, 150, "ER4043", "Чистый газ, AC"),
+        "aluminum_5052" to Material("aluminum_5052", "Алюминий 5052", 2.68, 650, 140.0, 0, 150, "ER5356"),
         "aluminum_3003" to Material("aluminum_3003", "Алюминий 3003", 2.73, 655, 190.0, 0, 150, "ER4043"),
+        "magnesium" to Material("magnesium", "Магний", 1.74, 650, 160.0, 0, 100, "ER AZ61A", "Осторожно, чистота"),
         "tool_steel_h13" to Material("tool_steel_h13", "Инструм. H13", 7.8, 1420, 28.0, 300, 400, "ER H13", "Преднагрев обязателен"),
         "invar_36" to Material("invar_36", "Инвар 36", 8.1, 1425, 10.0, 100, 200, "ERNiFe", "Низкое расширение"),
         "zirconium_702" to Material("zirconium_702", "Цирконий 702", 6.5, 1850, 22.0, 0, 100, "Zr", "Инертный газ, чистота"),
         "titanium" to Material("titanium", "Титан", 4.5, 1660, 20.0, 0, 100, "ERTi-2", "Строгая чистота"),
         "copper" to Material("copper", "Медь", 8.96, 1085, 400.0, 200, 300, "ERCu", "Высокая теплопроводность"),
+        "brass" to Material("brass", "Латунь", 8.5, 930, 120.0, 150, 250, "ERCuSi", "Цинк испаряется"),
         "cast_iron" to Material("cast_iron", "Чугун", 7.2, 1200, 50.0, 200, 300, "NiFe", "Медленный охлаждение"),
         "nickel_alloy" to Material("nickel_alloy", "Никелевый сплав", 8.9, 1400, 15.0, 100, 200, "ERNi", "Чистый газ")
     )
@@ -50,16 +56,19 @@ object SmartGuide {
         val preheat: Int,
         val interpass: Int,
         val stickout: Int,
+        val wireDiameter: Double,
         val riskScore: Int,
         val tips: List<String>,
-        val multiPass: Boolean
+        val multiPass: Boolean,
+        val pulsed: Boolean = false
     )
 
     fun suggestProcess(materialId: String, thicknessMm: Double): Process {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         return when {
-            mat.id.startsWith("aluminum") || mat.id == "titanium" || mat.id == "zirconium_702" || mat.id == "magnesium" -> Process.TIG
-            thicknessMm < 2.0 -> Process.TIG
+            mat.id.startsWith("aluminum") || mat.id == "titanium" || mat.id == "zirconium_702" || mat.id == "magnesium" || mat.id == "brass" -> Process.TIG
+            thicknessMm < 1.5 -> Process.TIG
+            thicknessMm < 3.0 && mat.id.contains("stainless") -> Process.TIG
             thicknessMm < 6.0 -> Process.MIG
             thicknessMm < 12.0 -> Process.FCAW
             thicknessMm < 25.0 -> Process.SAW
@@ -77,6 +86,13 @@ object SmartGuide {
         val proc = process ?: suggestProcess(materialId, thicknessMm)
         val thick = thicknessMm.coerceIn(0.5, 50.0)
 
+        val wireDiam = when {
+            thick < 2.0 -> 0.8
+            thick < 5.0 -> 1.0
+            thick < 10.0 -> 1.2
+            else -> 1.6
+        }
+
         val baseCurrent = when (proc) {
             Process.MIG -> (thick * 45).toInt().coerceIn(60, 350)
             Process.TIG -> (thick * 35).toInt().coerceIn(40, 250)
@@ -90,6 +106,7 @@ object SmartGuide {
             "min_hi" -> (baseCurrent * 0.85).toInt()
             "penetration" -> (baseCurrent * 1.1).toInt()
             "low_spatter" -> (baseCurrent * 0.95).toInt()
+            "pulsed" -> (baseCurrent * 0.9).toInt()
             else -> baseCurrent
         }.coerceIn(30, 600)
 
@@ -98,7 +115,7 @@ object SmartGuide {
             Process.TIG -> 10.0 + thick * 0.4
             Process.FCAW -> 20.0 + thick * 0.6
             else -> 22.0 + thick * 0.5
-        }.coerceIn(10.0, 40.0)
+        }.coerceIn(10.0, 40.0) * (if (goal == "pulsed") 0.92 else 1.0)
 
         val wfs = when (proc) {
             Process.MIG, Process.FCAW -> current / 25.0
@@ -109,6 +126,7 @@ object SmartGuide {
             "max_speed" -> 35.0
             "min_hi" -> 25.0
             "quality" -> 15.0
+            "pulsed" -> 22.0
             else -> 20.0
         } * (1.0 + thick / 20.0)
 
@@ -121,26 +139,25 @@ object SmartGuide {
         }
         val hi = (voltage * current * 60 * efficiency) / (travel * 1000)
 
-        // Approximate deposition rate (kg/h) for wire processes, assuming 1.2mm wire
-        val wireDiam = 1.2
         val wireArea = Math.PI * (wireDiam / 2).pow(2) / 100 // cm2
         val depRate = if (wfs > 0) (wfs / 60.0) * wireArea * mat.density * 60 else 0.0
 
         val polarity = when (proc) {
-            Process.TIG -> if (mat.id.startsWith("aluminum")) "AC" else "DCEN"
+            Process.TIG -> if (mat.id.startsWith("aluminum") || mat.id == "magnesium") "AC" else "DCEN"
             else -> "DCEP"
         }
 
         val gas = when {
-            mat.id.startsWith("aluminum") -> "100% Ar"
+            mat.id.startsWith("aluminum") || mat.id == "magnesium" -> "100% Ar"
             mat.id.startsWith("stainless") || mat.id == "duplex_2205" -> "Ar + 2% CO2"
             proc == Process.MIG && mat.id.contains("steel") -> "Ar/CO2 82/18"
             mat.id == "titanium" || mat.id == "zirconium_702" -> "100% Ar (чистота)"
+            mat.id == "galvanized" -> "Ar/CO2 + special"
             else -> "Ar/CO2"
         }
 
         val risk = (hi * 12 + (if (thick > 15) 20 else 0) + (if (mat.preheatMin > 100) 15 else 0) +
-            (if (mat.thermalConductivity > 100) 10 else 0)).toInt().coerceIn(5, 95)
+            (if (mat.thermalConductivity > 100) 10 else 0) + (if (mat.id == "galvanized") 10 else 0)).toInt().coerceIn(5, 95)
 
         val tips = mutableListOf<String>()
         if (mat.preheatMin > 0) tips += "Преднагрев ≥ ${mat.preheatMin}°C"
@@ -148,6 +165,9 @@ object SmartGuide {
         if (mat.id.startsWith("aluminum")) tips += "Чистый газ, удалите оксид, AC, чистый вольфрам"
         if (mat.id == "tool_steel_h13") tips += "Обязательный преднагрев и контролируемое охлаждение"
         if (depRate > 5) tips += "Высокая скорость наплавки — следите за перемешиванием"
+        if (goal == "pulsed") tips += "Импульсный режим снижает тепловложение и брызги"
+        if (mat.id == "galvanized") tips += "Оцинковка: хорошая вентиляция, риск цинковой лихорадки"
+        tips += "Проволока ${wireDiam} мм рекомендуется для данной толщины."
         tips += "Учебные ориентиры, не WPS. Проверяйте на реальном оборудовании."
 
         return WeldParams(
@@ -164,9 +184,11 @@ object SmartGuide {
             preheat = mat.preheatMin,
             interpass = mat.interpassMax,
             stickout = if (proc == Process.MIG) 15 else if (proc == Process.TIG) 0 else 12,
+            wireDiameter = wireDiam,
             riskScore = risk,
             tips = tips,
-            multiPass = thick > 8
+            multiPass = thick > 8,
+            pulsed = goal == "pulsed"
         )
     }
 
@@ -191,6 +213,9 @@ object SmartGuide {
         score("slag", listOf("шлак", "slag", "включ"), 55)
         score("arcblow", listOf("дутье", "arc blow", "дутьё"), 50)
         score("overlap", listOf("наплыв", "overlap"), 50)
+        score("underfill", listOf("непроплав", "underfill", "впадина"), 55)
+        score("reinforcement", listOf("усилен", "reinforcement", "высота"), 45)
+        score("coldlap", listOf("наплыв холод", "cold lap"), 50)
 
         if (keywordScores["porosity"] != null) results += Diagnosis("Пористость", keywordScores["porosity"]!!, listOf("Влага в газе/материале", "Загрязнение", "Недостаточный расход газа"), listOf("Сухой чистый газ", "Очистить поверхность", "Проверить расход и сопло"))
         if (keywordScores["crack"] != null) results += Diagnosis("Трещины", keywordScores["crack"]!!, listOf("Высокий HI", "Водород", "Быстрое охлаждение", "Высокий углерод"), listOf("Снизить HI", "Преднагрев", "Медленное охлаждение", "Подходящий присадочный"))
@@ -202,6 +227,9 @@ object SmartGuide {
         if (keywordScores["slag"] != null) results += Diagnosis("Шлаковые включения", keywordScores["slag"]!!, listOf("Неправильная техника", "Загрязнение", "Низкий ток"), listOf("Правильная техника очистки", "Чистая поверхность", "Достаточный ток"))
         if (keywordScores["arcblow"] != null) results += Diagnosis("Магнитное дутьё дуги", keywordScores["arcblow"]!!, listOf("Магнитное поле", "DC на магнитных материалах"), listOf("AC или изменить положение", "Размагничивание"))
         if (keywordScores["overlap"] != null) results += Diagnosis("Наплыв", keywordScores["overlap"]!!, listOf("Низкая скорость", "Высокий ток", "Неправильный угол"), listOf("Увеличить скорость", "Корректировать параметры"))
+        if (keywordScores["underfill"] != null) results += Diagnosis("Непроплавление / впадина", keywordScores["underfill"]!!, listOf("Недостаточный металл", "Высокая скорость"), listOf("Увеличить наплавку", "Снизить скорость"))
+        if (keywordScores["reinforcement"] != null) results += Diagnosis("Избыточное усиление", keywordScores["reinforcement"]!!, listOf("Слишком много металла", "Низкая скорость"), listOf("Снизить подачу", "Увеличить скорость"))
+        if (keywordScores["coldlap"] != null) results += Diagnosis("Холодный наплыв", keywordScores["coldlap"]!!, listOf("Низкая энергия", "Загрязнение"), listOf("Увеличить ток/скорость", "Очистить"))
 
         if (results.isEmpty()) {
             results += Diagnosis("Неопределённо", 25, listOf("Уточните симптомы подробнее (поры, трещины, подрез, брызги и т.д.)"), listOf("Опишите видимый дефект, условия, материал"))
@@ -214,6 +242,10 @@ object SmartGuide {
         "mode-switch" -> listOf("kcp-overview", "hmi-keys")
         "keypad-numpad" -> listOf("kcp-overview")
         "hmi-keys" -> listOf("kcp-overview", "mode-switch")
+        "weld-prep-pendant" -> listOf("weld-line", "weld-checklist", "examples-weld-scenarios")
+        "weld-line" -> listOf("weld-prep-pendant", "weld-multipass", "weld-weave")
+        "weld-multipass" -> listOf("weld-line", "weld-checklist")
+        "weld-checklist" -> listOf("weld-prep-pendant", "safety-estop")
         else -> emptyList()
     }
 
@@ -268,7 +300,10 @@ object SmartGuide {
             "Тепловложение по EN 1011-1: HI = (U × I × 60 × η) / (v × 1000) кДж/мм.",
             "В T1 режиме всегда держите enabling в центральном положении.",
             "Дуплексные стали чувствительны к HI — избегайте слишком высокого или низкого.",
-            "Для титана и циркония — абсолютная чистота газа и поверхности."
+            "Для титана и циркония — абсолютная чистота газа и поверхности.",
+            "Оцинкованная сталь требует хорошей вентиляции из-за цинковых паров.",
+            "Импульсный режим MIG снижает брызги и тепловложение на тонких материалах.",
+            "Выбирайте диаметр проволоки по толщине: 0.8 мм для <2 мм, 1.2 мм для средних."
         )
         return tips.random()
     }
