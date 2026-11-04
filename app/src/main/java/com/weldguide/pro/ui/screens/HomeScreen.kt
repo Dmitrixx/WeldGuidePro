@@ -34,7 +34,8 @@ fun HomeScreen(
     var showDiagnostics by remember { mutableStateOf(false) }
 
     val filtered = allProcedures.filter {
-        searchQuery.isBlank() || it.title.contains(searchQuery, true) || it.subtitle.contains(searchQuery, true)
+        searchQuery.isBlank() || it.title.contains(searchQuery, true) || it.subtitle.contains(searchQuery, true) ||
+            it.id.contains(searchQuery, true)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -122,16 +123,37 @@ private fun CalculatorCard() {
         val t = thickness.toDoubleOrNull() ?: 5.0
         SmartGuide.calculate(material, t, null, goal)
     }
+    val matList = SmartGuide.materials.values.sortedBy { it.name }
+
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
-            Text("Калькулятор сварки", fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedTextField(value = material, onValueChange = { material = it }, label = { Text("Материал (id)") })
+            Text("Калькулятор сварки (умный)", fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
+            // Simple material cycle buttons for demo
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                matList.take(4).forEach { m ->
+                    FilterChip(
+                        selected = material == m.id,
+                        onClick = { material = m.id },
+                        label = { Text(m.name.take(12), fontSize = 10.sp) }
+                    )
+                }
+            }
             OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
-            Text("Процесс: ${params.process}", color = KukaOrange)
-            Text("Ток: ${params.current} A | U: ${params.voltage} V", color = TextSecondary)
-            Text("HI: ${params.heatInput} кДж/мм | Risk: ${params.riskScore}", color = TextSecondary)
+            Text("Цель: $goal", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("balanced", "max_speed", "min_hi", "penetration", "low_spatter").forEach { g ->
+                    FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g, fontSize = 10.sp) })
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text("Процесс: ${params.process}", color = KukaOrange, fontWeight = FontWeight.SemiBold)
+            Text("Ток: ${params.current} A | U: ${params.voltage} V | WFS: ${params.wfs}", color = TextSecondary)
+            Text("Скорость: ${params.travelSpeed} мм/с | HI: ${params.heatInput} кДж/мм", color = TextSecondary)
+            Text("Наплавка: ${params.depositionRate} кг/ч | Risk: ${params.riskScore}/100", color = TextSecondary)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas}", color = TextSecondary)
-            Text("Присадка: ${params.filler}", color = TextSecondary)
+            Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
+            if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)
             params.tips.forEach { tip -> Text("• $tip", fontSize = 12.sp, color = TextMuted) }
         }
     }
@@ -144,7 +166,7 @@ private fun DiagnosticsCard() {
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
             Text("Диагностика дефектов", fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез...)") }, modifier = Modifier.fillMaxWidth())
             diagnoses.forEach { d ->
                 Text("${d.defect} (${d.probability}%)", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Причины: ${d.causes.joinToString()}", fontSize = 12.sp, color = TextSecondary)
