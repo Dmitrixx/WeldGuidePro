@@ -37,7 +37,11 @@ object SmartGuide {
         "copper" to Material("copper", "Медь", 8.96, 1085, 400.0, 200, 300, "ERCu", "Высокая теплопроводность"),
         "brass" to Material("brass", "Латунь", 8.5, 930, 120.0, 150, 250, "ERCuSi", "Цинк испаряется"),
         "cast_iron" to Material("cast_iron", "Чугун", 7.2, 1200, 50.0, 200, 300, "NiFe", "Медленный охлаждение"),
-        "nickel_alloy" to Material("nickel_alloy", "Никелевый сплав", 8.9, 1400, 15.0, 100, 200, "ERNi", "Чистый газ")
+        "nickel_alloy" to Material("nickel_alloy", "Никелевый сплав", 8.9, 1400, 15.0, 100, 200, "ERNi", "Чистый газ"),
+        "aluminum_5083" to Material("aluminum_5083", "Алюминий 5083", 2.66, 570, 120.0, 0, 150, "ER5356", "Морской алюминий"),
+        "stainless_309" to Material("stainless_309", "Нерж. 309", 8.0, 1450, 15.0, 0, 150, "ER309", "Для разнородных соединений"),
+        "super_duplex_2507" to Material("super_duplex_2507", "Супердуплекс 2507", 7.8, 1350, 14.0, 100, 150, "ER2594", "Строгий контроль HI и феррита"),
+        "hastelloy_c276" to Material("hastelloy_c276", "Хастеллой C276", 8.9, 1325, 10.0, 100, 200, "ERNiCrMo-4", "Высокая коррозионная стойкость")
     )
 
     enum class Process { MIG, TIG, FCAW, SMAW, SAW, PLASMA, LASER }
@@ -66,7 +70,7 @@ object SmartGuide {
     fun suggestProcess(materialId: String, thicknessMm: Double): Process {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         return when {
-            mat.id.startsWith("aluminum") || mat.id == "titanium" || mat.id == "zirconium_702" || mat.id == "magnesium" || mat.id == "brass" -> Process.TIG
+            mat.id.startsWith("aluminum") || mat.id == "titanium" || mat.id == "zirconium_702" || mat.id == "magnesium" || mat.id == "brass" || mat.id == "hastelloy_c276" -> Process.TIG
             thicknessMm < 1.5 -> Process.TIG
             thicknessMm < 3.0 && mat.id.contains("stainless") -> Process.TIG
             thicknessMm < 6.0 -> Process.MIG
@@ -107,6 +111,7 @@ object SmartGuide {
             "penetration" -> (baseCurrent * 1.1).toInt()
             "low_spatter" -> (baseCurrent * 0.95).toInt()
             "pulsed" -> (baseCurrent * 0.9).toInt()
+            "low_distortion" -> (baseCurrent * 0.8).toInt()
             else -> baseCurrent
         }.coerceIn(30, 600)
 
@@ -127,6 +132,7 @@ object SmartGuide {
             "min_hi" -> 25.0
             "quality" -> 15.0
             "pulsed" -> 22.0
+            "low_distortion" -> 28.0
             else -> 20.0
         } * (1.0 + thick / 20.0)
 
@@ -149,10 +155,11 @@ object SmartGuide {
 
         val gas = when {
             mat.id.startsWith("aluminum") || mat.id == "magnesium" -> "100% Ar"
-            mat.id.startsWith("stainless") || mat.id == "duplex_2205" -> "Ar + 2% CO2"
+            mat.id.startsWith("stainless") || mat.id == "duplex_2205" || mat.id == "super_duplex_2507" -> "Ar + 2% CO2"
             proc == Process.MIG && mat.id.contains("steel") -> "Ar/CO2 82/18"
             mat.id == "titanium" || mat.id == "zirconium_702" -> "100% Ar (чистота)"
             mat.id == "galvanized" -> "Ar/CO2 + special"
+            mat.id == "hastelloy_c276" -> "100% Ar"
             else -> "Ar/CO2"
         }
 
@@ -166,7 +173,10 @@ object SmartGuide {
         if (mat.id == "tool_steel_h13") tips += "Обязательный преднагрев и контролируемое охлаждение"
         if (depRate > 5) tips += "Высокая скорость наплавки — следите за перемешиванием"
         if (goal == "pulsed") tips += "Импульсный режим снижает тепловложение и брызги"
+        if (goal == "low_distortion") tips += "Режим низких деформаций: сниженный ток и повышенная скорость"
         if (mat.id == "galvanized") tips += "Оцинковка: хорошая вентиляция, риск цинковой лихорадки"
+        if (mat.id == "super_duplex_2507") tips += "Супердуплекс: строгий контроль HI для фазового баланса"
+        if (mat.id == "hastelloy_c276") tips += "Хастеллой: абсолютная чистота, 100% Ar"
         tips += "Проволока ${wireDiam} мм рекомендуется для данной толщины."
         tips += "Учебные ориентиры, не WPS. Проверяйте на реальном оборудовании."
 
@@ -303,13 +313,17 @@ object SmartGuide {
             "Для титана и циркония — абсолютная чистота газа и поверхности.",
             "Оцинкованная сталь требует хорошей вентиляции из-за цинковых паров.",
             "Импульсный режим MIG снижает брызги и тепловложение на тонких материалах.",
-            "Выбирайте диаметр проволоки по толщине: 0.8 мм для <2 мм, 1.2 мм для средних."
+            "Выбирайте диаметр проволоки по толщине: 0.8 мм для <2 мм, 1.2 мм для средних.",
+            "Супердуплекс требует точного контроля тепловложения для сохранения фазового баланса.",
+            "Хастеллой чувствителен к загрязнению — используйте чистый аргон и чистые инструменты.",
+            "Для морских алюминиевых сплавов (5083) предпочтителен ER5356."
         )
         return tips.random()
     }
 
     fun nextAction(completed: Set<String>, lastOpened: String?): String? {
         val incomplete = allProcedures.filter { it.id !in completed }
-        return incomplete.firstOrNull()?.id ?: lastOpened
+        val weldRelated = incomplete.filter { it.id.contains("weld") }
+        return (weldRelated.firstOrNull() ?: incomplete.firstOrNull())?.id ?: lastOpened
     }
 }
