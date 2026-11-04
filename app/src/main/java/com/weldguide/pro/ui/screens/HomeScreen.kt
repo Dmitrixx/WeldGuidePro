@@ -34,8 +34,7 @@ fun HomeScreen(
     var showDiagnostics by remember { mutableStateOf(false) }
 
     val filtered = allProcedures.filter {
-        searchQuery.isBlank() || it.title.contains(searchQuery, true) || it.subtitle.contains(searchQuery, true) ||
-            it.id.contains(searchQuery, true)
+        SmartGuide.fuzzyMatch(searchQuery, "${it.title} ${it.subtitle} ${it.id}")
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -119,15 +118,16 @@ private fun CalculatorCard() {
     var material by remember { mutableStateOf("mild_steel") }
     var thickness by remember { mutableStateOf("5.0") }
     var goal by remember { mutableStateOf("balanced") }
-    val params = remember(material, thickness, goal) {
+    var joint by remember { mutableStateOf(SmartGuide.JointType.BUTT) }
+    val params = remember(material, thickness, goal, joint) {
         val t = thickness.toDoubleOrNull() ?: 5.0
-        SmartGuide.calculate(material, t, null, goal)
+        SmartGuide.calculate(material, t, null, goal, joint)
     }
     val matList = SmartGuide.materials.values.sortedBy { it.name }
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
-            Text("Калькулятор сварки (умный v1.73)", fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text("Калькулятор сварки", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 matList.take(5).forEach { m ->
@@ -139,6 +139,12 @@ private fun CalculatorCard() {
                 }
             }
             OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
+            Text("Соединение: $joint", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf(SmartGuide.JointType.BUTT, SmartGuide.JointType.FILLET, SmartGuide.JointType.LAP, SmartGuide.JointType.EDGE).forEach { j ->
+                    FilterChip(selected = joint == j, onClick = { joint = j }, label = { Text(j.name, fontSize = 9.sp) })
+                }
+            }
             Text("Цель: $goal", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("balanced", "max_speed", "min_hi", "penetration", "low_spatter", "pulsed").forEach { g ->
