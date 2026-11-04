@@ -219,10 +219,12 @@ object SmartGuide {
         val pool = allProcedures.filter { it.id in completed || weak.isNotEmpty() }
         if (pool.isEmpty()) return emptyList()
         return pool.shuffled().take(count.coerceAtMost(pool.size)).map { p ->
+            val correct = p.subtitle
+            val options = listOf(correct, "Другая тема A", "Другая тема B", "Другая тема C").shuffled()
             QuizQuestion(
                 question = "Какая основная тема у процедуры «${p.title}»?",
-                options = listOf(p.subtitle, "Другая тема A", "Другая тема B", "Другая тема C").shuffled(),
-                correctIndex = 0,
+                options = options,
+                correctIndex = options.indexOf(correct),
                 procedureId = p.id
             )
         }
