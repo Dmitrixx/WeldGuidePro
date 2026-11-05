@@ -2,11 +2,14 @@ package com.weldguide.pro.data
 
 import kotlin.math.*
 import java.util.Calendar
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
- * WeldGuide Pro — Smart layer (v1.85)
+ * WeldGuide Pro — Smart layer (v1.87)
  * Offline educational recommendations for welding parameters, defect diagnosis,
- * spaced repetition and adaptive learning. Does NOT replace WPS or manufacturer docs.
+ * KUKA error codes, spaced repetition and adaptive learning.
+ * Does NOT replace WPS or manufacturer docs.
  */
 object SmartGuide {
 
@@ -15,10 +18,10 @@ object SmartGuide {
     data class Material(
         val id: String,
         val name: String,
-        val density: Double = 7.85,          // g/cm³
+        val density: Double = 7.85,
         val thermalConductivity: Double = 50.0,
         val preferredProcess: String = "MIG",
-        val ampPerMm: Double = 40.0,         // base A per mm thickness (MIG)
+        val ampPerMm: Double = 40.0,
         val preheatNote: String? = null
     )
 
@@ -56,12 +59,12 @@ object SmartGuide {
         val current: Int,
         val voltage: Double,
         val wfs: String,
-        val travelSpeed: Double,       // mm/s
-        val arcEnergy: Double,         // kJ/mm
-        val heatInput: Double,         // kJ/mm with efficiency η
-        val depositionRate: Double,    // kg/h
+        val travelSpeed: Double,
+        val arcEnergy: Double,
+        val heatInput: Double,
+        val depositionRate: Double,
         val wireDiameter: Double,
-        val riskScore: Int,            // 0–100, lower is safer
+        val riskScore: Int,
         val passesEstimate: Int,
         val polarity: String,
         val gas: String,
@@ -76,7 +79,8 @@ object SmartGuide {
         val defect: String,
         val probability: Int,
         val causes: List<String>,
-        val fixes: List<String>
+        val fixes: List<String>,
+        val relatedProcedureIds: List<String> = emptyList()
     )
 
     data class QuizQuestion(
@@ -99,20 +103,17 @@ object SmartGuide {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         val t = thicknessMm.coerceIn(0.5, 50.0)
 
-        // Smart process selection
         val process = processOverride ?: suggestProcess(mat, t, goal, joint)
         val pulsed = goal == "pulsed" || (process == "MIG" && t < 3.0 && goal != "max_speed")
 
-        // Base current (A/mm adjusted by process & material)
         val ampFactor = when (process) {
             "TIG" -> 0.85
             "FCAW" -> 1.05
             "MMA" -> 0.90
-            else -> 1.0 // MIG
+            else -> 1.0
         }
         var current = (mat.ampPerMm * t * ampFactor * position.factor).roundToInt()
 
-        // Goal adjustments
         current = when (goal) {
             "max_speed" -> (current * 1.12).roundToInt()
             "min_hi", "low_spatter" -> (current * 0.90).roundToInt()
@@ -120,15 +121,13 @@ object SmartGuide {
             else -> current
         }.coerceIn(30, 450)
 
-        // Voltage
         val voltage = when (process) {
             "TIG" -> 10.0 + current * 0.04
             "MMA" -> 20.0 + current * 0.04
             "FCAW" -> 22.0 + current * 0.045
-            else -> 16.0 + current * 0.05 // MIG
+            else -> 16.0 + current * 0.05
         }.let { if (pulsed) it * 0.95 else it }.coerceIn(12.0, 40.0)
 
-        // Travel speed (mm/s)
         var speed = when (process) {
             "TIG" -> 2.5 + t * 0.15
             "MMA" -> 2.0 + t * 0.12
@@ -142,7 +141,6 @@ object SmartGuide {
             else -> speed
         }.coerceIn(1.5, 20.0)
 
-        // Wire / electrode diameter
         val wireDia = when {
             t < 1.5 -> 0.8
             t < 3.0 -> 1.0
@@ -150,14 +148,12 @@ object SmartGuide {
             else -> 1.6
         }
 
-        // Wire feed speed (m/min) approximate
         val wfsVal = when (process) {
             "MIG", "FCAW" -> (current * 0.04 + 2.0) * (1.2 / wireDia)
             else -> 0.0
         }
         val wfs = if (wfsVal > 0) "${"%.1f".format(wfsVal)} м/мин" else "—"
 
-        // Arc energy & Heat Input (EN 1011 style with efficiency η)
         val eta = when (process) {
             "MIG" -> if (pulsed) 0.80 else 0.85
             "FCAW" -> 0.80
@@ -165,17 +161,15 @@ object SmartGuide {
             "MMA" -> 0.80
             else -> 0.80
         }
-        val arcEnergy = (current * voltage) / (speed * 1000.0) // kJ/mm
+        val arcEnergy = (current * voltage) / (speed * 1000.0)
         val heatInput = arcEnergy * eta
 
-        // Deposition rate (kg/h) rough
         val deposition = when (process) {
             "MIG", "FCAW" -> (wfsVal * PI * (wireDia / 2).pow(2) * mat.density / 1000.0) * 60 * 0.9
             "MMA" -> current * 0.015
             else -> current * 0.008
         }
 
-        // Multi-pass
         val maxSinglePass = when (process) {
             "TIG" -> 3.0
             "MMA" -> 6.0
@@ -184,14 +178,12 @@ object SmartGuide {
         val multiPass = t > maxSinglePass
         val passes = if (multiPass) ceil(t / (maxSinglePass * 0.7)).toInt().coerceAtLeast(2) else 1
 
-        // Polarity
         val polarity = when (process) {
             "TIG" -> if (mat.id == "aluminum" || mat.id == "magnesium") "AC" else "DCEN"
             "MMA" -> "DCEP"
             else -> "DCEP"
         }
 
-        // Gas
         val gas = when (process) {
             "TIG" -> when (mat.id) {
                 "aluminum", "magnesium" -> "Ar 100%"
@@ -207,7 +199,6 @@ object SmartGuide {
             else -> "—"
         }
 
-        // Filler
         val filler = when (mat.id) {
             "mild_steel" -> "ER70S-6 / G3Si1"
             "stainless" -> "ER308L / ER316L"
@@ -220,13 +211,11 @@ object SmartGuide {
             else -> "по WPS"
         }
 
-        // Stickout
         val stickout = when (process) {
             "MIG", "FCAW" -> if (wireDia <= 1.0) 10 else 15
             else -> 0
         }
 
-        // Risk score (lower better)
         var risk = 25
         if (t > 12) risk += 15
         if (position in listOf(WeldPosition.PE, WeldPosition.PG)) risk += 20
@@ -235,12 +224,11 @@ object SmartGuide {
         if (goal == "max_speed") risk += 10
         risk = risk.coerceIn(5, 95)
 
-        // Tips
         val tips = mutableListOf<String>()
         mat.preheatNote?.let { tips += it }
         if (multiPass) tips += "Рекомендуется multi-pass ($passes прохода). Контроль interpass temperature."
         if (position == WeldPosition.PG) tips += "Вертикаль сверху-вниз: уменьшите ток и скорость, короткий stickout."
-        if (position == WeldPosition.PE) tips += "Потолок: короткий дуга, стабильная рука, возможно pulsed."
+        if (position == WeldPosition.PE) tips += "Потолок: короткая дуга, стабильная рука, возможно pulsed."
         if (process == "MIG" && t < 2.0) tips += "Тонкий металл: pulsed MIG или короткий цикл, следите за прожогом."
         if (goal == "min_hi") tips += "Низкий HI: увеличьте скорость, рассмотрите pulsed или меньший ток."
         if (mat.id == "aluminum") tips += "Алюминий: чистая поверхность, правильный push-angle, достаточный газ."
@@ -282,13 +270,14 @@ object SmartGuide {
         }
     }
 
-    // ─── Diagnostics ─────────────────────────────────────────────────────────
+    // ─── Diagnostics (defects + KUKA codes) ───────────────────────────────────
 
     private data class DefectRule(
         val keywords: List<String>,
         val defect: String,
         val causes: List<String>,
-        val fixes: List<String>
+        val fixes: List<String>,
+        val related: List<String> = emptyList()
     )
 
     private val defectRules = listOf(
@@ -296,7 +285,8 @@ object SmartGuide {
             listOf("пор", "porosit", "газ", "пузыр", "свищ"),
             "Пористость",
             listOf("Влажный флюс/проволока", "Недостаточная защита газом", "Грязная поверхность", "Слишком длинный stickout", "Сквозняк"),
-            listOf("Просушить присадку", "Увеличить расход газа / проверить шланг", "Очистить зону сварки", "Укоротить stickout", "Защитить от сквозняка")
+            listOf("Просушить присадку", "Увеличить расход газа / проверить шланг", "Очистить зону сварки", "Укоротить stickout", "Защитить от сквозняка"),
+            listOf("welding-basics")
         ),
         DefectRule(
             listOf("подрез", "undercut"),
@@ -314,7 +304,7 @@ object SmartGuide {
             listOf("непровар", "lack of fusion", "incomplete fusion", "непровар корн", "incomplete penetration"),
             "Непровар / Incomplete fusion",
             listOf("Низкий ток", "Высокая скорость", "Большой угол разделки", "Грязь / окалина", "Неправильная подготовка"),
-            listOf("Увеличить ток / HI", "Снизить скорость", "Проверить разделку", "Очистить кромки", "Правильный притупление")
+            listOf("Увеличить ток / HI", "Снизить скорость", "Проверить разделку", "Очистить кромки", "Правильное притупление")
         ),
         DefectRule(
             listOf("шлак", "slag"),
@@ -369,26 +359,64 @@ object SmartGuide {
             "Прилипание электрода / проволоки",
             listOf("Низкий ток", "Влажный электрод", "Длинная дуга в начале"),
             listOf("Поднять ток", "Сухие электроды", "Правильный поджиг")
+        ),
+        // KUKA / robot codes
+        DefectRule(
+            listOf("310", "safety circuit", "safety stop", "контур безопасности", "safety"),
+            "KUKA 310 — Safety circuit / контур безопасности",
+            listOf("Разомкнут safety circuit", "E-STOP", "Открыта дверь ограждения", "Enabling не в центре (T1/T2)", "Проблема X11 / safety PLC"),
+            listOf("Проверить E-STOP (сброс)", "Закрыть ограждения", "Enabling в среднее положение", "Проверить safety wiring / X11", "Сброс сообщений на KCP"),
+            listOf("mode-switch", "kcp-overview")
+        ),
+        DefectRule(
+            listOf("106", "mastering", "мастеринг", "master"),
+            "KUKA 106 — Mastering required",
+            listOf("Оси не отмастерины", "Сбой батареи encoder", "Потеря позиции после выключения", "Механическое вмешательство"),
+            listOf("Выполнить mastering по осям (EMT / dial)", "Проверить батарею RDC / encoder", "Следовать процедуре mastering в документации", "После mastering — проверка контрольных точек"),
+            listOf("mastering", "kcp-overview")
+        ),
+        DefectRule(
+            listOf("314", "encoder", "батаре", "battery", "rdc"),
+            "KUKA 314 — Encoder battery / cable",
+            listOf("Разряжена батарея encoder/RDC", "Обрыв кабеля encoder", "Плохой контакт разъёма", "Повреждение после обслуживания"),
+            listOf("Заменить батарею RDC/encoder (при питании!)", "Проверить кабели и разъёмы", "После замены — mastering", "Диагностика через Diagnosis → Robot"),
+            listOf("mastering", "cables")
+        ),
+        DefectRule(
+            listOf("drives", "привод", "drives off", "servo"),
+            "Drives / приводы",
+            listOf("Drives OFF", "Перегрев", "Ошибка серво", "Нет enabling в T1/T2"),
+            listOf("Drives ON на KCP", "Проверить enabling", "Дождаться остывания", "Смотреть сообщения Diagnosis"),
+            listOf("kcp-overview", "mode-switch")
+        ),
+        DefectRule(
+            listOf("collision", "столкновен", "impact"),
+            "Collision / столкновение",
+            listOf("Механический удар", "Неверная программа", "Смещение оснастки"),
+            listOf("Остановить", "Проверить механику и инструмент", "Проверить программу и базы", "При необходимости mastering"),
+            listOf("recovery", "program")
         )
     )
 
     fun diagnose(symptoms: String): List<Diagnosis> {
-        val lower = symptoms.lowercase()
+        val lower = symptoms.lowercase().trim()
+        if (lower.isEmpty()) return emptyList()
         val results = mutableListOf<Diagnosis>()
         for (rule in defectRules) {
             val hits = rule.keywords.count { lower.contains(it) }
             if (hits > 0) {
-                val prob = (55 + hits * 15).coerceAtMost(95)
-                results += Diagnosis(rule.defect, prob, rule.causes, rule.fixes)
+                // Exact code match gets high confidence
+                val exactCode = rule.keywords.any { it.length <= 4 && lower.contains(Regex("\\b$it\\b")) }
+                val prob = if (exactCode) 92 else (55 + hits * 15).coerceAtMost(95)
+                results += Diagnosis(rule.defect, prob, rule.causes, rule.fixes, rule.related)
             }
         }
-        return results.sortedByDescending { it.probability }.take(5)
+        return results.sortedByDescending { it.probability }.take(6)
     }
 
     // ─── Learning / SM-2 / Quiz ───────────────────────────────────────────────
 
     fun updateSm2(ease: Double, quality: Int): Pair<Double, Int> {
-        // quality 0–5 (SM-2)
         val q = quality.coerceIn(0, 5)
         var ef = ease
         ef = ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))
@@ -398,6 +426,24 @@ object SmartGuide {
             else -> max(1, (ef * 2).roundToInt())
         }
         return ef to interval
+    }
+
+    /**
+     * Returns procedure IDs that are due for review based on lastReviewed + ease factor.
+     * Simple SM-2 style: interval days ≈ ease * 2 (min 1).
+     */
+    fun dueReviews(
+        completedIds: Set<String>,
+        lastReviewed: Map<String, Long>,
+        easeFactors: Map<String, Double>
+    ): List<String> {
+        val today = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
+        return completedIds.filter { id ->
+            val last = lastReviewed[id] ?: 0L
+            val ease = easeFactors[id] ?: 2.5
+            val interval = max(1, (ease * 2).roundToInt()).toLong()
+            (today - last) >= interval
+        }.sortedBy { lastReviewed[it] ?: 0L }
     }
 
     fun adaptiveQuizCount(completed: Set<String>, weak: Set<String>, lastScore: Int, lastTotal: Int): Int {
@@ -432,7 +478,6 @@ object SmartGuide {
                 used += proc.id
             }
         }
-        // fallback random if not enough
         if (questions.size < count) {
             for (proc in pool.shuffled()) {
                 if (questions.size >= count) break
@@ -477,15 +522,15 @@ object SmartGuide {
     fun related(procedureId: String): List<String> {
         val proc = allProcedures.find { it.id == procedureId } ?: return emptyList()
         return allProcedures
-            .filter { it.id != procedureId && (it.category == proc.category || sharesKeywords(proc, it)) }
+            .filter { it.id != procedureId && (it.category == proc.category || sharesKeywords(proc, it) > 0) }
             .sortedByDescending { sharesKeywords(proc, it) }
             .take(4)
             .map { it.id }
     }
 
     private fun sharesKeywords(a: Procedure, b: Procedure): Int {
-        val ka = (a.title + " " + a.subtitle).lowercase().split(Regex("\\W+")).toSet()
-        val kb = (b.title + " " + b.subtitle).lowercase().split(Regex("\\W+")).toSet()
+        val ka = (a.title + " " + a.subtitle).lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
+        val kb = (b.title + " " + b.subtitle).lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
         return ka.intersect(kb).size
     }
 
@@ -493,7 +538,6 @@ object SmartGuide {
         if (lastOpened != null && lastOpened !in completed) return lastOpened
         val remaining = allProcedures.filter { it.id !in completed }
         if (remaining.isEmpty()) return null
-        // Prefer same category as last or first incomplete
         val lastCat = allProcedures.find { it.id == lastOpened }?.category
         return remaining.firstOrNull { it.category == lastCat }?.id ?: remaining.first().id
     }
@@ -503,7 +547,6 @@ object SmartGuide {
         val q = query.lowercase().trim()
         val t = text.lowercase()
         if (t.contains(q)) return true
-        // simple token match
         val tokens = q.split(Regex("\\s+"))
         return tokens.all { t.contains(it) }
     }
@@ -521,7 +564,9 @@ object SmartGuide {
             "Чистая кромка важнее «мощного» тока — грязь вызывает поры и непровар.",
             "Учебный калькулятор даёт ориентиры. Реальные параметры — только по WPS.",
             "На потолке держите короткую дугу и стабильную скорость — помогает pulsed.",
-            "Проверяйте расход газа: сквозняк и длинный шланг часто виноваты в пористости."
+            "Проверяйте расход газа: сквозняк и длинный шланг часто виноваты в пористости.",
+            "Код 310: проверьте E-STOP, ограждения и enabling перед сбросом.",
+            "Код 106/314: батарея encoder и mastering — связанные темы, не игнорируйте."
         )
         val day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
         return tips[day % tips.size]

@@ -29,12 +29,19 @@ fun HomeScreen(
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle(emptySet())
     val lastOpened by progressVm.lastOpenedId.collectAsStateWithLifecycle(null)
+    val streak by progressVm.streakDays.collectAsStateWithLifecycle(0)
+    val lastReviewed by progressVm.lastReviewed.collectAsStateWithLifecycle(emptyMap())
+    val easeFactors by progressVm.easeFactors.collectAsStateWithLifecycle(emptyMap())
+    val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle(emptySet())
     var searchQuery by remember { mutableStateOf("") }
     var showCalculator by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
 
     val filtered = allProcedures.filter {
         SmartGuide.fuzzyMatch(searchQuery, "${it.title} ${it.subtitle} ${it.id}")
+    }
+    val due = remember(completedIds, lastReviewed, easeFactors) {
+        SmartGuide.dueReviews(completedIds, lastReviewed, easeFactors)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -50,10 +57,47 @@ fun HomeScreen(
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp)) {
+            // Progress strip
+            Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text("Прогресс", color = TextMuted, fontSize = 11.sp)
+                        Text("${completedIds.size}/${allProcedures.size}", color = TextPrimary, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Серия", color = TextMuted, fontSize = 11.sp)
+                        Text("$streak дн.", color = KukaOrange, fontWeight = FontWeight.Bold)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Повторить", color = TextMuted, fontSize = 11.sp)
+                        Text("${due.size}", color = if (due.isNotEmpty()) Warning else Success, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
             Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
                 Text("Совет дня: ${SmartGuide.dailyTip()}", modifier = Modifier.padding(12.dp), color = TextSecondary, fontSize = 13.sp)
             }
             Spacer(Modifier.height(8.dp))
+
+            // Due reviews
+            if (due.isNotEmpty()) {
+                val dueProc = allProcedures.find { it.id == due.first() }
+                if (dueProc != null) {
+                    OutlinedButton(
+                        onClick = { onProcedureClick(due.first()) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Warning)
+                    ) {
+                        Text("Повторить: ${dueProc.title}")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
 
             val nextId = SmartGuide.nextAction(completedIds, lastOpened)
             if (nextId != null) {
@@ -64,12 +108,16 @@ fun HomeScreen(
                     }
                 }
             }
+            if (weakCategories.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text("Слабые темы: ${weakCategories.joinToString()}", color = TextMuted, fontSize = 12.sp)
+            }
             Spacer(Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = { Text("Поиск процедур") },
+                label = { Text("Поиск процедур / коды (310, 106…)") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -93,9 +141,14 @@ fun HomeScreen(
             Text("Процедуры (${filtered.size})", color = TextPrimary, fontWeight = FontWeight.SemiBold)
             filtered.forEach { proc ->
                 val done = proc.id in completedIds
+                val isDue = proc.id in due
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (done) BgElevated else BgCard),
+                    colors = CardDefaults.cardColors(containerColor = when {
+                        isDue -> Warning.copy(alpha = 0.12f)
+                        done -> BgElevated
+                        else -> BgCard
+                    }),
                     onClick = { onProcedureClick(proc.id) }
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,7 +158,10 @@ fun HomeScreen(
                             Text(proc.title, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                             Text(proc.subtitle, color = TextSecondary, fontSize = 12.sp)
                         }
-                        if (done) Text("✓", color = Success)
+                        when {
+                            isDue -> Text("↻", color = Warning)
+                            done -> Text("✓", color = Success)
+                        }
                     }
                 }
             }
@@ -136,7 +192,6 @@ private fun CalculatorCard() {
         Column(Modifier.padding(12.dp)) {
             Text("Калькулятор сварки", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
-            // All materials in wrapping rows
             Column {
                 matList.chunked(3).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
@@ -148,7 +203,6 @@ private fun CalculatorCard() {
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        // fill empty slots for alignment
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -205,50 +259,39 @@ private fun CalculatorCard() {
 private fun DiagnosticsCard() {
     var symptoms by remember { mutableStateOf("") }
     val diagnoses = remember(symptoms) { if (symptoms.isNotBlank()) SmartGuide.diagnose(symptoms) else emptyList() }
-    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "деформация", "underfill", "arc blow")
+    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "310", "106", "314")
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
-            Text("Диагностика дефектов", fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text("Диагностика дефектов и кодов KUKA", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Быстрый выбор:", color = TextSecondary, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                quickSymptoms.take(5).forEach { s ->
-                    FilterChip(
-                        selected = symptoms.contains(s, ignoreCase = true),
-                        onClick = {
-                            symptoms = if (symptoms.contains(s, ignoreCase = true)) {
-                                symptoms.replace(s, "", ignoreCase = true).trim()
-                            } else {
-                                (symptoms + " " + s).trim()
-                            }
-                        },
-                        label = { Text(s, fontSize = 9.sp) }
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                quickSymptoms.drop(5).forEach { s ->
-                    FilterChip(
-                        selected = symptoms.contains(s, ignoreCase = true),
-                        onClick = {
-                            symptoms = if (symptoms.contains(s, ignoreCase = true)) {
-                                symptoms.replace(s, "", ignoreCase = true).trim()
-                            } else {
-                                (symptoms + " " + s).trim()
-                            }
-                        },
-                        label = { Text(s, fontSize = 9.sp) }
-                    )
+            Column {
+                quickSymptoms.chunked(5).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { s ->
+                            FilterChip(
+                                selected = symptoms.contains(s, ignoreCase = true),
+                                onClick = {
+                                    symptoms = if (symptoms.contains(s, ignoreCase = true)) {
+                                        symptoms.replace(s, "", ignoreCase = true).trim()
+                                    } else {
+                                        (symptoms + " " + s).trim()
+                                    }
+                                },
+                                label = { Text(s, fontSize = 9.sp) }
+                            )
+                        }
+                    }
                 }
             }
             OutlinedTextField(
                 value = symptoms,
                 onValueChange = { symptoms = it },
-                label = { Text("Или опишите своими словами") },
+                label = { Text("Симптом или код (310, 106, поры…)") },
                 modifier = Modifier.fillMaxWidth()
             )
             if (diagnoses.isEmpty() && symptoms.isNotBlank()) {
-                Text("Не найдено точных совпадений. Попробуйте: поры, подрез, непровар, шлак…", color = TextMuted, fontSize = 12.sp)
+                Text("Не найдено. Попробуйте: поры, 310, 106, 314, подрез…", color = TextMuted, fontSize = 12.sp)
             }
             diagnoses.forEach { d ->
                 Spacer(Modifier.height(6.dp))
