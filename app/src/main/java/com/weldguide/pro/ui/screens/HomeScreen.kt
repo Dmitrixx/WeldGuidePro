@@ -120,50 +120,79 @@ private fun CalculatorCard() {
     var goal by remember { mutableStateOf("balanced") }
     var joint by remember { mutableStateOf(SmartGuide.JointType.BUTT) }
     var position by remember { mutableStateOf(SmartGuide.WeldPosition.PA) }
-    val params = remember(material, thickness, goal, joint, position) {
+    var processOverride by remember { mutableStateOf<String?>(null) }
+    val params = remember(material, thickness, goal, joint, position, processOverride) {
         val t = thickness.toDoubleOrNull() ?: 5.0
-        SmartGuide.calculate(material, t, null, goal, joint, position)
+        SmartGuide.calculate(material, t, processOverride, goal, joint, position)
     }
     val matList = SmartGuide.materials.values.sortedBy { it.name }
+    val riskColor = when {
+        params.riskScore < 35 -> Success
+        params.riskScore < 60 -> Warning
+        else -> Danger
+    }
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
             Text("Калькулятор сварки", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                matList.take(6).forEach { m ->
-                    FilterChip(
-                        selected = material == m.id,
-                        onClick = { material = m.id },
-                        label = { Text(m.name.take(12), fontSize = 9.sp) }
-                    )
+            // All materials in wrapping rows
+            Column {
+                matList.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { m ->
+                            FilterChip(
+                                selected = material == m.id,
+                                onClick = { material = m.id },
+                                label = { Text(m.name.take(14), fontSize = 9.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        // fill empty slots for alignment
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
-            OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
-            Text("Соединение: $joint", color = TextSecondary, fontSize = 12.sp)
+            OutlinedTextField(
+                value = thickness,
+                onValueChange = { thickness = it },
+                label = { Text("Толщина мм") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("Соединение", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(SmartGuide.JointType.BUTT, SmartGuide.JointType.FILLET, SmartGuide.JointType.LAP, SmartGuide.JointType.EDGE, SmartGuide.JointType.CORNER).forEach { j ->
                     FilterChip(selected = joint == j, onClick = { joint = j }, label = { Text(j.name, fontSize = 9.sp) })
                 }
             }
-            Text("Позиция: $position", color = TextSecondary, fontSize = 12.sp)
+            Text("Позиция ISO", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 SmartGuide.WeldPosition.values().forEach { p ->
                     FilterChip(selected = position == p, onClick = { position = p }, label = { Text(p.name, fontSize = 9.sp) })
                 }
             }
-            Text("Цель: $goal", color = TextSecondary, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Цель", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf("balanced", "max_speed", "min_hi", "penetration", "low_spatter", "pulsed").forEach { g ->
                     FilterChip(selected = goal == g, onClick = { goal = g }, label = { Text(g, fontSize = 9.sp) })
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Text("Процесс (авто или вручную)", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                FilterChip(selected = processOverride == null, onClick = { processOverride = null }, label = { Text("Авто", fontSize = 9.sp) })
+                listOf("MIG", "TIG", "FCAW", "MMA").forEach { p ->
+                    FilterChip(selected = processOverride == p, onClick = { processOverride = p }, label = { Text(p, fontSize = 9.sp) })
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            HorizontalDivider(color = Border.copy(alpha = 0.3f))
+            Spacer(Modifier.height(6.dp))
             Text("Процесс: ${params.process}${if (params.pulsed) " (pulsed)" else ""}", color = KukaOrange, fontWeight = FontWeight.SemiBold)
             Text("Ток: ${params.current} A | U: ${params.voltage} V | WFS: ${params.wfs}", color = TextSecondary)
             Text("Скорость: ${params.travelSpeed} мм/с | Arc energy: ${params.arcEnergy} кДж/мм", color = TextSecondary)
             Text("Heat Input (с η): ${params.heatInput} кДж/мм | Наплавка: ${params.depositionRate} кг/ч", color = TextSecondary)
-            Text("Проволока: ${params.wireDiameter} мм | Risk: ${params.riskScore}/100 | Проходов: ${params.passesEstimate}", color = TextSecondary)
+            Text("Проволока: ${params.wireDiameter} мм | Проходов: ${params.passesEstimate}", color = TextSecondary)
+            Text("Risk: ${params.riskScore}/100", color = riskColor, fontWeight = FontWeight.SemiBold)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas}", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
             if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)
@@ -176,15 +205,56 @@ private fun CalculatorCard() {
 private fun DiagnosticsCard() {
     var symptoms by remember { mutableStateOf("") }
     val diagnoses = remember(symptoms) { if (symptoms.isNotBlank()) SmartGuide.diagnose(symptoms) else emptyList() }
+    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "деформация", "underfill", "arc blow")
+
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
             Text("Диагностика дефектов", fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез, шлак, прожог, недозаполнение...)") }, modifier = Modifier.fillMaxWidth())
+            Text("Быстрый выбор:", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                quickSymptoms.take(5).forEach { s ->
+                    FilterChip(
+                        selected = symptoms.contains(s, ignoreCase = true),
+                        onClick = {
+                            symptoms = if (symptoms.contains(s, ignoreCase = true)) {
+                                symptoms.replace(s, "", ignoreCase = true).trim()
+                            } else {
+                                (symptoms + " " + s).trim()
+                            }
+                        },
+                        label = { Text(s, fontSize = 9.sp) }
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                quickSymptoms.drop(5).forEach { s ->
+                    FilterChip(
+                        selected = symptoms.contains(s, ignoreCase = true),
+                        onClick = {
+                            symptoms = if (symptoms.contains(s, ignoreCase = true)) {
+                                symptoms.replace(s, "", ignoreCase = true).trim()
+                            } else {
+                                (symptoms + " " + s).trim()
+                            }
+                        },
+                        label = { Text(s, fontSize = 9.sp) }
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = symptoms,
+                onValueChange = { symptoms = it },
+                label = { Text("Или опишите своими словами") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (diagnoses.isEmpty() && symptoms.isNotBlank()) {
+                Text("Не найдено точных совпадений. Попробуйте: поры, подрез, непровар, шлак…", color = TextMuted, fontSize = 12.sp)
+            }
             diagnoses.forEach { d ->
+                Spacer(Modifier.height(6.dp))
                 Text("${d.defect} (${d.probability}%)", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Причины: ${d.causes.joinToString()}", fontSize = 12.sp, color = TextSecondary)
                 Text("Исправления: ${d.fixes.joinToString()}", fontSize = 12.sp, color = TextSecondary)
-                Spacer(Modifier.height(4.dp))
             }
         }
     }
