@@ -1,13 +1,15 @@
 # WeldGuide Pro — Smart layer
 
-## v1.87.0 — KUKA codes + SM-2 due reviews
+## v1.88.0 — Smarter calculator: preheat, angles, sequence + more KUKA codes
 
 ### Новое
-- Диагностика кодов KUKA: **310** (safety circuit), **106** (mastering), **314** (encoder battery), drives, collision — причины, чеклист, related процедуры.
-- `dueReviews()` — повторение по SM-2 (ease × 2 дней).
-- Главный экран: полоса прогресса (пройдено / серия / к повторению), кнопка «Повторить», подсветка due-карточек, чипы 310/106/314.
+- Калькулятор: ориентир preheat temperature по материалу/толщине.
+- Рекомендации углов (work/travel) и sequence tip для multi-pass.
+- Дополнительные коды KUKA: 100 (EMSTOP), 150 (brakes), 200 (overtemp).
+- UI показывает новые поля.
 
-### v1.86–1.85
-- Полный SmartGuide (был PLACEHOLDER), калькулятор, HI с η, материалы, позиции ISO, дефекты сварки, адаптивный квиз.
+### v1.87.0
+- Диагностика кодов KUKA: **310**, **106**, **314**…
+- `dueReviews()` — повторение по SM-2.
 
 Учебные ориентиры. Не заменяет WPS и документацию KUKA.
