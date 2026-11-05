@@ -1,15 +1,15 @@
 # WeldGuide Pro — Smart layer
 
-## v1.80.0 — полноценный умный движок
+## v1.81.0 — точный HI + расширенный движок
 
 ### Что сделано
-- Полная реализация SmartGuide (materials, calculate, diagnose, quiz, SM-2, fuzzy search, daily tips, related, next action).
-- Материалы: mild steel, S355, 304/316/904L, Al 6061/5754/5083, Hardox 450, чугун + carbon equivalent.
-- Калькулятор: HI по формуле, адаптация под цель (penetration / min_hi / max_speed / pulsed), оценка проходов, risk score, газ/полярность/присадка.
-- Диагностика: поры, холодные/горячие трещины, подрез, окисление, непровар, разбрызгивание.
-- Адаптивный квиз: знания + вопросы по пройденным процедурам, SM-2.
-- Больше советов дня и связанных тем.
+- Heat Input с учётом эффективности процесса η (GMAW/FCAW/SMAW ≈ 0.8, GTAW ≈ 0.6, SAW ≈ 1.0) по мотивам EN 1011.
+- Arc energy и чистый heat input раздельно.
+- Новые материалы: Duplex 2205, Titanium Grade 2, Copper, Inconel 625.
+- Расширенная диагностика: slag inclusions, burn-through, distortion, overlap, incomplete penetration, porosity variants.
+- Улучшенный risk score, больше советов, знаний для квиза и daily tips.
+- Более точные ориентиры по preheat / interpass / multi-pass.
 
 Учебные ориентиры. Не WPS и не замена документации KUKA / производителя.
 
-Предыдущие: v1.78.0 базовые улучшения, v1.77.0 восстановление движка.
+Предыдущие: v1.80.0 полный движок, v1.78.0 базовые улучшения.
