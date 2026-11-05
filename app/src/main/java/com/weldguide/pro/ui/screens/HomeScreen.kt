@@ -249,6 +249,9 @@ private fun CalculatorCard() {
             Text("Risk: ${params.riskScore}/100", color = riskColor, fontWeight = FontWeight.SemiBold)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas}", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
+            params.preheatTemp?.let { Text("Preheat ориентир: ${it}°C", color = Warning, fontSize = 12.sp) }
+            Text("Углы: work ${params.workAngle}, travel ${params.travelAngle}", color = TextSecondary, fontSize = 12.sp)
+            params.sequenceTip?.let { Text("Последовательность: $it", color = TextSecondary, fontSize = 12.sp) }
             if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)
             params.tips.forEach { tip -> Text("• $tip", fontSize = 12.sp, color = TextMuted) }
         }
@@ -259,7 +262,7 @@ private fun CalculatorCard() {
 private fun DiagnosticsCard() {
     var symptoms by remember { mutableStateOf("") }
     val diagnoses = remember(symptoms) { if (symptoms.isNotBlank()) SmartGuide.diagnose(symptoms) else emptyList() }
-    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "310", "106", "314")
+    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "310", "106", "314", "100", "150")
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
