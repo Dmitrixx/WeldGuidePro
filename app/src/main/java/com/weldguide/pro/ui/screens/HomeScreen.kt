@@ -119,9 +119,10 @@ private fun CalculatorCard() {
     var thickness by remember { mutableStateOf("5.0") }
     var goal by remember { mutableStateOf("balanced") }
     var joint by remember { mutableStateOf(SmartGuide.JointType.BUTT) }
-    val params = remember(material, thickness, goal, joint) {
+    var position by remember { mutableStateOf(SmartGuide.WeldPosition.PA) }
+    val params = remember(material, thickness, goal, joint, position) {
         val t = thickness.toDoubleOrNull() ?: 5.0
-        SmartGuide.calculate(material, t, null, goal, joint)
+        SmartGuide.calculate(material, t, null, goal, joint, position)
     }
     val matList = SmartGuide.materials.values.sortedBy { it.name }
 
@@ -143,6 +144,12 @@ private fun CalculatorCard() {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(SmartGuide.JointType.BUTT, SmartGuide.JointType.FILLET, SmartGuide.JointType.LAP, SmartGuide.JointType.EDGE, SmartGuide.JointType.CORNER).forEach { j ->
                     FilterChip(selected = joint == j, onClick = { joint = j }, label = { Text(j.name, fontSize = 9.sp) })
+                }
+            }
+            Text("Позиция: $position", color = TextSecondary, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                SmartGuide.WeldPosition.values().forEach { p ->
+                    FilterChip(selected = position == p, onClick = { position = p }, label = { Text(p.name, fontSize = 9.sp) })
                 }
             }
             Text("Цель: $goal", color = TextSecondary, fontSize = 12.sp)
@@ -172,7 +179,7 @@ private fun DiagnosticsCard() {
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
             Text("Диагностика дефектов", fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез, шлак, прожог...)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез, шлак, прожог, недозаполнение...)") }, modifier = Modifier.fillMaxWidth())
             diagnoses.forEach { d ->
                 Text("${d.defect} (${d.probability}%)", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Причины: ${d.causes.joinToString()}", fontSize = 12.sp, color = TextSecondary)
