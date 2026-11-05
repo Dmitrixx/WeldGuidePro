@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit
 
 object SmartGuide {
     enum class JointType { BUTT, FILLET, LAP, EDGE, CORNER }
+    enum class WeldPosition { PA, PB, PC, PD, PE, PF, PG } // ISO: PA flat, PE overhead, PF vertical up etc.
     enum class Process { GMAW, GTAW, SMAW, FCAW, SAW }
 
     data class Material(
@@ -85,7 +86,8 @@ object SmartGuide {
         thicknessMm: Double,
         process: Process? = null,
         goal: String = "balanced",
-        joint: JointType = JointType.BUTT
+        joint: JointType = JointType.BUTT,
+        position: WeldPosition = WeldPosition.PA
     ): WeldParams {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         val t = thicknessMm.coerceIn(1.0, 50.0)
@@ -94,13 +96,21 @@ object SmartGuide {
         val eta = efficiency(baseProcess)
 
         val currentBase = (t * 32 + 50).toInt().coerceIn(60, 350)
-        val current = when (goal) {
+        var current = when (goal) {
             "penetration" -> (currentBase * 1.18).toInt()
             "min_hi" -> (currentBase * 0.82).toInt()
             "max_speed" -> (currentBase * 1.08).toInt()
             "low_spatter" -> (currentBase * 0.9).toInt()
             else -> currentBase
         }.coerceIn(50, 420)
+
+        // Position adjustment for gravity/pool control (smart real-world factor)
+        val posFactor = when (position) {
+            WeldPosition.PA, WeldPosition.PB -> 1.0
+            WeldPosition.PC, WeldPosition.PD -> 0.88
+            WeldPosition.PE, WeldPosition.PF, WeldPosition.PG -> 0.72
+        }
+        current = (current * posFactor).toInt().coerceIn(40, 380)
 
         val voltage = when (baseProcess) {
             Process.GMAW -> 17.5 + t * 0.75 + if (pulsed) -1.2 else 0.0
@@ -116,7 +126,11 @@ object SmartGuide {
             "penetration" -> 160.0 + t * 8
             else -> 270.0 + t * 14
         }
-        val travelSpeed = (travelSpeedMmMin / 60.0).coerceIn(1.8, 14.0)
+        val speedAdj = when (position) {
+            WeldPosition.PE, WeldPosition.PF -> 1.25 // higher speed to control pool
+            else -> 1.0
+        }
+        val travelSpeed = (travelSpeedMmMin / 60.0 * speedAdj).coerceIn(1.5, 16.0)
 
         val arcEnergy = (voltage * current * 60.0) / (travelSpeedMmMin * 1000.0)
         val heatInputRaw = arcEnergy * eta
@@ -149,6 +163,7 @@ object SmartGuide {
         if (mat.id.startsWith("aluminum")) tips += "Обязательная очистка оксида, чистый Ar, короткий stickout"
         if (mat.id == "titanium_grade2") tips += "Инертная атмосфера, крайне чистая поверхность, низкий HI"
         if (mat.carbonEquiv > 0.4) tips += "Высокий CE — риск холодных трещин, контролируйте HI и preheat"
+        if (position in listOf(WeldPosition.PE, WeldPosition.PF, WeldPosition.PG)) tips += "Позиция ${position.name}: снижен ток (~${(posFactor*100).toInt()}%), повышена скорость для контроля ванны. Тренируйте технику в T1."
         tips += "Учебные ориентиры. Не заменяет WPS и квалификацию."
 
         return WeldParams(
@@ -156,7 +171,7 @@ object SmartGuide {
             pulsed = pulsed,
             current = current,
             voltage = String.format("%.1f", voltage).toDouble(),
-            wfs = "${(current * 0.11).toInt()} м/мин",
+            wfs = "${(current * 0.105 / wireDiam).toInt()} м/мин",
             travelSpeed = String.format("%.1f", travelSpeed).toDouble(),
             arcEnergy = String.format("%.2f", arcEnergy).toDouble(),
             heatInput = String.format("%.2f", adjustedHI).toDouble(),
@@ -222,8 +237,14 @@ object SmartGuide {
         if (s.contains("наплыв") || s.contains("overlap") || s.contains("cold lap")) {
             results += Diagnosis("Наплыв / Overlap", 64, listOf("Низкий ток", "Высокая скорость", "Неправильный угол"), listOf("Повысить ток", "Снизить скорость", "Правильный угол"))
         }
+        if (s.contains("недозаполн") || s.contains("underfill") || s.contains("неполный")) {
+            results += Diagnosis("Недозаполнение / Underfill", 69, listOf("Недостаточный объём металла", "Высокая скорость", "Низкий ток"), listOf("Снизить скорость", "Повысить ток/WFS", "Дополнительный проход"))
+        }
+        if (s.contains("усилен") || s.contains("reinforcement") || s.contains("высот шва")) {
+            results += Diagnosis("Избыточное усиление", 61, listOf("Слишком медленная скорость", "Высокий ток", "Неправильный угол"), listOf("Повысить скорость", "Снизить ток", "Правильная техника"))
+        }
         if (results.isEmpty()) {
-            results += Diagnosis("Общие рекомендации", 35, listOf("Недостаточно данных"), listOf("Уточните симптомы: поры, трещины, подрез, непровар, шлак, прожог, деформация"))
+            results += Diagnosis("Общие рекомендации", 35, listOf("Недостаточно данных"), listOf("Уточните симптомы: поры, трещины, подрез, непровар, шлак, прожог, деформация, недозаполнение"))
         }
         return results.sortedByDescending { it.probability }
     }
@@ -292,7 +313,8 @@ object SmartGuide {
             "Контролируйте interpass температуру на нержавейке и Hardox.",
             "Правильная подготовка кромок снижает риск непровара.",
             "Для титана — полная инертная защита и крайне чистая поверхность.",
-            "Очищайте шлак между проходами — иначе включения."
+            "Очищайте шлак между проходами — иначе включения.",
+            "В потолочной позиции (PE) снижайте ток и увеличивайте скорость для контроля ванны."
         )
         val day = ChronoUnit.DAYS.between(LocalDate.of(2024, 1, 1), LocalDate.now()).toInt()
         return tips[day % tips.size]
