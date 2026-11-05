@@ -130,18 +130,18 @@ private fun CalculatorCard() {
             Text("Калькулятор сварки", fontWeight = FontWeight.Bold, color = TextPrimary)
             Text("Материал: ${SmartGuide.materials[material]?.name ?: material}", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                matList.take(5).forEach { m ->
+                matList.take(6).forEach { m ->
                     FilterChip(
                         selected = material == m.id,
                         onClick = { material = m.id },
-                        label = { Text(m.name.take(10), fontSize = 9.sp) }
+                        label = { Text(m.name.take(12), fontSize = 9.sp) }
                     )
                 }
             }
             OutlinedTextField(value = thickness, onValueChange = { thickness = it }, label = { Text("Толщина мм") })
             Text("Соединение: $joint", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf(SmartGuide.JointType.BUTT, SmartGuide.JointType.FILLET, SmartGuide.JointType.LAP, SmartGuide.JointType.EDGE).forEach { j ->
+                listOf(SmartGuide.JointType.BUTT, SmartGuide.JointType.FILLET, SmartGuide.JointType.LAP, SmartGuide.JointType.EDGE, SmartGuide.JointType.CORNER).forEach { j ->
                     FilterChip(selected = joint == j, onClick = { joint = j }, label = { Text(j.name, fontSize = 9.sp) })
                 }
             }
@@ -154,8 +154,9 @@ private fun CalculatorCard() {
             Spacer(Modifier.height(4.dp))
             Text("Процесс: ${params.process}${if (params.pulsed) " (pulsed)" else ""}", color = KukaOrange, fontWeight = FontWeight.SemiBold)
             Text("Ток: ${params.current} A | U: ${params.voltage} V | WFS: ${params.wfs}", color = TextSecondary)
-            Text("Скорость: ${params.travelSpeed} мм/с | HI: ${params.heatInput} кДж/мм", color = TextSecondary)
-            Text("Наплавка: ${params.depositionRate} кг/ч | Проволока: ${params.wireDiameter} мм | Risk: ${params.riskScore}/100", color = TextSecondary)
+            Text("Скорость: ${params.travelSpeed} мм/с | Arc energy: ${params.arcEnergy} кДж/мм", color = TextSecondary)
+            Text("Heat Input (с η): ${params.heatInput} кДж/мм | Наплавка: ${params.depositionRate} кг/ч", color = TextSecondary)
+            Text("Проволока: ${params.wireDiameter} мм | Risk: ${params.riskScore}/100 | Проходов: ${params.passesEstimate}", color = TextSecondary)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas}", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
             if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)
@@ -171,7 +172,7 @@ private fun DiagnosticsCard() {
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
             Text("Диагностика дефектов", fontWeight = FontWeight.Bold, color = TextPrimary)
-            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез...)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = symptoms, onValueChange = { symptoms = it }, label = { Text("Опишите дефект (поры, трещины, подрез, шлак, прожог...)") }, modifier = Modifier.fillMaxWidth())
             diagnoses.forEach { d ->
                 Text("${d.defect} (${d.probability}%)", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 Text("Причины: ${d.causes.joinToString()}", fontSize = 12.sp, color = TextSecondary)
