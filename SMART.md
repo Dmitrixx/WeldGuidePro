@@ -1,15 +1,11 @@
 # WeldGuide Pro — Smart layer
 
-## v1.88.0 — Smarter calculator: preheat, angles, sequence + more KUKA codes
+## v1.89.0 — Full SmartGuide implementation
 
 ### Новое
-- Калькулятор: ориентир preheat temperature по материалу/толщине.
-- Рекомендации углов (work/travel) и sequence tip для multi-pass.
-- Дополнительные коды KUKA: 100 (EMSTOP), 150 (brakes), 200 (overtemp).
-- UI показывает новые поля.
-
-### v1.87.0
-- Диагностика кодов KUKA: **310**, **106**, **314**…
-- `dueReviews()` — повторение по SM-2.
+- Полноценный умный калькулятор: автовыбор процесса, ток/напряжение/скорость, Arc Energy + Heat Input с η (EN 1011-1), preheat, углы, sequence, risk score.
+- Расширенная диагностика дефектов и кодов KUKA.
+- SM-2 spaced repetition, fuzzy search, совет дня, next action.
+- Замена placeholder — приложение компилируется и становится максимально полезным в цехе.
 
 Учебные ориентиры. Не заменяет WPS и документацию KUKA.
