@@ -1,11 +1,11 @@
 # WeldGuide Pro — Smart layer
 
-## v2.4.0 — Maximally Smart SmartGuide (further enhanced)
+## v2.5.0 — Maximally Smart SmartGuide (full implementation)
 
 ### Реализовано
 - Полный умный калькулятор с учётом материала, толщины, соединения, позиции ISO (PA–PG), цели и процесса.
 - Расширенные материалы: стали (S235/S275/S355/S355J2/S460/S690), нержавейки (304/304L/316/316L/321), дуплекс/супердуплекс, алюминий (6061/5083/5052/6063/6060), Hardox, чугун, титан, Inconel 625/718, никель, медь.
-- Улучшенный расчёт тока (amps/mm с учётом теплопроводности), напряжения (от current), U, WFS, скорости, Arc Energy, HI (с η, точная формула), deposition rate, risk score (с cooling), **расход газа**, cooling rate estimate.
+- Улучшенный расчёт тока (amps/mm с учётом теплопроводности), напряжения (от current), U, WFS, скорости, Arc Energy, HI (с η, точная формула), deposition rate, risk score (с cooling), **расход газа**, cooling rate estimate, hardness risk.
 - Рекомендации: preheat, interpass, углы, sequence, газ + flow, полярность, stickout, tips, gas flow ориентиры, hardness risk.
 - Диагностика дефектов + расширенные коды KUKA (310, 106, 314, 100, 150, 200, 250/320/4xx/5xx, оси, дуга, safety) + distortion, incomplete root.
 - SM-2 spaced repetition, adaptive quiz, daily tip, related procedures, fuzzy search.
