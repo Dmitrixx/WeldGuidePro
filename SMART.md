@@ -1,13 +1,17 @@
 # WeldGuide Pro — Smart layer
 
-## v2.6.0 — Enhanced SmartGuide
+## v2.7.0 — Maximally SmartGuide
 
 ### Улучшения
 - Добавлены материалы: S420, P355, AISI 4130, Al 6082, Bronze.
 - Более точный расчёт WFS: base = current / (k * dia²), k≈110 MIG / 80 FCAW.
 - Cooling rate теперь включает грубую оценку t8/5 для сталей (риск твёрдости).
-- Расширены daily tips (t8/5, Al cleaning, WPS documentation).
+- Расширены daily tips (t8/5, Al cleaning, WPS documentation, новые материалы).
+- Добавлены диагностические правила: underfill, overlap, crater cracks.
 - Формулы HI/Arc Energy уточнены под EN 1011-1 (η).
+
+### Ранее (v2.6.0)
+- Enhanced SmartGuide с материалами S420 и др., реалистичный WFS, t8/5.
 
 ### Ранее (v2.5.0)
 - Полный умный калькулятор с учётом материала, толщины, соединения, позиции ISO (PA–PG), цели и процесса.
