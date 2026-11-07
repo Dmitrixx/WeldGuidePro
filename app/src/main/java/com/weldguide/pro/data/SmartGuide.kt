@@ -33,7 +33,7 @@ object SmartGuide {
         "316" to Material("316", "AISI 316", "stainless", 14.0, 0.0, gas = "Ar/2%CO2", filler = "ER316L"),
         "316l" to Material("316l", "AISI 316L", "stainless", 14.0, 0.0, gas = "Ar/2%CO2", filler = "ER316L"),
         "321" to Material("321", "AISI 321", "stainless", 15.0, 0.0, filler = "ER321"),
-        "duplex" to Material("duplex", "Duplex 2205", "stainless", 18.0, 0.0, preheatBase = 50, filler = "ER2209"),
+        "duplex" to Material("duplex", "Duplex 2205", "stainless", 17.0, 0.0, preheatBase = 50, filler = "ER2209"),
         "superduplex" to Material("superduplex", "Super Duplex", "stainless", 17.0, 0.0, preheatBase = 100, filler = "ER2594"),
         "6061" to Material("6061", "Al 6061", "aluminum", 160.0, 0.0, density = 2.7, meltingPoint = 650, gas = "100% Ar", filler = "ER4043", recommendedProcess = "TIG"),
         "5083" to Material("5083", "Al 5083", "aluminum", 120.0, 0.0, density = 2.66, gas = "100% Ar", filler = "ER5356"),
@@ -114,12 +114,11 @@ object SmartGuide {
         val process = processOverride ?: mat.recommendedProcess
         val pulsed = goal == "pulsed" || (process == "MIG" && thickness < 3.0)
 
-        // Base current A/mm adjusted by conductivity, process, position, goal
         var ampsPerMm = when (process) {
             "TIG" -> 40.0
             "MMA" -> 35.0
             "FCAW" -> 45.0
-            else -> 50.0 // MIG
+            else -> 50.0
         }
         ampsPerMm *= (50.0 / mat.thermalConductivity).coerceIn(0.6, 1.8)
         if (position in listOf(WeldPosition.PD, WeldPosition.PE, WeldPosition.PG)) ampsPerMm *= 0.85
@@ -148,13 +147,13 @@ object SmartGuide {
         val wfsMmS = current / (k * wireDia * wireDia)
         val wfs = "${(wfsMmS * 60).toInt()} mm/min"
 
-        val travelSpeed = (current * 0.15 / thickness).coerceIn(2.0, 15.0) // mm/s approx
+        val travelSpeed = (current * 0.15 / thickness).coerceIn(2.0, 15.0)
         val eta = when (process) {
             "TIG" -> 0.6
             "MMA" -> 0.8
             else -> 0.8
         }
-        val arcEnergy = (voltage * current) / (travelSpeed * 1000) // kJ/mm
+        val arcEnergy = (voltage * current) / (travelSpeed * 1000)
         val heatInput = arcEnergy * eta
 
         val depRate = (wireDia * wireDia * Math.PI / 4 * mat.density * wfsMmS * 3.6 / 1000).coerceAtLeast(0.5)
@@ -165,7 +164,6 @@ object SmartGuide {
         val riskBase = (mat.carbonEquivalent * 100 + thickness * 2 + (if (heatInput > 1.5) 20 else 0) + (if (position != WeldPosition.PA) 8 else 0)).toInt()
         val riskScore = riskBase.coerceIn(10, 95)
 
-        // Refined t8/5 estimate (rough EN 1011 oriented: higher HI → slower cool)
         val cooling = if (mat.category == "steel") {
             val t85 = (800.0 / (heatInput * 8.0 + 0.5)).coerceIn(3.0, 120.0)
             "≈${t85.toInt()} s (t8/5 est.)"
@@ -229,7 +227,6 @@ object SmartGuide {
         val s = symptoms.lowercase().trim()
         val results = mutableListOf<Diagnosis>()
 
-        // Welding defects
         if (s.contains("поры") || s.contains("porosity") || s.contains("pores")) {
             results += Diagnosis("Поры", 85, listOf("Влага в газе / шланге", "Загрязнение / масло / ржавчина", "Недостаточный расход газа", "Сквозняк"), listOf("Проверить газ и flow", "Очистить поверхность", "Увеличить расход 2–4 L/min", "Защитить зону"))
         }
@@ -239,7 +236,7 @@ object SmartGuide {
         if (s.contains("брызги") || s.contains("spatter")) {
             results += Diagnosis("Брызги", 75, listOf("Неправильный stickout", "Плохой / неправильный газ", "Высокое напряжение", "Грязная проволока"), listOf("Stickout 10–15 мм", "Проверить газ (Ar/CO2)", "Снизить U", "Очистить проволоку"))
         }
-        if (s.contains("непровар") || s.contains("lack of fusion") || s.contains("lof") || s.contains("непровар")) {
+        if (s.contains("непровар") || s.contains("lack of fusion") || s.contains("lof")) {
             results += Diagnosis("Непровар / Lack of fusion", 90, listOf("Низкий ток", "Загрязнение кромок", "Плохой доступ / угол", "Слишком быстрая скорость"), listOf("Повысить ток", "Очистить кромки", "Изменить технику / угол", "Замедлить"))
         }
         if (s.contains("шлак") || s.contains("slag")) {
@@ -270,17 +267,16 @@ object SmartGuide {
             results += Diagnosis("Wire stick / Прилипание", 75, listOf("Низкий ток / U", "Большой stickout", "Грязная tip"), listOf("Повысить ток/U", "Оптимизировать stickout", "Очистить tip / contact"))
         }
 
-        // KUKA codes
         if (s.contains("310")) results += Diagnosis("KUKA 310 (Safety / drives)", 95, listOf("Safety circuit", "Enabling не в центре", "Drives OFF / E-STOP"), listOf("Проверить enabling (центр)", "Drives ON", "Сбросить E-STOP / ошибку", "Проверить safety doors"))
         if (s.contains("106")) results += Diagnosis("KUKA 106 (Mastering / program)", 90, listOf("Требуется mastering", "Программная ошибка", "Несоответствие осей"), listOf("Выполнить mastering", "Проверить программу", "Сбросить / перезагрузить"))
         if (s.contains("314")) results += Diagnosis("KUKA 314 (Encoder / axis)", 90, listOf("Ошибка энкодера", "Кабель оси", "Батарея энкодера"), listOf("Проверить кабели энкодера", "Калибровка / mastering", "Замена батареи при необходимости"))
         if (s.contains("100") || s.contains("150")) results += Diagnosis("KUKA system / safety", 85, listOf("Системная ошибка", "Safety", "Связь"), listOf("Перезагрузка контроллера", "Проверить кабеля", "Логи / сообщения"))
         if (s.contains("200") || s.contains("250")) results += Diagnosis("KUKA 200/250 (I/O / config)", 80, listOf("Ошибка входов/выходов", "Конфигурация", "Внешние сигналы"), listOf("Проверить I/O mapping", "Сигналы PLC", "Конфигурацию"))
         if (s.contains("320") || s.contains("321")) results += Diagnosis("KUKA 320/321 (Motion / soft limit)", 85, listOf("Soft limit", "Ограничение движения", "Коллизия"), listOf("Проверить soft limits", "Позицию", "Зону безопасности"))
-        if (s.contains("4") && (s.contains("xx") || s.matches(Regex(".*4\\d{2}.*")))) {
+        if (s.contains("4") && (s.contains("xx") || Regex(".*4\\d{2}.*").containsMatchIn(s))) {
             results += Diagnosis("KUKA 4xx (Application / tech)", 75, listOf("Технологическая / application ошибка"), listOf("Проверить tech package", "Параметры процесса", "Логи"))
         }
-        if (s.contains("5") && (s.contains("xx") || s.matches(Regex(".*5\\d{2}.*")))) {
+        if (s.contains("5") && (s.contains("xx") || Regex(".*5\\d{2}.*").containsMatchIn(s))) {
             results += Diagnosis("KUKA 5xx (Hardware / drive)", 80, listOf("Аппаратная / привод"), listOf("Проверить приводы", "Питание", "Кабели"))
         }
 
@@ -320,7 +316,6 @@ object SmartGuide {
         return completed.filter { id ->
             val last = lastReviewed[id] ?: 0L
             val ef = ease[id] ?: 2.5
-            // SM-2 style interval: higher ease → longer interval
             val interval = when {
                 ef >= 2.4 -> 6L
                 ef >= 2.0 -> 3L
@@ -332,7 +327,6 @@ object SmartGuide {
     }
 
     fun updateSm2(currentEase: Double, quality: Int): Pair<Double, Int> {
-        // quality 0–5, classic SM-2 ease update
         val newEase = if (quality >= 3) {
             (currentEase + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)).coerceIn(1.3, 2.5)
         } else {
@@ -372,38 +366,38 @@ object SmartGuide {
             if (questions.size >= count) break
             if (p.id in used) continue
 
-            // Prefer questions from checks or key step content
-            val checkQuestions = p.steps.flatMap { step ->
-                step.checks.map { check ->
-                    QuizQuestion(
+            val pool = mutableListOf<QuizQuestion>()
+
+            // From checks
+            for (step in p.steps) {
+                for (check in step.checks) {
+                    if (check.isBlank()) continue
+                    val distractors = listOf(
+                        "Игнорировать safety и enabling",
+                        "Максимальная скорость без проверки зоны",
+                        "Пропустить все checks"
+                    )
+                    val opts = (listOf(check) + distractors).shuffled()
+                    pool += QuizQuestion(
                         question = "В процедуре «${p.title}»: что важно подтвердить?",
-                        options = listOf(
-                            check,
-                            "Игнорировать safety и enabling",
-                            "Максимальная скорость без проверки зоны",
-                            "Пропустить все checks"
-                        ).shuffled().let { opts ->
-                            val correct = opts.indexOf(check)
-                            QuizQuestion(
-                                question = "В процедуре «${p.title}»: что важно подтвердить?",
-                                options = opts,
-                                correctIndex = if (correct >= 0) correct else 0,
-                                procedureId = p.id
-                            )
-                        }
+                        options = opts,
+                        correctIndex = opts.indexOf(check).coerceAtLeast(0),
+                        procedureId = p.id
                     )
                 }
             }
 
-            val stepQuestions = p.steps.take(2).map { step ->
+            // From step titles
+            for (step in p.steps.take(2)) {
                 val correct = step.title.take(80)
+                if (correct.isBlank()) continue
                 val distractors = listOf(
                     "Игнорировать enabling в T1",
                     "Запускать в AUT без проверки",
                     "Не проверять зону перед движением"
                 )
                 val opts = (listOf(correct) + distractors).shuffled()
-                QuizQuestion(
+                pool += QuizQuestion(
                     question = "Ключевой шаг процедуры «${p.title}»?",
                     options = opts,
                     correctIndex = opts.indexOf(correct).coerceAtLeast(0),
@@ -411,33 +405,28 @@ object SmartGuide {
                 )
             }
 
-            val pool = (checkQuestions + stepQuestions).ifEmpty {
-                listOf(
-                    QuizQuestion(
-                        question = "Что является ключевым в процедуре «${p.title}»?",
-                        options = listOf("Правильный режим и safety", "Игнорировать enabling", "Максимальная скорость всегда", "Без проверки зоны"),
-                        correctIndex = 0,
-                        procedureId = p.id
-                    )
+            if (pool.isEmpty()) {
+                pool += QuizQuestion(
+                    question = "Что является ключевым в процедуре «${p.title}»?",
+                    options = listOf("Правильный режим и safety", "Игнорировать enabling", "Максимальная скорость всегда", "Без проверки зоны"),
+                    correctIndex = 0,
+                    procedureId = p.id
                 )
             }
 
-            val chosen = pool.random()
-            questions += chosen
+            questions += pool.random()
             used += p.id
         }
 
-        // Fill remaining with generic if needed
         while (questions.size < count && prioritized.isNotEmpty()) {
             val p = prioritized.random()
-            if (p.id in used && questions.size >= prioritized.size) break
             questions += QuizQuestion(
                 question = "Что является ключевым в процедуре «${p.title}»?",
                 options = listOf("Правильный режим и safety", "Игнорировать enabling", "Максимальная скорость всегда", "Без проверки зоны"),
                 correctIndex = 0,
                 procedureId = p.id
             )
-            used += p.id
+            if (questions.size >= count) break
         }
 
         return questions.take(count)
