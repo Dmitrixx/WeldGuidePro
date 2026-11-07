@@ -51,7 +51,6 @@ object SmartGuide {
         "aisi4130" to Material("aisi4130", "AISI 4130", "steel", 42.0, 0.55, preheatBase = 150, filler = "ER80S-D2"),
         "al6082" to Material("al6082", "Al 6082", "aluminum", 170.0, 0.0, density = 2.7, meltingPoint = 650, gas = "100% Ar", filler = "ER4043", recommendedProcess = "TIG"),
         "bronze" to Material("bronze", "Bronze", "copper", 50.0, 0.0, density = 8.7, gas = "Ar/He", filler = "ERCuSn", recommendedProcess = "TIG"),
-        // Added for smarter coverage
         "s700" to Material("s700", "S700", "steel", 36.0, 0.60, preheatBase = 200),
         "al1050" to Material("al1050", "Al 1050", "aluminum", 230.0, 0.0, density = 2.7, gas = "100% Ar", filler = "ER1100", recommendedProcess = "TIG"),
         "hastelloy" to Material("hastelloy", "Hastelloy C276", "nickel", 9.0, 0.0, density = 8.9, gas = "Ar/He", filler = "ERNiCrMo-4", recommendedProcess = "TIG")
@@ -113,7 +112,7 @@ object SmartGuide {
     ): CalcResult {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         val process = processOverride ?: mat.recommendedProcess
-        val pulsed = goal == "pulsed" || process == "MIG" && thickness < 3.0
+        val pulsed = goal == "pulsed" || (process == "MIG" && thickness < 3.0)
 
         // Base current A/mm adjusted by conductivity, process, position, goal
         var ampsPerMm = when (process) {
@@ -163,11 +162,12 @@ object SmartGuide {
         val passes = max(1, (thickness / (wireDia * 2.5)).toInt())
         val multiPass = passes > 1 || thickness > 8
 
-        val riskBase = (mat.carbonEquivalent * 100 + thickness * 2 + (if (heatInput > 1.5) 20 else 0)).toInt()
+        val riskBase = (mat.carbonEquivalent * 100 + thickness * 2 + (if (heatInput > 1.5) 20 else 0) + (if (position != WeldPosition.PA) 8 else 0)).toInt()
         val riskScore = riskBase.coerceIn(10, 95)
 
+        // Refined t8/5 estimate (rough EN 1011 oriented: higher HI → slower cool)
         val cooling = if (mat.category == "steel") {
-            val t85 = 1000.0 / (heatInput * 10).coerceAtLeast(1.0) // rough
+            val t85 = (800.0 / (heatInput * 8.0 + 0.5)).coerceIn(3.0, 120.0)
             "≈${t85.toInt()} s (t8/5 est.)"
         } else "High (conductive)"
         val hardness = when {
@@ -191,6 +191,8 @@ object SmartGuide {
         if (riskScore > 60) tips += "Высокий риск трещин — проверьте preheat и WPS"
         if (mat.category == "aluminum") tips += "Тщательная очистка оксида, AC для TIG"
         if (position != WeldPosition.PA) tips += "В позиции $position снизьте ток на 10-15%"
+        if (heatInput > 1.8) tips += "Высокий HI — риск деформации и крупных зёрен"
+        if (mat.carbonEquivalent > 0.45 && (preheat == null || preheat < 100)) tips += "Высокий CE — preheat обязателен"
         tips += "Учебные значения. Сверяйтесь с WPS и документацией."
 
         return CalcResult(
@@ -224,73 +226,118 @@ object SmartGuide {
     }
 
     fun diagnose(symptoms: String): List<Diagnosis> {
-        val s = symptoms.lowercase()
+        val s = symptoms.lowercase().trim()
         val results = mutableListOf<Diagnosis>()
-        if (s.contains("поры") || s.contains("porosity")) {
-            results += Diagnosis("Поры", 85, listOf("Влага в газе", "Загрязнение", "Недостаточный расход газа"), listOf("Проверить газ", "Очистить поверхность", "Увеличить flow"))
+
+        // Welding defects
+        if (s.contains("поры") || s.contains("porosity") || s.contains("pores")) {
+            results += Diagnosis("Поры", 85, listOf("Влага в газе / шланге", "Загрязнение / масло / ржавчина", "Недостаточный расход газа", "Сквозняк"), listOf("Проверить газ и flow", "Очистить поверхность", "Увеличить расход 2–4 L/min", "Защитить зону"))
         }
         if (s.contains("подрез") || s.contains("undercut")) {
-            results += Diagnosis("Подрез", 80, listOf("Высокий ток", "Быстрая скорость", "Неправильный угол"), listOf("Снизить ток", "Замедлить", "Скорректировать угол"))
+            results += Diagnosis("Подрез", 80, listOf("Высокий ток", "Слишком быстрая скорость", "Неправильный угол / stickout", "Длинная дуга"), listOf("Снизить ток 5–15%", "Замедлить", "Скорректировать угол", "Укоротить дугу"))
         }
         if (s.contains("брызги") || s.contains("spatter")) {
-            results += Diagnosis("Брызги", 75, listOf("Неправильный stickout", "Плохой газ", "Высокое напряжение"), listOf("Оптимизировать stickout", "Проверить газ", "Снизить U"))
+            results += Diagnosis("Брызги", 75, listOf("Неправильный stickout", "Плохой / неправильный газ", "Высокое напряжение", "Грязная проволока"), listOf("Stickout 10–15 мм", "Проверить газ (Ar/CO2)", "Снизить U", "Очистить проволоку"))
         }
-        if (s.contains("непровар") || s.contains("lack of fusion")) {
-            results += Diagnosis("Непровар", 90, listOf("Низкий ток", "Загрязнение", "Плохой доступ"), listOf("Повысить ток", "Очистить", "Изменить технику"))
+        if (s.contains("непровар") || s.contains("lack of fusion") || s.contains("lof") || s.contains("непровар")) {
+            results += Diagnosis("Непровар / Lack of fusion", 90, listOf("Низкий ток", "Загрязнение кромок", "Плохой доступ / угол", "Слишком быстрая скорость"), listOf("Повысить ток", "Очистить кромки", "Изменить технику / угол", "Замедлить"))
         }
         if (s.contains("шлак") || s.contains("slag")) {
-            results += Diagnosis("Включения шлака", 70, listOf("Недостаточная очистка", "Неправильный угол"), listOf("Тщательная очистка между проходами", "Корректный угол"))
+            results += Diagnosis("Включения шлака", 70, listOf("Недостаточная очистка между проходами", "Неправильный угол", "Низкий ток на корне"), listOf("Тщательная очистка", "Корректный угол", "Оптимизировать корень"))
         }
-        if (s.contains("прожог") || s.contains("burn through")) {
-            results += Diagnosis("Прожог", 85, listOf("Высокий ток", "Медленная скорость", "Тонкий металл"), listOf("Снизить ток", "Ускорить", "Использовать backing"))
+        if (s.contains("прожог") || s.contains("burn through") || s.contains("burn-through")) {
+            results += Diagnosis("Прожог", 85, listOf("Высокий ток", "Медленная скорость", "Тонкий металл / большой зазор"), listOf("Снизить ток", "Ускорить", "Использовать backing / copper bar"))
         }
-        if (s.contains("трещины") || s.contains("crack")) {
-            results += Diagnosis("Трещины", 80, listOf("Высокий CE", "Быстрое охлаждение", "Высокий HI"), listOf("Preheat", "Контроль interpass", "Снизить HI"))
+        if (s.contains("трещин") || s.contains("crack")) {
+            results += Diagnosis("Трещины", 80, listOf("Высокий CE", "Быстрое охлаждение (низкий HI)", "Высокий residual stress", "Недостаточный preheat"), listOf("Preheat по CE/толщине", "Контроль interpass", "Снизить HI / правильный sequence", "Отжиг если требуется"))
         }
-        if (s.contains("310")) results += Diagnosis("KUKA 310", 95, listOf("Ошибка приводов / safety"), listOf("Проверить enabling", "Drives ON", "Сбросить ошибку"))
-        if (s.contains("106")) results += Diagnosis("KUKA 106", 90, listOf("Программная ошибка"), listOf("Проверить программу", "Мастеринг"))
-        if (s.contains("314")) results += Diagnosis("KUKA 314", 90, listOf("Ошибка оси"), listOf("Проверить энкодеры", "Калибровка"))
-        if (s.contains("100") || s.contains("150")) results += Diagnosis("KUKA system", 85, listOf("Системная / safety"), listOf("Перезагрузка", "Проверить кабеля"))
+        if (s.contains("underfill") || s.contains("недозаполн") || s.contains("недолив")) {
+            results += Diagnosis("Underfill / Недозаполнение", 75, listOf("Низкий ток / WFS", "Слишком быстрая скорость", "Неправильная техника"), listOf("Повысить ток/WFS", "Замедлить", "Дополнительный pass"))
+        }
+        if (s.contains("overlap") || s.contains("наплыв") || s.contains("наплав")) {
+            results += Diagnosis("Overlap / Наплыв", 70, listOf("Низкий ток", "Медленная скорость", "Неправильный угол"), listOf("Повысить ток", "Ускорить", "Скорректировать угол"))
+        }
+        if (s.contains("crater") || s.contains("кратер")) {
+            results += Diagnosis("Кратер", 80, listOf("Резкое обрывание дуги", "Нет crater fill", "Высокий ток в конце"), listOf("Использовать crater fill / ramp down", "Снизить ток в конце", "Заполнить кратер"))
+        }
+        if (s.contains("distort") || s.contains("деформ") || s.contains("короблен")) {
+            results += Diagnosis("Деформация", 75, listOf("Высокий HI", "Неправильная последовательность", "Отсутствие фиксации"), listOf("Снизить HI / multi-pass", "Правильный sequence", "Фиксация / backstep"))
+        }
+        if (s.contains("arc blow") || s.contains("магнит") || s.contains("дуговое")) {
+            results += Diagnosis("Arc blow", 70, listOf("Магнитное поле (DC)", "Длинная дуга", "Плохой ground"), listOf("AC если возможно", "Укоротить дугу", "Переставить ground"))
+        }
+        if (s.contains("wire stick") || s.contains("прилип") || s.contains("stuck wire") || s.contains("залип")) {
+            results += Diagnosis("Wire stick / Прилипание", 75, listOf("Низкий ток / U", "Большой stickout", "Грязная tip"), listOf("Повысить ток/U", "Оптимизировать stickout", "Очистить tip / contact"))
+        }
+
+        // KUKA codes
+        if (s.contains("310")) results += Diagnosis("KUKA 310 (Safety / drives)", 95, listOf("Safety circuit", "Enabling не в центре", "Drives OFF / E-STOP"), listOf("Проверить enabling (центр)", "Drives ON", "Сбросить E-STOP / ошибку", "Проверить safety doors"))
+        if (s.contains("106")) results += Diagnosis("KUKA 106 (Mastering / program)", 90, listOf("Требуется mastering", "Программная ошибка", "Несоответствие осей"), listOf("Выполнить mastering", "Проверить программу", "Сбросить / перезагрузить"))
+        if (s.contains("314")) results += Diagnosis("KUKA 314 (Encoder / axis)", 90, listOf("Ошибка энкодера", "Кабель оси", "Батарея энкодера"), listOf("Проверить кабели энкодера", "Калибровка / mastering", "Замена батареи при необходимости"))
+        if (s.contains("100") || s.contains("150")) results += Diagnosis("KUKA system / safety", 85, listOf("Системная ошибка", "Safety", "Связь"), listOf("Перезагрузка контроллера", "Проверить кабеля", "Логи / сообщения"))
+        if (s.contains("200") || s.contains("250")) results += Diagnosis("KUKA 200/250 (I/O / config)", 80, listOf("Ошибка входов/выходов", "Конфигурация", "Внешние сигналы"), listOf("Проверить I/O mapping", "Сигналы PLC", "Конфигурацию"))
+        if (s.contains("320") || s.contains("321")) results += Diagnosis("KUKA 320/321 (Motion / soft limit)", 85, listOf("Soft limit", "Ограничение движения", "Коллизия"), listOf("Проверить soft limits", "Позицию", "Зону безопасности"))
+        if (s.contains("4") && (s.contains("xx") || s.matches(Regex(".*4\\d{2}.*")))) {
+            results += Diagnosis("KUKA 4xx (Application / tech)", 75, listOf("Технологическая / application ошибка"), listOf("Проверить tech package", "Параметры процесса", "Логи"))
+        }
+        if (s.contains("5") && (s.contains("xx") || s.matches(Regex(".*5\\d{2}.*")))) {
+            results += Diagnosis("KUKA 5xx (Hardware / drive)", 80, listOf("Аппаратная / привод"), listOf("Проверить приводы", "Питание", "Кабели"))
+        }
+
         if (results.isEmpty() && s.isNotBlank()) {
-            results += Diagnosis("Общая диагностика", 50, listOf("Недостаточно данных"), listOf("Уточните симптом или код"))
+            results += Diagnosis("Общая диагностика", 50, listOf("Недостаточно данных или неизвестный код/симптом"), listOf("Уточните симптом (поры, подрез, 310…) или код ошибки"))
         }
-        return results
+        return results.distinctBy { it.defect }
     }
 
     fun dailyTip(): String {
         val tips = listOf(
-            "Контролируйте t8/5 для сталей — влияет на твёрдость и трещины.",
-            "Для алюминия: AC TIG + тщательная очистка оксида.",
-            "Документируйте параметры в WPS.",
-            "В позиции PG снижайте ток на 10-15%.",
-            "Проверяйте расход газа: слишком высокий — турбулентность, низкий — поры.",
-            "Stickout 10-15 мм для MIG снижает брызги.",
-            "Preheat по CE и толщине предотвращает холодные трещины."
+            "Контролируйте t8/5 для сталей — влияет на твёрдость и холодные трещины.",
+            "Для алюминия: AC TIG + тщательная очистка оксида перед сваркой.",
+            "Документируйте параметры в WPS и сверяйте с калькулятором.",
+            "В позиции PG/PE снижайте ток на 10–15% и контролируйте ванну.",
+            "Проверяйте расход газа: слишком высокий → турбулентность, низкий → поры.",
+            "Stickout 10–15 мм для MIG снижает брызги и стабилизирует дугу.",
+            "Preheat по CE и толщине предотвращает холодные трещины на высокопрочных сталях.",
+            "Enabling всегда в центральном положении в T1/T2 — это safety.",
+            "Перед AUT: программа проверена в T1, зона свободна, ограждения закрыты.",
+            "Кратер в конце шва — используйте crater fill / ramp-down.",
+            "Multi-pass: очищайте шлак и контролируйте interpass temperature.",
+            "Arc blow на DC: укоротите дугу или переставьте ground."
         )
         return tips[(System.currentTimeMillis() / 86400000).toInt() % tips.size]
     }
 
     fun fuzzyMatch(query: String, text: String): Boolean {
         if (query.isBlank()) return true
-        return text.lowercase().contains(query.lowercase()) ||
-               query.lowercase().split(" ").any { text.lowercase().contains(it) }
+        val q = query.lowercase()
+        val t = text.lowercase()
+        return t.contains(q) || q.split(" ").any { it.isNotBlank() && t.contains(it) }
     }
 
     fun dueReviews(completed: Set<String>, lastReviewed: Map<String, Long>, ease: Map<String, Double>): List<String> {
-        // Simple SM-2 like: due if days > interval based on ease
         val now = System.currentTimeMillis() / 86400000
         return completed.filter { id ->
             val last = lastReviewed[id] ?: 0L
             val ef = ease[id] ?: 2.5
-            val interval = (1.0 * ef).toLong().coerceAtLeast(1)
+            // SM-2 style interval: higher ease → longer interval
+            val interval = when {
+                ef >= 2.4 -> 6L
+                ef >= 2.0 -> 3L
+                ef >= 1.6 -> 2L
+                else -> 1L
+            }
             (now - last) >= interval
-        }
+        }.sortedBy { lastReviewed[it] ?: 0L }
     }
 
     fun updateSm2(currentEase: Double, quality: Int): Pair<Double, Int> {
-        // quality 0-5, standard SM-2
-        val newEase = if (quality >= 3) (currentEase + 0.1 - (5 - quality) * 0.08).coerceIn(1.3, 2.5)
-                      else (currentEase - 0.2).coerceAtLeast(1.3)
+        // quality 0–5, classic SM-2 ease update
+        val newEase = if (quality >= 3) {
+            (currentEase + 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)).coerceIn(1.3, 2.5)
+        } else {
+            (currentEase - 0.2).coerceAtLeast(1.3)
+        }
         return newEase to quality
     }
 
@@ -306,20 +353,94 @@ object SmartGuide {
 
     fun adaptiveQuizCount(completed: Set<String>, weak: Set<String>, lastScore: Int, lastTotal: Int): Int {
         val base = 5 + completed.size.coerceAtMost(10)
-        return if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) base + 3 else base
+        val weakBonus = if (weak.isNotEmpty()) 2 else 0
+        return if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) base + 3 + weakBonus else base + weakBonus
     }
 
     fun generateQuizQuestions(completed: Set<String>, count: Int, weakCategories: Set<String>): List<QuizQuestion> {
         val candidates = allProcedures.filter { it.id in completed }
         if (candidates.isEmpty()) return emptyList()
-        return candidates.shuffled().take(count.coerceAtMost(candidates.size)).map { p ->
-            QuizQuestion(
+
+        val prioritized = if (weakCategories.isNotEmpty()) {
+            candidates.filter { it.category in weakCategories } + candidates.filter { it.category !in weakCategories }
+        } else candidates
+
+        val questions = mutableListOf<QuizQuestion>()
+        val used = mutableSetOf<String>()
+
+        for (p in prioritized.shuffled()) {
+            if (questions.size >= count) break
+            if (p.id in used) continue
+
+            // Prefer questions from checks or key step content
+            val checkQuestions = p.steps.flatMap { step ->
+                step.checks.map { check ->
+                    QuizQuestion(
+                        question = "В процедуре «${p.title}»: что важно подтвердить?",
+                        options = listOf(
+                            check,
+                            "Игнорировать safety и enabling",
+                            "Максимальная скорость без проверки зоны",
+                            "Пропустить все checks"
+                        ).shuffled().let { opts ->
+                            val correct = opts.indexOf(check)
+                            QuizQuestion(
+                                question = "В процедуре «${p.title}»: что важно подтвердить?",
+                                options = opts,
+                                correctIndex = if (correct >= 0) correct else 0,
+                                procedureId = p.id
+                            )
+                        }
+                    )
+                }
+            }
+
+            val stepQuestions = p.steps.take(2).map { step ->
+                val correct = step.title.take(80)
+                val distractors = listOf(
+                    "Игнорировать enabling в T1",
+                    "Запускать в AUT без проверки",
+                    "Не проверять зону перед движением"
+                )
+                val opts = (listOf(correct) + distractors).shuffled()
+                QuizQuestion(
+                    question = "Ключевой шаг процедуры «${p.title}»?",
+                    options = opts,
+                    correctIndex = opts.indexOf(correct).coerceAtLeast(0),
+                    procedureId = p.id
+                )
+            }
+
+            val pool = (checkQuestions + stepQuestions).ifEmpty {
+                listOf(
+                    QuizQuestion(
+                        question = "Что является ключевым в процедуре «${p.title}»?",
+                        options = listOf("Правильный режим и safety", "Игнорировать enabling", "Максимальная скорость всегда", "Без проверки зоны"),
+                        correctIndex = 0,
+                        procedureId = p.id
+                    )
+                )
+            }
+
+            val chosen = pool.random()
+            questions += chosen
+            used += p.id
+        }
+
+        // Fill remaining with generic if needed
+        while (questions.size < count && prioritized.isNotEmpty()) {
+            val p = prioritized.random()
+            if (p.id in used && questions.size >= prioritized.size) break
+            questions += QuizQuestion(
                 question = "Что является ключевым в процедуре «${p.title}»?",
                 options = listOf("Правильный режим и safety", "Игнорировать enabling", "Максимальная скорость всегда", "Без проверки зоны"),
                 correctIndex = 0,
                 procedureId = p.id
             )
+            used += p.id
         }
+
+        return questions.take(count)
     }
 
     fun generateCertificateText(completed: Set<String>, streak: Int, score: Int, total: Int): String {
