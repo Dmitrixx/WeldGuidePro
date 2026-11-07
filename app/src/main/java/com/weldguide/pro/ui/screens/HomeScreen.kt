@@ -247,9 +247,11 @@ private fun CalculatorCard() {
             Text("Heat Input (с η): ${params.heatInput} кДж/мм | Наплавка: ${params.depositionRate} кг/ч", color = TextSecondary)
             Text("Проволока: ${params.wireDiameter} мм | Проходов: ${params.passesEstimate}", color = TextSecondary)
             Text("Risk: ${params.riskScore}/100", color = riskColor, fontWeight = FontWeight.SemiBold)
+            Text("Cooling rate: ${params.coolingRate} | Hardness risk: ${params.hardnessRisk}", color = TextSecondary, fontSize = 12.sp)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas} (${params.gasFlow})", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
             params.preheatTemp?.let { Text("Preheat ориентир: ${it}°C", color = Warning, fontSize = 12.sp) }
+            params.interpassTemp?.let { Text("Interpass ориентир: ${it}°C", color = Warning, fontSize = 12.sp) }
             Text("Углы: work ${params.workAngle}, travel ${params.travelAngle}", color = TextSecondary, fontSize = 12.sp)
             params.sequenceTip?.let { Text("Последовательность: $it", color = TextSecondary, fontSize = 12.sp) }
             if (params.multiPass) Text("Рекомендуется multi-pass", color = Warning, fontSize = 12.sp)
