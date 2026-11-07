@@ -57,7 +57,6 @@ fun HomeScreen(
         }
 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp)) {
-            // Progress strip
             Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
                 Row(
                     Modifier.fillMaxWidth().padding(12.dp),
@@ -84,7 +83,6 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(8.dp))
 
-            // Due reviews
             if (due.isNotEmpty()) {
                 val dueProc = allProcedures.find { it.id == due.first() }
                 if (dueProc != null) {
@@ -264,7 +262,12 @@ private fun CalculatorCard() {
 private fun DiagnosticsCard() {
     var symptoms by remember { mutableStateOf("") }
     val diagnoses = remember(symptoms) { if (symptoms.isNotBlank()) SmartGuide.diagnose(symptoms) else emptyList() }
-    val quickSymptoms = listOf("поры", "подрез", "брызги", "непровар", "шлак", "прожог", "трещины", "310", "106", "314", "100", "150")
+    val quickSymptoms = listOf(
+        "поры", "подрез", "брызги", "непровар", "шлак",
+        "прожог", "трещины", "underfill", "overlap", "кратер",
+        "деформ", "arc blow", "wire stick", "310", "106",
+        "314", "100", "150", "200", "320"
+    )
 
     Card(colors = CardDefaults.cardColors(containerColor = BgCard)) {
         Column(Modifier.padding(12.dp)) {
@@ -292,11 +295,11 @@ private fun DiagnosticsCard() {
             OutlinedTextField(
                 value = symptoms,
                 onValueChange = { symptoms = it },
-                label = { Text("Симптом или код (310, 106, поры…)") },
+                label = { Text("Симптом или код (310, 106, поры…)" ) },
                 modifier = Modifier.fillMaxWidth()
             )
             if (diagnoses.isEmpty() && symptoms.isNotBlank()) {
-                Text("Не найдено. Попробуйте: поры, 310, 106, 314, подрез…", color = TextMuted, fontSize = 12.sp)
+                Text("Не найдено. Попробуйте: поры, 310, underfill, кратер, 320…", color = TextMuted, fontSize = 12.sp)
             }
             diagnoses.forEach { d ->
                 Spacer(Modifier.height(6.dp))
