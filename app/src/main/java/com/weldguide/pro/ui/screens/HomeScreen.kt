@@ -43,6 +43,9 @@ fun HomeScreen(
     val due = remember(completedIds, lastReviewed, easeFactors) {
         SmartGuide.dueReviews(completedIds, lastReviewed, easeFactors)
     }
+    val recommendations = remember(completedIds, weakCategories, due) {
+        SmartGuide.smartRecommendations(completedIds, weakCategories, due)
+    }
 
     Column(Modifier.fillMaxSize()) {
         Surface(color = BgPanel) {
@@ -82,6 +85,18 @@ fun HomeScreen(
                 Text("Совет дня: ${SmartGuide.dailyTip()}", modifier = Modifier.padding(12.dp), color = TextSecondary, fontSize = 13.sp)
             }
             Spacer(Modifier.height(8.dp))
+
+            if (recommendations.isNotEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = BgElevated)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Умные рекомендации", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 13.sp)
+                        recommendations.forEach { rec ->
+                            Text("• $rec", color = TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
 
             if (due.isNotEmpty()) {
                 val dueProc = allProcedures.find { it.id == due.first() }
@@ -244,7 +259,7 @@ private fun CalculatorCard() {
             Text("Скорость: ${params.travelSpeed} мм/с | Arc energy: ${params.arcEnergy} кДж/мм", color = TextSecondary)
             Text("Heat Input (с η): ${params.heatInput} кДж/мм | Наплавка: ${params.depositionRate} кг/ч", color = TextSecondary)
             Text("Проволока: ${params.wireDiameter} мм | Проходов: ${params.passesEstimate}", color = TextSecondary)
-            Text("Risk: ${params.riskScore}/100", color = riskColor, fontWeight = FontWeight.SemiBold)
+            Text("Risk: ${params.riskScore}/100 | CE ≈ ${params.carbonEquivalent}", color = riskColor, fontWeight = FontWeight.SemiBold)
             Text("Cooling rate: ${params.coolingRate} | Hardness risk: ${params.hardnessRisk}", color = TextSecondary, fontSize = 12.sp)
             Text("Полярность: ${params.polarity} | Газ: ${params.gas} (${params.gasFlow})", color = TextSecondary)
             Text("Присадка: ${params.filler} | Stickout: ${params.stickout} мм", color = TextSecondary)
