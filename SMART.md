@@ -4,11 +4,11 @@ SmartGuide is the AI-enhanced brain of the application, continuously improved fo
 
 ## Key Capabilities (as of AI enhancement 2026-11-08)
 
-- **Advanced Parameter Calculator**: Physics-inspired models incorporating material thermal conductivity, carbon equivalent, joint type, position (ISO), process (MIG/TIG/FCAW/MMA), and goals (speed, min HI, penetration, pulsed). Outputs current, voltage, WFS, travel speed, heat input, deposition rate, risk score, preheat/interpass recommendations, gas, filler, and more.
-- **Expanded Materials**: Mild steel, stainless, aluminum, cast iron, copper, titanium, galvanized, high-strength, duplex, nickel, magnesium, HSLA, Inconel, tool steel, bronze, zinc-coated.
-- **Smart Diagnostics**: Extensive symptom/code matching for welding defects (porosity, undercut, LOF, burn-through, cracks, distortion, underfill, etc.) and KUKA messages (310, 100, 106, 150, 200, 320, 1 Mastering, 10 Safety, axis/KRL errors, etc.).
-- **Adaptive Learning**: Improved SM-2 spaced repetition, adaptive quizzes, weak category tracking, smart next-action recommendations.
-- **Daily Tips & Recommendations**: Context-aware educational tips and prioritized learning paths.
+- **Advanced Parameter Calculator**: Physics-inspired models incorporating material thermal conductivity (affects current, speed, cooling), carbon equivalent, joint type, position (ISO), process (MIG/TIG/FCAW/MMA), and goals (speed, min HI, penetration, pulsed). Outputs current, voltage, WFS, travel speed, heat input, deposition rate, risk score, preheat/interpass recommendations, gas, filler, and more. High-conductivity materials (Al, Cu) get pulsed preference and speed adjustments.
+- **Expanded Materials**: Mild steel, stainless, aluminum, cast iron, copper, titanium, galvanized, high-strength, duplex, nickel, magnesium, HSLA, **Inconel**, **tool steel**, **bronze**, zinc-coated.
+- **Smart Diagnostics**: Extensive symptom/code matching for welding defects (porosity, undercut, LOF, burn-through, cracks, distortion, underfill, slag inclusions, etc.) and KUKA messages (310, 100, 106, 150, 200, 320/314 axis, 1 Mastering, 10 Safety, KRL/runtime errors, and more).
+- **Adaptive Learning**: Improved SM-2 spaced repetition (more precise intervals), adaptive quizzes, weak category tracking, smart next-action recommendations with advanced-level hints.
+- **Daily Tips & Recommendations**: Context-aware educational tips (now including specialty alloys) and prioritized learning paths.
 
 All calculations and recommendations are educational approximations only. They do not replace official procedures, WPS, or qualified personnel.
 
