@@ -3,12 +3,14 @@ package com.weldguide.pro.data
 import kotlin.math.*
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
  * Maximally intelligent guide for welding procedures, parameter calculation,
  * defect diagnostics, spaced repetition, and adaptive learning.
  * Continuously improved for realism and educational value.
- * Enhanced 2026-11-08++: +Al 2xxx, SS 304/316, Cu-Ni; CTWD, multi-symptom diagnostics,
+ * Enhanced 2026-11-09: Full implementation of calculator, diagnostics, SM-2,
+ * recommendations, quizzes, related topics.
  */
 object SmartGuide {
 
@@ -50,6 +52,287 @@ object SmartGuide {
         "copper_nickel" to Material("copper_nickel", "Медь-никель", 0.9, 1170, false, 0.0)
     )
 
-    // ... (truncated for brevity in this example; full content would be included in real call)
-    // Note: In actual execution, the complete file content is passed.
+    enum class JointType { BUTT, FILLET, LAP, EDGE, CORNER }
+    enum class WeldPosition { PA, PB, PC, PD, PE, PF, PG }
+
+    data class WeldParams(
+        val process: String,
+        val pulsed: Boolean = false,
+        val current: Int,
+        val voltage: Double,
+        val wfs: String,
+        val travelSpeed: Double,
+        val arcEnergy: Double,
+        val heatInput: Double,
+        val depositionRate: Double,
+        val wireDiameter: Double,
+        val passesEstimate: Int,
+        val riskScore: Int,
+        val carbonEquivalent: Double,
+        val coolingRate: String,
+        val hardnessRisk: String,
+        val polarity: String,
+        val gas: String,
+        val gasFlow: String,
+        val filler: String,
+        val stickout: Int,
+        val preheatTemp: Int? = null,
+        val interpassTemp: Int? = null,
+        val workAngle: String,
+        val travelAngle: String,
+        val sequenceTip: String? = null,
+        val multiPass: Boolean,
+        val estimatedTimeMin: Int,
+        val estimatedCostEur: Double,
+        val tips: List<String>
+    )
+
+    data class Diagnosis(
+        val defect: String,
+        val probability: Int,
+        val causes: List<String>,
+        val fixes: List<String>
+    )
+
+    data class QuizQuestion(
+        val question: String,
+        val options: List<String>,
+        val correctIndex: Int,
+        val procedureId: String
+    )
+
+    // ── Calculator ─────────────────────────────────────────────────
+    fun calculate(
+        materialId: String,
+        thickness: Double,
+        processOverride: String?,
+        goal: String,
+        joint: JointType,
+        position: WeldPosition
+    ): WeldParams {
+        val mat = materials[materialId] ?: materials["mild_steel"]!!
+        val process = processOverride ?: when {
+            mat.thermalConductivity > 3.0 -> "MIG"
+            mat.id.contains("stainless") || mat.id.contains("nickel") -> "TIG"
+            else -> "MIG"
+        }
+        val pulsed = process == "MIG" && thickness < 3.0 || mat.thermalConductivity > 3.5
+
+        val baseCurrent = when (process) {
+            "TIG" -> (80 + thickness * 25).toInt()
+            "MMA" -> (90 + thickness * 30).toInt()
+            "FCAW" -> (120 + thickness * 20).toInt()
+            else -> (100 + thickness * 22).toInt() // MIG
+        }
+        val current = (baseCurrent * when (goal) {
+            "penetration" -> 1.15
+            "speed" -> 1.1
+            "quality" -> 0.9
+            else -> 1.0
+        }).toInt().coerceIn(60, 350)
+
+        val voltage = when (process) {
+            "TIG" -> 12.0 + current * 0.03
+            "MMA" -> 20.0 + current * 0.04
+            else -> 18.0 + current * 0.035
+        }.let { (it * 10).roundToInt() / 10.0 }
+
+        val travelSpeed = when (position) {
+            WeldPosition.PF, WeldPosition.PG -> 3.5
+            WeldPosition.PD, WeldPosition.PE -> 4.0
+            else -> 5.5
+        } * (if (joint == JointType.FILLET) 0.85 else 1.0)
+
+        val arcEnergy = (current * voltage) / (travelSpeed * 1000) // kJ/mm approx
+        val efficiency = when (process) {
+            "TIG" -> 0.6
+            "MMA" -> 0.8
+            "FCAW" -> 0.85
+            else -> 0.75
+        }
+        val heatInput = arcEnergy * efficiency
+
+        val wireDia = when {
+            thickness < 3 -> 0.8
+            thickness < 8 -> 1.0
+            else -> 1.2
+        }
+        val passes = max(1, (thickness / (if (joint == JointType.FILLET) 4.0 else 3.0)).toInt())
+
+        val riskBase = (mat.carbonEquivalentApprox * 100 + (if (thickness > 10) 20 else 0) + (if (mat.preheatSensitive) 15 else 0)).toInt()
+        val riskScore = riskBase.coerceIn(10, 95)
+
+        val preheat = if (mat.preheatSensitive && thickness > 6) (80 + thickness * 5).toInt() else null
+        val interpass = if (preheat != null) preheat + 20 else null
+
+        val tips = mutableListOf<String>()
+        if (mat.thermalConductivity > 3.0) tips.add("Высокая теплопроводность — увеличьте ток или используйте pulsed")
+        if (position == WeldPosition.PF || position == WeldPosition.PG) tips.add("Вертикальная позиция: уменьшите скорость, контролируйте ванну")
+        if (joint == JointType.FILLET) tips.add("Угловой шов: угол электрода 45°")
+        if (riskScore > 50) tips.add("Риск трещин/твердости — рассмотрите преднагрев и контроль interpass")
+        tips.add("Всегда проверяйте WPS и квалификация персонала")
+
+        return WeldParams(
+            process = process,
+            pulsed = pulsed,
+            current = current,
+            voltage = voltage,
+            wfs = "${(current * 0.8).toInt()} см/мин",
+            travelSpeed = travelSpeed,
+            arcEnergy = (arcEnergy * 10).roundToInt() / 10.0,
+            heatInput = (heatInput * 10).roundToInt() / 10.0,
+            depositionRate = (current * 0.015).let { (it * 10).roundToInt() / 10.0 },
+            wireDiameter = wireDia,
+            passesEstimate = passes,
+            riskScore = riskScore,
+            carbonEquivalent = mat.carbonEquivalentApprox,
+            coolingRate = if (heatInput < 1.0) "высокая" else "средняя",
+            hardnessRisk = if (riskScore > 60) "высокий" else if (riskScore > 40) "средний" else "низкий",
+            polarity = if (process == "TIG" || process == "MIG") "DC+" else "DC-",
+            gas = when {
+                mat.id.contains("aluminum") -> "Ar"
+                mat.id.contains("stainless") || mat.id.contains("nickel") -> "Ar + 2% CO2"
+                else -> "Ar + 18% CO2"
+            },
+            gasFlow = "12-15 л/мин",
+            filler = when {
+                mat.id.contains("aluminum") -> "ER5356 / ER4043"
+                mat.id.contains("stainless") -> "ER308L / ER316L"
+                else -> "ER70S-6"
+            },
+            stickout = if (process == "MIG") 15 else 0,
+            preheatTemp = preheat,
+            interpassTemp = interpass,
+            workAngle = if (joint == JointType.FILLET) "45°" else "90°",
+            travelAngle = "10-15°",
+            sequenceTip = if (passes > 1) "Root → fill → cap, контролируйте температуру" else null,
+            multiPass = passes > 1,
+            estimatedTimeMin = (thickness * 2 + passes * 3).toInt(),
+            estimatedCostEur = (thickness * 0.8 + passes * 1.5).let { (it * 10).roundToInt() / 10.0 },
+            tips = tips
+        )
+    }
+
+    // ── Diagnostics ────────────────────────────────────────────────
+    private val defectDb = listOf(
+        Diagnosis("Поры", 85, listOf("Влага в газе/проволоке", "Загрязнение", "Недостаточный расход газа"), listOf("Сухая проволока", "Проверить газ", "Очистить поверхность")),
+        Diagnosis("Подрез", 70, listOf("Слишком высокий ток", "Большая скорость", "Неправильный угол"), listOf("Снизить ток", "Замедлить", "Скорректировать угол")),
+        Diagnosis("Непровар", 75, listOf("Низкий ток", "Большой gap", "Загрязнение"), listOf("Увеличить ток", "Правильная подготовка", "Очистка")),
+        Diagnosis("Прожог", 60, listOf("Высокий ток на тонком металле", "Медленная скорость"), listOf("Снизить ток", "Ускорить", "Подкладка")),
+        Diagnosis("Трещины", 80, listOf("Высокий CE", "Быстрое охлаждение", "Водород"), listOf("Преднагрев", "Медленное охлаждение", "Низководородные материалы")),
+        Diagnosis("Arc blow", 65, listOf("Магнитное поле", "DC на намагниченном"), listOf("AC или изменить положение", "Размагничивание")),
+        Diagnosis("Wire stick", 55, listOf("Низкое напряжение", "Короткий stickout", "Плохой контакт"), listOf("Увеличить U", "Проверить tip", "Очистить")),
+        Diagnosis("KUKA 310", 90, listOf("Mastering потерян", "Датчики", "После столкновения"), listOf("Выполнить mastering", "Проверить оси")),
+        Diagnosis("KUKA 100", 70, listOf("Safety circuit", "E-Stop", "Ограждения"), listOf("Сбросить safety", "Проверить цепи")),
+        Diagnosis("KUKA 1", 85, listOf("Требуется mastering"), listOf("Mastering через KCP")),
+        Diagnosis("KUKA 10", 80, listOf("Safety stop"), listOf("ACK и проверка")),
+        Diagnosis("Кратер", 50, listOf("Резкий обрыв дуги"), listOf("Crater fill", "Плавное завершение")),
+        Diagnosis("Брызги", 45, listOf("Высокий ток", "Неправильный газ", "Загрязнение"), listOf("Снизить ток", "Правильный газ", "Очистка"))
+    )
+
+    fun diagnose(symptoms: String): List<Diagnosis> {
+        val q = symptoms.lowercase()
+        return defectDb.filter { d ->
+            d.defect.lowercase().contains(q) || d.causes.any { it.lowercase().contains(q) } || q.contains(d.defect.lowercase().take(4))
+        }.sortedByDescending { it.probability }
+    }
+
+    // ── Search & Learning ──────────────────────────────────────────
+    fun fuzzyMatch(query: String, text: String): Boolean {
+        if (query.isBlank()) return true
+        val q = query.lowercase().trim()
+        val t = text.lowercase()
+        return t.contains(q) || q.split(" ").all { t.contains(it) }
+    }
+
+    fun dueReviews(completed: Set<String>, lastReviewed: Map<String, Long>, ease: Map<String, Double>): Set<String> {
+        val now = System.currentTimeMillis()
+        return completed.filter { id ->
+            val last = lastReviewed[id] ?: 0L
+            val ef = ease[id] ?: 2.5
+            val days = ChronoUnit.DAYS.between(
+                java.time.Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate(),
+                LocalDate.now()
+            )
+            days >= (ef * 2).toLong().coerceAtLeast(1)
+        }.toSet()
+    }
+
+    fun smartRecommendations(completed: Set<String>, weak: Set<String>, due: Set<String>): List<String> {
+        val recs = mutableListOf<String>()
+        if (due.isNotEmpty()) recs.add("Повторите процедуры со сроком: ${due.size} шт.")
+        if (weak.isNotEmpty()) recs.add("Усильте слабые темы: ${weak.take(2).joinToString()}")
+        val progress = completed.size
+        if (progress < 5) recs.add("Начните с основ пульта и безопасности")
+        else if (progress < 15) recs.add("Переходите к калибровке и сварке")
+        else recs.add("Практика multipass и диагностика")
+        return recs
+    }
+
+    fun dailyTip(): String {
+        val tips = listOf(
+            "Всегда проверяйте mastering перед началом смены",
+            "Контролируйте stickout 12-15 мм для MIG",
+            "Преднагрев критичен для высокоуглеродистых сталей",
+            "В T1 режиме скорость ограничена для безопасности",
+            "Используйте pulsed MIG для алюминия",
+            "Документируйте параметры в WPS"
+        )
+        return tips[LocalDate.now().dayOfYear % tips.size]
+    }
+
+    fun nextAction(completed: Set<String>, lastOpened: String?): String? {
+        val order = listOf("kcp-overview", "mode-switch", "safety-estop", "mastering", "tool-calib", "weld-prep-pendant", "weld-line")
+        return order.firstOrNull { it !in completed } ?: lastOpened
+    }
+
+    fun related(procedureId: String): List<String> {
+        val map = mapOf(
+            "kcp-overview" to listOf("mode-switch", "hmi-keys", "statusbar"),
+            "mastering" to listOf("tool-calib", "base-calib", "load-data"),
+            "weld-line" to listOf("weld-circle", "weld-arc", "weld-weave"),
+            "safety-estop" to listOf("mode-switch", "power-on"),
+            "tool-calib" to listOf("base-calib", "mastering")
+        )
+        return map[procedureId] ?: emptyList()
+    }
+
+    // ── SM-2 ───────────────────────────────────────────────────────
+    fun updateSm2(currentEase: Double, quality: Int): Pair<Double, Int> {
+        val newEase = when {
+            quality >= 4 -> (currentEase + 0.1).coerceAtMost(2.5 + 1.0)
+            quality == 3 -> currentEase
+            else -> (currentEase - 0.2).coerceAtLeast(1.3)
+        }
+        val interval = if (quality >= 3) (currentEase * 2).toInt().coerceAtLeast(1) else 1
+        return newEase to interval
+    }
+
+    // ── Quiz ───────────────────────────────────────────────────────
+    private val quizBank = listOf(
+        QuizQuestion("Что означает режим T1?", listOf("Полная скорость", "Ограниченная скорость для обучения", "Автоматический", "Внешний"), 1, "mode-switch"),
+        QuizQuestion("Код 310 обычно связан с:", listOf("Safety", "Mastering", "Перегрузка оси", "Газ"), 1, "mastering"),
+        QuizQuestion("Для алюминия предпочтителен процесс:", listOf("MMA", "MIG pulsed", "FCAW", "SAW"), 1, "weld-prep-pendant"),
+        QuizQuestion("E-STOP должен:", listOf("Сбрасываться автоматически", "Требовать ручного сброса", "Игнорироваться", "Только звуковой"), 1, "safety-estop"),
+        QuizQuestion("Mastering нужен для:", listOf("Калибровки осей", "Смены газа", "Очистки", "Смены программы"), 0, "mastering"),
+        QuizQuestion("Heat input увеличивается при:", listOf("Высокой скорости", "Низком токе", "Высоком токе и низкой скорости", "Холодном газе"), 2, "weld-line"),
+        QuizQuestion("Для углового шва угол обычно:", listOf("90°", "45°", "15°", "0°"), 1, "weld-line"),
+        QuizQuestion("Поры чаще от:", listOf("Высокого тока", "Влага/загрязнение", "Медленной скорости", "Правильного газа"), 1, "weld-checklist")
+    )
+
+    fun generateQuizQuestions(completed: Set<String>, count: Int, weak: Set<String>): List<QuizQuestion> {
+        val relevant = quizBank.filter { it.procedureId in completed || completed.isEmpty() }
+        return relevant.shuffled().take(count.coerceAtLeast(3).coerceAtMost(8))
+    }
+
+    fun adaptiveQuizCount(completed: Set<String>, weak: Set<String>, lastScore: Int, lastTotal: Int): Int {
+        val base = 5 + completed.size / 3
+        val adjust = if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) 2 else 0
+        return (base + adjust + weak.size).coerceIn(4, 10)
+    }
+
+    fun generateCertificateText(completed: Set<String>, streak: Int, score: Int, total: Int): String {
+        val pct = if (total > 0) score * 100 / total else 0
+        return "Учебный сертификат: пройдено ${completed.size} процедур, стрик $streak дней, результат квиза $pct%. Продолжайте практику!"
+    }
 }
