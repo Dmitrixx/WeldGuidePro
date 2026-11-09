@@ -8,9 +8,9 @@ import java.time.ZoneId
  * Maximally intelligent guide for welding procedures, parameter calculation,
  * defect diagnostics, spaced repetition, and adaptive learning.
  * Continuously improved by AI agent (Grok) for realism and educational value.
- * v2.21.0: Refined empirical current (thickness-aware + process factors),
- * multi-pass estimation, expanded defects (cold/hot crack, incomplete fusion),
- * joint prep recommendations, improved risk (hydrogen + restraint), more tips.
+ * v2.22.0: Heat-sink factor no longer lowers current on aluminium/copper.
+ * Added t8/5 cooling estimate (EN 1011-style, educational), KUKA playbook
+ * with ordered checks, and a shop brief used by advanced analysis.
  */
 object SmartGuide {
 
@@ -89,7 +89,9 @@ object SmartGuide {
             "FCAW" -> 42.0
             else -> 38.0 // MIG
         }
-        var current = (baseAperMm * params.thicknessMm.coerceIn(1.0, 25.0) + params.wireDiamMm * 22) * (1.0 / sqrt(mat.thermalConductivity))
+        // High conductivity (Al, Cu) sinks heat — raise current. The old 1/sqrt(k) did the opposite.
+        val sink = mat.thermalConductivity.pow(0.28)
+        var current = (baseAperMm * params.thicknessMm.coerceIn(1.0, 25.0) + params.wireDiamMm * 22) * sink
         // Joint factor
         current *= when (params.jointType) {
             "fillet" -> 1.18
@@ -146,7 +148,9 @@ object SmartGuide {
         if (preheat != null) tips.add("Рекомендуемый преднагрев: ~$preheat°C")
         if (interpass != null) tips.add("Interpass: не выше ~$interpass°C")
         if (risk > 60) tips.add("Высокий риск трещин — контролируйте CE, водород и скорость охлаждения")
-        if (mat.thermalConductivity > 3) tips.add("Высокая теплопроводность — увеличьте ток или уменьшите скорость")
+        if (mat.thermalConductivity > 3) tips.add("Высокая теплопроводность уже учтена в токе: ванна всё равно узкая, не спешите")
+        val cool = estimateCooling(heatInput, preheat ?: 20, params.jointType)
+        tips.add("t8/5 ≈ ${"%.1f".format(cool.t85Sec)} с (${cool.regime}). ${cool.note}")
         tips.add("Heat input ≈ ${"%.2f".format(heatInput)} кДж/мм")
         tips.add("Присадка: ${mat.recommendedFiller}")
         tips.add("Оценка проходов: ~$estimatedPasses (зависит от подготовки)")
@@ -221,7 +225,11 @@ object SmartGuide {
             "Присадочный материал должен соответствовать основному и процессу (ER70S-6 для mild steel MIG).",
             "В позициях 3G/4G снижайте ток и скорость для контроля ванны.",
             "Мультипасс: первый проход — провар, последующие — заполнение с контролем interpass.",
-            "Для толщины >10 мм проверяйте необходимость double-sided или backing."
+            "Для толщины >10 мм проверяйте необходимость double-sided или backing.",
+            "t8/5 — время остывания с 800 до 500 °C. Короткий t8/5 на стали с CE опаснее, чем «мало тепла».",
+            "Алюминий и медь требуют больше тока: тепло уходит в деталь, старая формула 1/√k это занижала.",
+            "Код 310: сначала E-STOP, enabling в среднем положении и двери, и только потом ACK.",
+            "На нержавеющей держите interpass около 150 °C, даже если преднагрев не нужен."
         )
         return tips[(LocalDate.now(ZoneId.systemDefault()).dayOfYear % tips.size)]
     }
@@ -259,6 +267,8 @@ object SmartGuide {
                 append("\nДиагностика по симптомам:\n")
                 diags.forEach { (k, d) -> append("$k (${d.name}): ${d.fixes.joinToString("; ")}\n") }
             }
+            append("\nКраткий цеховой разбор:\n")
+            append(shopBrief(params))
             append("\nВсе рекомендации учебные. Следуйте WPS и инструкциям производителя.")
         }
     }
@@ -277,4 +287,87 @@ object SmartGuide {
             else -> "Стандартная подготовка по AWS/ISO"
         }
     }
+
+    data class CoolingEstimate(val t85Sec: Double, val regime: String, val note: String)
+
+    /** Учебная t8/5 по упрощённой 3D-формуле EN 1011-2. Не заменяет расчёт WPS. */
+    fun estimateCooling(heatInputKJmm: Double, preheatC: Int, jointType: String): CoolingEstimate {
+        val t0 = preheatC.coerceIn(20, 280).toDouble()
+        val f3 = when (jointType) {
+            "fillet" -> 0.67
+            "lap" -> 0.80
+            "corner" -> 0.75
+            else -> 0.90
+        }
+        val q = heatInputKJmm.coerceAtLeast(0.05)
+        val raw = (6700.0 - 5.0 * t0) * q * ((1.0 / (500.0 - t0)) - (1.0 / (800.0 - t0))) * f3
+        val t85 = raw.coerceIn(0.4, 80.0)
+        val regime = when {
+            t85 < 6.0 -> "быстрое"
+            t85 > 20.0 -> "медленное"
+            else -> "умеренное"
+        }
+        val note = when (regime) {
+            "быстрое" -> "Короткий t8/5: на сталях с CE выше риск холодной трещины."
+            "медленное" -> "Длинный t8/5 укрупняет зерно ЗТВ; на нержавеющих следите за сенсибилизацией."
+            else -> "Охлаждение в типичном учебном окне для конструкционной стали."
+        }
+        return CoolingEstimate(t85, regime, note)
+    }
+
+    data class KukaPlay(val code: String, val title: String, val meaning: String, val checks: List<String>)
+
+    val kukaPlaybook = listOf(
+        KukaPlay("310", "Приводы не готовы", "Цепь безопасности разомкнута.", listOf(
+            "E-STOP на пульте и шкафу отжаты",
+            "Enabling switch в среднем положении, не до упора",
+            "Двери ячейки закрыты, X11 замкнут",
+            "ACK, затем снова Drives ON"
+        )),
+        KukaPlay("1", "Нужен mastering", "Ось потеряла соответствие энкодера и машинных данных.", listOf(
+            "Не пускать программу до отметок",
+            "Вывести ось на метку в T1",
+            "Если рядом 314 — проверить батарею и RDW",
+            "После mastering тестовый HOME в T1"
+        )),
+        KukaPlay("314", "Батарея энкодера", "Память положения под вопросом после долгого простоя.", listOf(
+            "Батарея по процедуре контроллера",
+            "Кабель RDC/RDW",
+            "Повторный mastering обязателен"
+        )),
+        KukaPlay("150", "Столкновение", "Момент или слежение вышли за допуск.", listOf(
+            "Осмотреть инструмент, не продолжать AUT",
+            "Увести в T1 короткими шагами",
+            "Сверить load data, если удар ложный",
+            "ACK только на свободном пути"
+        )),
+        KukaPlay("106", "КЗ горелки", "Источник видит залипшую проволоку.", listOf(
+            "Срезать шарик на проволоке",
+            "Наконечник и сопло",
+            "Поднять напряжение на полвольта",
+            "Проверить массу изделия"
+        )),
+        KukaPlay("320", "Процесс сварки", "Нет дуги, газа или ответа источника.", listOf(
+            "Газ открыт до поджига",
+            "Источник в режиме робота",
+            "Arc On приходит в окно ожидания"
+        ))
+    )
+
+    fun kukaGuide(code: String): KukaPlay? = kukaPlaybook.find { it.code == code.trim() }
+
+    fun shopBrief(params: WeldParams): String {
+        val calc = calculate(params)
+        val cool = estimateCooling(calc.heatInputKJmm, calc.preheatC ?: 20, params.jointType)
+        val play = if (calc.riskScore > 60) "Высокий риск: сверьте CE, водород и t8/5 до боевого шва." else "Явных красных флагов мало, но это всё ещё учебная оценка."
+        return buildString {
+            append("Ток ${calc.currentA.toInt()} А, ${"%.1f".format(calc.voltageV)} В, HI ${"%.2f".format(calc.heatInputKJmm)} кДж/мм\n")
+            append("t8/5 ${"%.1f".format(cool.t85Sec)} с (${cool.regime}). ${cool.note}\n")
+            append(play)
+            append("\n")
+            append(recommendJointPrep(params.thicknessMm, params.jointType))
+        }
+    }
+
+
 }
