@@ -8,13 +8,13 @@ import java.time.ZoneId
  * Maximally intelligent guide for welding procedures, parameter calculation,
  * defect diagnostics, spaced repetition, and adaptive learning.
  * Continuously improved by AI agent (Grok) for realism and educational value.
- * v2.20.0: Better empirical current model (~40A/mm + diam), joint/position/gas factors,
- * expanded defects & KUKA codes (310/314 etc.), filler recommendations, interpass,
- * improved risk, fixed SM-2 integration.
+ * v2.21.0: Refined empirical current (thickness-aware + process factors),
+ * multi-pass estimation, expanded defects (cold/hot crack, incomplete fusion),
+ * joint prep recommendations, improved risk (hydrogen + restraint), more tips.
  */
 object SmartGuide {
 
-    // ── Materials ───────────────────────────────────────────────────────────────
+    // ── Materials ───────────────────────────────────────────────────────────────────
     data class Material(
         val id: String,
         val name: String,
@@ -76,61 +76,71 @@ object SmartGuide {
         val tips: List<String>,
         val estimatedTimeMin: Double,
         val estimatedCostEur: Double,
-        val fillerSuggestion: String
+        val fillerSuggestion: String,
+        val estimatedPasses: Int
     )
 
     fun calculate(params: WeldParams): CalcResult {
         val mat = materials[params.materialId] ?: materials["mild_steel"]!!
         val baseAperMm = when (params.process) {
-            "TIG" -> 30.0
-            "MMA" -> 35.0
-            "SAW" -> 50.0
-            "FCAW" -> 45.0
-            else -> 40.0 // MIG
+            "TIG" -> 28.0
+            "MMA" -> 32.0
+            "SAW" -> 48.0
+            "FCAW" -> 42.0
+            else -> 38.0 // MIG
         }
-        var current = (baseAperMm * params.thicknessMm + params.wireDiamMm * 25) * (1.0 / sqrt(mat.thermalConductivity))
+        var current = (baseAperMm * params.thicknessMm.coerceIn(1.0, 25.0) + params.wireDiamMm * 22) * (1.0 / sqrt(mat.thermalConductivity))
         // Joint factor
         current *= when (params.jointType) {
-            "fillet" -> 1.15
-            "lap" -> 1.1
-            "corner" -> 1.05
+            "fillet" -> 1.18
+            "lap" -> 1.12
+            "corner" -> 1.08
             else -> 1.0
         }
         // Position factor
         current *= when {
-            params.position.contains("3") || params.position.contains("4") -> 0.85
-            params.position.contains("5") || params.position.contains("6") -> 0.75
+            params.position.contains("3") || params.position.contains("4") -> 0.82
+            params.position.contains("5") || params.position.contains("6") -> 0.72
             else -> 1.0
         }
         // Gas factor
-        if (params.shieldingGas.contains("CO2", ignoreCase = true) && !params.shieldingGas.contains("Ar")) current *= 1.05
+        if (params.shieldingGas.contains("CO2", ignoreCase = true) && !params.shieldingGas.contains("Ar")) current *= 1.06
+        if (params.process == "MIG" && params.wireDiamMm > 1.4) current *= 1.08
 
         val voltage = when (params.process) {
-            "TIG" -> 10 + current * 0.045
-            "SAW" -> 24 + current * 0.035
-            "MMA" -> 20 + current * 0.04
-            else -> 15 + current * 0.05
+            "TIG" -> 10 + current * 0.042
+            "SAW" -> 24 + current * 0.032
+            "MMA" -> 20 + current * 0.038
+            else -> 14 + current * 0.048
         }
-        val wfs = current * 0.11 * (1.2 / params.wireDiamMm)
-        val travel = (180.0 + current * 0.4) * (if (params.position.contains("3") || params.position.contains("4")) 0.65 else if (params.position.contains("5") || params.position.contains("6")) 0.55 else 1.0)
+        val wfs = current * 0.105 * (1.2 / params.wireDiamMm)
+        val travel = (160.0 + current * 0.45) * (if (params.position.contains("3") || params.position.contains("4")) 0.62 else if (params.position.contains("5") || params.position.contains("6")) 0.52 else 1.0)
         val efficiency = when (params.process) {
-            "TIG" -> 0.55
-            "MMA" -> 0.75
-            "SAW" -> 0.95
-            "FCAW" -> 0.85
-            else -> 0.8
+            "TIG" -> 0.52
+            "MMA" -> 0.72
+            "SAW" -> 0.94
+            "FCAW" -> 0.82
+            else -> 0.78
         }
         val heatInput = (current * voltage * efficiency * 60) / (travel * 1000) // kJ/mm
 
         val preheat = if (mat.preheatSensitive && (mat.carbonEquivalentApprox > 0.35 || params.thicknessMm > 12)) {
-            (40 + mat.carbonEquivalentApprox * 180 + params.thicknessMm * 1.5).toInt().coerceIn(50, 300)
+            (45 + mat.carbonEquivalentApprox * 170 + params.thicknessMm * 1.4).toInt().coerceIn(50, 280)
         } else null
-        val interpass = if (preheat != null) (preheat + 50).coerceAtMost(250) else null
+        val interpass = if (preheat != null) (preheat + 40).coerceAtMost(230) else null
 
-        val risk = (mat.carbonEquivalentApprox * 45 +
-                (if (params.position.contains("6") || params.position.contains("5")) 25 else if (params.position.contains("3") || params.position.contains("4")) 15 else 0) +
-                (params.thicknessMm * 1.2) +
-                (if (mat.thermalConductivity > 3) 10 else 0)).coerceIn(0.0, 100.0)
+        val risk = (mat.carbonEquivalentApprox * 42 +
+                (if (params.position.contains("6") || params.position.contains("5")) 28 else if (params.position.contains("3") || params.position.contains("4")) 16 else 0) +
+                (params.thicknessMm * 1.1) +
+                (if (mat.thermalConductivity > 3) 12 else 0) +
+                (if (mat.preheatSensitive) 8 else 0)).coerceIn(0.0, 100.0)
+
+        val estimatedPasses = when {
+            params.thicknessMm <= 4 -> 1
+            params.thicknessMm <= 8 -> 2
+            params.thicknessMm <= 15 -> 3
+            else -> (params.thicknessMm / 4.5).toInt().coerceAtLeast(3)
+        }
 
         val tips = mutableListOf<String>()
         if (preheat != null) tips.add("Рекомендуемый преднагрев: ~$preheat°C")
@@ -139,12 +149,14 @@ object SmartGuide {
         if (mat.thermalConductivity > 3) tips.add("Высокая теплопроводность — увеличьте ток или уменьшите скорость")
         tips.add("Heat input ≈ ${"%.2f".format(heatInput)} кДж/мм")
         tips.add("Присадка: ${mat.recommendedFiller}")
+        tips.add("Оценка проходов: ~$estimatedPasses (зависит от подготовки)")
+        if (params.jointType == "butt" && params.thicknessMm > 6) tips.add("Для butt >6мм рекомендуется V-groove или double-V")
 
         val lengthM = 0.5
-        val time = (lengthM * 1000 / travel) * 1.8
+        val time = (lengthM * 1000 / travel) * 1.8 * estimatedPasses * 0.85
         val cost = (current * voltage / 1000 * time / 60 * 0.12) + (wfs * time * 0.015)
 
-        return CalcResult(current, voltage, wfs, travel, heatInput, preheat, interpass, risk, tips, time, cost, mat.recommendedFiller)
+        return CalcResult(current, voltage, wfs, travel, heatInput, preheat, interpass, risk, tips, time, cost, mat.recommendedFiller, estimatedPasses)
     }
 
     // Defect diagnostics
@@ -154,7 +166,10 @@ object SmartGuide {
         "porosity" to Defect("Пористость", listOf("Влага", "Грязь", "Сквозняк", "Неправильный газ", "Недостаточный поток"), listOf("Очистить поверхность", "Проверить газ и поток", "Увеличить расход"), listOf("310")),
         "undercut" to Defect("Подрез", listOf("Высокая скорость", "Неправильный угол", "Высокий ток"), listOf("Снизить скорость", "Корректировать угол и ток"), emptyList()),
         "crack" to Defect("Трещина", listOf("Высокий CE", "Быстрое охлаждение", "Водород", "Жёсткое закрепление"), listOf("Преднагрев", "Медленное охлаждение", "Низководородные электроды", "Снизить жёсткость"), listOf("100")),
+        "cold_crack" to Defect("Холодная трещина", listOf("Водород", "Высокий CE", "Быстрое охлаждение"), listOf("Низководородные материалы", "Преднагрев", "Медленное охлаждение"), emptyList()),
+        "hot_crack" to Defect("Горячая трещина", listOf("Высокий S/P", "Неправильная геометрия ванны"), listOf("Низкосернистые материалы", "Контроль формы шва"), emptyList()),
         "lof" to Defect("Непровар (LOF)", listOf("Низкий ток", "Высокая скорость", "Грязь", "Неправильный угол"), listOf("Увеличить ток", "Снизить скорость", "Очистить", "Проверить угол"), emptyList()),
+        "incomplete_fusion" to Defect("Неполное сплавление", listOf("Низкий ток", "Высокая скорость", "Оксиды"), listOf("Увеличить ток", "Снизить скорость", "Очистить кромки"), emptyList()),
         "incomplete_penetration" to Defect("Неполный провар", listOf("Низкий ток", "Высокая скорость", "Малый зазор"), listOf("Увеличить ток/уменьшить скорость", "Правильная подготовка кромок"), emptyList()),
         "slag" to Defect("Шлаковые включения", listOf("Плохая очистка", "Неправильная техника", "Низкий ток"), listOf("Тщательная очистка между проходами", "Увеличить ток"), emptyList()),
         "distortion" to Defect("Деформация", listOf("Высокий heat input", "Неправильная последовательность", "Недостаток прихваток"), listOf("Снизить HI", "Прихватки", "Сбалансированная последовательность", "Зажимы"), emptyList()),
@@ -204,7 +219,9 @@ object SmartGuide {
             "E-STOP — последняя линия защиты. Код 310 часто связан с X11 и safety circuit.",
             "Для высокопрочных сталей контролируйте преднагрев и interpass temperature.",
             "Присадочный материал должен соответствовать основному и процессу (ER70S-6 для mild steel MIG).",
-            "В позициях 3G/4G снижайте ток и скорость для контроля ванны."
+            "В позициях 3G/4G снижайте ток и скорость для контроля ванны.",
+            "Мультипасс: первый проход — провар, последующие — заполнение с контролем interpass.",
+            "Для толщины >10 мм проверяйте необходимость double-sided или backing."
         )
         return tips[(LocalDate.now(ZoneId.systemDefault()).dayOfYear % tips.size)]
     }
@@ -235,7 +252,7 @@ object SmartGuide {
         return buildString {
             append("Анализ параметров:\n")
             append("Ток: ${calc.currentA.toInt()}A, V: ${"%.1f".format(calc.voltageV)}, HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм\n")
-            append("Риск: ${calc.riskScore.toInt()}/100\n")
+            append("Риск: ${calc.riskScore.toInt()}/100 | Проходов: ~${calc.estimatedPasses}\n")
             append("Присадка: ${calc.fillerSuggestion}\n")
             calc.tips.forEach { append("- $it\n") }
             if (diags.isNotEmpty()) {
@@ -249,5 +266,15 @@ object SmartGuide {
     fun suggestFiller(materialId: String, process: String): String {
         val mat = materials[materialId] ?: materials["mild_steel"]!!
         return "${mat.recommendedFiller} (для $process)"
+    }
+
+    fun recommendJointPrep(thicknessMm: Double, jointType: String): String {
+        return when {
+            jointType == "butt" && thicknessMm <= 3 -> "Square butt, зазор 0.5-1 мм"
+            jointType == "butt" && thicknessMm <= 10 -> "Single V-groove 60°, root face 1-2 мм"
+            jointType == "butt" -> "Double V-или U-groove для снижения деформаций"
+            jointType == "fillet" -> "Угол 45-60°, без зазора или минимальный"
+            else -> "Стандартная подготовка по AWS/ISO"
+        }
     }
 }
