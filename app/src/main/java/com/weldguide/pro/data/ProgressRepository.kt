@@ -196,7 +196,7 @@ class ProgressRepository(private val context: Context) {
                 if (p.size == 2) p[0] to (p[1].toDoubleOrNull() ?: 2.5) else null
             }.toMap().toMutableMap()
             val current = map[procedureId] ?: 2.5
-            val (newEase, _) = SmartGuide.updateSm2(current, quality)
+            val (newEase, _) = SmartGuide.updateSm2(quality, current, 1)
             map[procedureId] = newEase
             prefs[Keys.EASE_FACTORS] = map.entries.joinToString(";") { "${it.key}:${"%.2f".format(it.value)}" }
         }
