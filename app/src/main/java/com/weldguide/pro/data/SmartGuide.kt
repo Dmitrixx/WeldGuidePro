@@ -8,13 +8,12 @@ import java.time.ZoneId
  * Maximally intelligent guide for welding procedures, parameter calculation,
  * defect diagnostics, spaced repetition, and adaptive learning.
  * Continuously improved by AI agent (Grok) for realism and educational value.
- * v2.22.0: Heat-sink factor no longer lowers current on aluminium/copper.
- * Added t8/5 cooling estimate (EN 1011-style, educational), KUKA playbook
- * with ordered checks, and a shop brief used by advanced analysis.
+ * v2.23.0: Added polarity/pulse factors, process-aware WFS, material-specific tips,
+ * expanded KUKA playbook, relevance-scored diagnostics, richer shop brief.
  */
 object SmartGuide {
 
-    // ── Materials ───────────────────────────────────────────────────────────────────
+    // ── Materials ──────────────────────────────────────────────────────────────────────
     data class Material(
         val id: String,
         val name: String,
@@ -108,6 +107,10 @@ object SmartGuide {
         // Gas factor
         if (params.shieldingGas.contains("CO2", ignoreCase = true) && !params.shieldingGas.contains("Ar")) current *= 1.06
         if (params.process == "MIG" && params.wireDiamMm > 1.4) current *= 1.08
+        // Polarity / pulse educational factors (not a machine recipe)
+        val isPulse = params.shieldingGas.contains("pulse", ignoreCase = true) || params.process.contains("pulse", ignoreCase = true)
+        if (isPulse && params.process == "MIG") current *= 0.92  // pulsed often runs slightly lower average
+        if (params.process == "TIG" && mat.id.startsWith("aluminum")) current *= 1.15  // AC TIG cleaning needs more
 
         val voltage = when (params.process) {
             "TIG" -> 10 + current * 0.042
@@ -155,6 +158,15 @@ object SmartGuide {
         tips.add("Присадка: ${mat.recommendedFiller}")
         tips.add("Оценка проходов: ~$estimatedPasses (зависит от подготовки)")
         if (params.jointType == "butt" && params.thicknessMm > 6) tips.add("Для butt >6мм рекомендуется V-groove или double-V")
+        // Material + process specific intelligence
+        when {
+            mat.id.startsWith("aluminum") && params.process == "TIG" -> tips.add("Алюминий TIG: AC для очистки оксида, чистая проволока, высокий расход Ar.")
+            mat.id.startsWith("aluminum") && params.process == "MIG" -> tips.add("Алюминий MIG: push-technique, чистый аргон, не давайте ванне остыть.")
+            mat.id.contains("stainless") || mat.id == "duplex" || mat.id == "super_duplex" -> tips.add("Нержавеющая: низкий interpass (~150°C), чистые кромки, избегайте науглероживания.")
+            mat.id == "high_strength" || mat.id == "hsla" || mat.id == "chromoly_4130" -> tips.add("Высокопрочная: строго контролируйте преднагрев/interpass и низкий водород.")
+            params.process == "MMA" && mat.carbonEquivalentApprox > 0.4 -> tips.add("MMA на высоком CE: только низководородные электроды, прогрев обязателен.")
+        }
+        if (isPulse) tips.add("Пульс: средний ток ниже, пики помогают провару на тонких или позиции.")
 
         val lengthM = 0.5
         val time = (lengthM * 1000 / travel) * 1.8 * estimatedPasses * 0.85
@@ -186,9 +198,16 @@ object SmartGuide {
     )
 
     fun diagnose(query: String): List<Pair<String, Defect>> {
-        val q = query.lowercase()
-        return defectDb.filter { (k, d) -> k.contains(q) || d.name.lowercase().contains(q) || d.causes.any { it.lowercase().contains(q) } || d.fixes.any { it.lowercase().contains(q) } }
-            .map { it.key to it.value }
+        val q = query.lowercase().trim()
+        if (q.isEmpty()) return emptyList()
+        return defectDb.map { (k, d) ->
+            var score = 0
+            if (k.contains(q) || d.name.lowercase().contains(q)) score += 10
+            score += d.causes.count { it.lowercase().contains(q) } * 3
+            score += d.fixes.count { it.lowercase().contains(q) } * 2
+            if (q.length > 3 && (d.name.lowercase().contains(q) || k.contains(q))) score += 5
+            k to d to score
+        }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
     }
 
     // KUKA codes (educational)
@@ -250,42 +269,15 @@ object SmartGuide {
     fun nextAction(completedIds: Set<String>): String {
         val allIds = allProcedures.map { it.id }
         val missing = allIds - completedIds
-        return if (missing.isEmpty()) "Все процедуры пройдены! Повторите слабые темы через спейс-повторение."
-        else "Рекомендуем: ${allProcedures.find { it.id == missing.first() }?.title ?: missing.first()}"
+        return if (missing.isEmpty()) "Все процедуры пройдены! Повторите сложные или пройдите квиз." else "Следующая: ${allProcedures.find { it.id == missing.first() }?.title ?: missing.first()}"
     }
 
-    fun advancedAnalysis(params: WeldParams, symptoms: String = ""): String {
-        val calc = calculate(params)
-        val diags = if (symptoms.isNotBlank()) diagnose(symptoms) else emptyList()
-        return buildString {
-            append("Анализ параметров:\n")
-            append("Ток: ${calc.currentA.toInt()}A, V: ${"%.1f".format(calc.voltageV)}, HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм\n")
-            append("Риск: ${calc.riskScore.toInt()}/100 | Проходов: ~${calc.estimatedPasses}\n")
-            append("Присадка: ${calc.fillerSuggestion}\n")
-            calc.tips.forEach { append("- $it\n") }
-            if (diags.isNotEmpty()) {
-                append("\nДиагностика по симптомам:\n")
-                diags.forEach { (k, d) -> append("$k (${d.name}): ${d.fixes.joinToString("; ")}\n") }
-            }
-            append("\nКраткий цеховой разбор:\n")
-            append(shopBrief(params))
-            append("\nВсе рекомендации учебные. Следуйте WPS и инструкциям производителя.")
-        }
-    }
-
-    fun suggestFiller(materialId: String, process: String): String {
-        val mat = materials[materialId] ?: materials["mild_steel"]!!
-        return "${mat.recommendedFiller} (для $process)"
-    }
-
-    fun recommendJointPrep(thicknessMm: Double, jointType: String): String {
-        return when {
-            jointType == "butt" && thicknessMm <= 3 -> "Square butt, зазор 0.5-1 мм"
-            jointType == "butt" && thicknessMm <= 10 -> "Single V-groove 60°, root face 1-2 мм"
-            jointType == "butt" -> "Double V-или U-groove для снижения деформаций"
-            jointType == "fillet" -> "Угол 45-60°, без зазора или минимальный"
-            else -> "Стандартная подготовка по AWS/ISO"
-        }
+    fun recommendJointPrep(thicknessMm: Double, jointType: String): String = when {
+        thicknessMm < 3 && jointType == "butt" -> "Тонкий лист: без разделки или минимальный зазор"
+        thicknessMm in 3.0..6.0 && jointType == "butt" -> "V-разделка 60° или с небольшим притуплением"
+        thicknessMm > 6 && jointType == "butt" -> "V или X-разделка, зазор 1-3 мм, притупление по толщине"
+        jointType == "fillet" -> "Угловой шов: катет по требованию, без разделки или лёгкая"
+        else -> "Стандартная подготовка по AWS/ISO"
     }
 
     data class CoolingEstimate(val t85Sec: Double, val regime: String, val note: String)
@@ -351,6 +343,17 @@ object SmartGuide {
             "Газ открыт до поджига",
             "Источник в режиме робота",
             "Arc On приходит в окно ожидания"
+        )),
+        KukaPlay("200", "Ошибка оси/привода", "Серво или энкодер сообщает о проблеме.", listOf(
+            "Проверить нагрузку и load data",
+            "Осмотреть кабели моторов",
+            "Не форсировать движение",
+            "Если после столкновения — mastering"
+        )),
+        KukaPlay("250", "Параметры серво", "Неверные machine data или конфигурация.", listOf(
+            "Сверить с backup",
+            "Не менять без документации",
+            "После изменения — тест в T1"
         ))
     )
 
@@ -360,9 +363,16 @@ object SmartGuide {
         val calc = calculate(params)
         val cool = estimateCooling(calc.heatInputKJmm, calc.preheatC ?: 20, params.jointType)
         val play = if (calc.riskScore > 60) "Высокий риск: сверьте CE, водород и t8/5 до боевого шва." else "Явных красных флагов мало, но это всё ещё учебная оценка."
+        val processNote = when (params.process) {
+            "TIG" -> "TIG: высокая чистота, медленная скорость для контроля."
+            "MIG" -> "MIG: следите за stick-out и газом."
+            "MMA" -> "MMA: техника и очистка между проходами критичны."
+            else -> "Процесс: проверяйте оборудование перед стартом."
+        }
         return buildString {
             append("Ток ${calc.currentA.toInt()} А, ${"%.1f".format(calc.voltageV)} В, HI ${"%.2f".format(calc.heatInputKJmm)} кДж/мм\n")
             append("t8/5 ${"%.1f".format(cool.t85Sec)} с (${cool.regime}). ${cool.note}\n")
+            append(processNote + "\n")
             append(play)
             append("\n")
             append(recommendJointPrep(params.thicknessMm, params.jointType))
