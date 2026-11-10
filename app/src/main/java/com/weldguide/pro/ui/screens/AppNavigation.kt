@@ -61,7 +61,8 @@ private fun PhoneLayout(
                 progressVm = progressVm,
                 onProcedureClick = { id -> navController.navigate("procedure/$id") },
                 onSettingsClick = { navController.navigate("settings") },
-                onQuizClick = { navController.navigate("quiz") }
+                onQuizClick = { navController.navigate("quiz") },
+                onCalculatorClick = { navController.navigate("calculator") }
             )
         }
         composable(
@@ -92,6 +93,9 @@ private fun PhoneLayout(
                 onBack = { navController.popBackStack() }
             )
         }
+        composable("calculator") {
+            CalculatorScreen(onBack = { navController.popBackStack() })
+        }
     }
 }
 
@@ -104,6 +108,7 @@ private fun TabletLayout(
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showQuiz by rememberSaveable { mutableStateOf(false) }
+    var showCalculator by rememberSaveable { mutableStateOf(false) }
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
 
     if (showSettings) {
@@ -119,6 +124,10 @@ private fun TabletLayout(
         QuizScreen(completedIds = completedIds, progressVm = progressVm, onBack = { showQuiz = false })
         return
     }
+    if (showCalculator) {
+        CalculatorScreen(onBack = { showCalculator = false })
+        return
+    }
 
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.width(360.dp)) {
@@ -127,7 +136,8 @@ private fun TabletLayout(
                 progressVm = progressVm,
                 onProcedureClick = { id -> selectedId = id },
                 onSettingsClick = { showSettings = true },
-                onQuizClick = { showQuiz = true }
+                onQuizClick = { showQuiz = true },
+                onCalculatorClick = { showCalculator = true }
             )
         }
         VerticalDivider(color = Border, thickness = 1.dp)
