@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +31,8 @@ fun HomeScreen(
     progressVm: ProgressViewModel,
     onProcedureClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    onQuizClick: () -> Unit
+    onQuizClick: () -> Unit,
+    onCalculatorClick: () -> Unit
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     var search by remember { mutableStateOf("") }
@@ -48,6 +50,9 @@ fun HomeScreen(
         ) {
             Text("WeldGuide Pro", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary)
             Row {
+                IconButton(onClick = onCalculatorClick) {
+                    Icon(Icons.Rounded.Calculate, "Калькулятор", tint = KukaOrange)
+                }
                 IconButton(onClick = onQuizClick) {
                     Icon(Icons.Rounded.Quiz, "Квиз", tint = KukaOrange)
                 }
