@@ -54,9 +54,9 @@ fun CalculatorScreen(onBack: () -> Unit) {
             // Material
             Text("Материал", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("mild_steel", "stainless", "aluminum", "high_strength", "duplex", "s355", "pipeline_x65", "chromoly_4130").forEach { mid ->
+                listOf("mild_steel", "stainless", "aluminum", "high_strength", "duplex", "s355", "pipeline_x65", "chromoly_4130", "s460", "hardox").forEach { mid ->
                     val name = SmartGuide.materials[mid]?.name ?: mid
-                    FilterChip(selected = materialId == mid, onClick = { materialId = mid }, label = { Text(name.take(10)) })
+                    FilterChip(selected = materialId == mid, onClick = { materialId = mid }, label = { Text(name.take(12)) })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -89,9 +89,11 @@ fun CalculatorScreen(onBack: () -> Unit) {
                     append("Напряжение: ${"%.1f".format(calc.voltageV)} V\n")
                     append("WFS: ${"%.1f".format(calc.wfsMmin)} м/мин\n")
                     append("Скорость: ${calc.travelSpeedMmMin.toInt()} мм/мин\n")
-                    append("HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм\n")
+                    append("HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм (η=${"%.1f".format(calc.efficiency)})\n")
+                    append("t8/5: ~${"%.1f".format(calc.t85Approx)} с\n")
                     append("Проходов: ~${calc.estimatedPasses}\n")
                     append("Риск: ${calc.riskScore.toInt()}/100\n")
+                    append("Подогрев: ${calc.preheatSuggestion}\n")
                     append("\n--- Цеховой бриф ---\n")
                     append(brief)
                     append("\n\nСоветы:\n")
@@ -113,12 +115,12 @@ fun CalculatorScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = defectQuery,
                 onValueChange = { defectQuery = it },
-                label = { Text("Опишите дефект (поры, трещина, подрез...)") },
+                label = { Text("Опишите дефект (поры, трещина, подрез, шлак...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = {
                 val diags = SmartGuide.diagnoseWithConfidence(defectQuery)
-                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар..."
+                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез..."
                 else diags.take(3).joinToString("\n\n") { d ->
                     "${d.defect.name} (уверенность ${d.confidence}%)\nПричины: ${d.defect.causes.joinToString()}\nИсправления: ${d.defect.fixes.joinToString()}"
                 }
