@@ -51,10 +51,10 @@ fun CalculatorScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
 
-            // Material - expanded list
+            // Material - expanded list including new ones
             Text("Материал", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("mild_steel", "stainless", "aluminum", "high_strength", "duplex", "s355", "pipeline_x65", "chromoly_4130", "s460", "hardox", "p91", "titanium", "nickel_alloy", "cast_iron", "copper").forEach { mid ->
+                SmartGuide.materials.keys.sorted().forEach { mid ->
                     val name = SmartGuide.materials[mid]?.name ?: mid
                     FilterChip(selected = materialId == mid, onClick = { materialId = mid }, label = { Text(name.take(12)) })
                 }
@@ -94,6 +94,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                     append("Проходов: ~${calc.estimatedPasses}\n")
                     append("Риск: ${calc.riskScore.toInt()}/100\n")
                     append("Подогрев: ${calc.preheatSuggestion}\n")
+                    append("Подготовка кромок: ${calc.edgePrep}\n")
                     append("\n--- Цеховой бриф ---\n")
                     append(brief)
                     append("\n\nСоветы:\n")
@@ -115,12 +116,12 @@ fun CalculatorScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = defectQuery,
                 onValueChange = { defectQuery = it },
-                label = { Text("Опишите дефект (поры, трещина, подрез, шлак...)") },
+                label = { Text("Опишите дефект (поры, трещина, подрез, шлак, прожог...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = {
                 val diags = SmartGuide.diagnoseWithConfidence(defectQuery)
-                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез..."
+                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог..."
                 else diags.take(3).joinToString("\n\n") { d ->
                     "${d.defect.name} (уверенность ${d.confidence}%)\nПричины: ${d.defect.causes.joinToString()}\nИсправления: ${d.defect.fixes.joinToString()}"
                 }
