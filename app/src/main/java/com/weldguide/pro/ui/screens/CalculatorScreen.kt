@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.weldguide.pro.data.SmartGuide
+import com.weldguide.pro.data.WeldParams
 import com.weldguide.pro.ui.theme.*
 
 @Composable
@@ -42,7 +43,6 @@ fun CalculatorScreen(onBack: () -> Unit) {
             Text("Параметры сварки (учебные)", fontWeight = FontWeight.SemiBold, color = KukaOrange)
             Spacer(Modifier.height(8.dp))
 
-            // Process
             Text("Процесс", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("MIG", "TIG", "MMA", "FCAW", "SAW").forEach { p ->
@@ -51,7 +51,6 @@ fun CalculatorScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
 
-            // Material - expanded list including new ones
             Text("Материал", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 SmartGuide.materials.keys.sorted().forEach { mid ->
@@ -81,7 +80,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
             Button(onClick = {
                 val th = thickness.toDoubleOrNull() ?: 6.0
                 val wd = wireDiam.toDoubleOrNull() ?: 1.2
-                val params = SmartGuide.WeldParams(process, materialId, th, jointType, position, wd, gas)
+                val params = WeldParams(process, materialId, th, jointType, position, wd, gas)
                 val calc = SmartGuide.calculate(params)
                 val brief = SmartGuide.shopBrief(params)
                 resultText = buildString {
@@ -94,6 +93,10 @@ fun CalculatorScreen(onBack: () -> Unit) {
                     append("Проходов: ~${calc.estimatedPasses}\n")
                     append("Риск: ${calc.riskScore.toInt()}/100\n")
                     append("Подогрев: ${calc.preheatSuggestion}\n")
+                    append("Полярность: ${calc.polarity}\n")
+                    append("Газ (ориентир): ${calc.gasFlowLmin.toInt()} л/мин\n")
+                    append("Stick-out: ${calc.stickOutMm}\n")
+                    append("Присадка: ${calc.fillerSuggestion}\n")
                     append("Подготовка кромок: ${calc.edgePrep}\n")
                     append("\n--- Цеховой бриф ---\n")
                     append(brief)
@@ -116,12 +119,12 @@ fun CalculatorScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = defectQuery,
                 onValueChange = { defectQuery = it },
-                label = { Text("Опишите дефект (поры, трещина, подрез, шлак, прожог...)") },
+                label = { Text("Опишите дефект (поры, трещина, подрез, шлак, брызги, наплыв...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = {
                 val diags = SmartGuide.diagnoseWithConfidence(defectQuery)
-                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог..."
+                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог, брызги, наплыв..."
                 else diags.take(3).joinToString("\n\n") { d ->
                     "${d.defect.name} (уверенность ${d.confidence}%)\nПричины: ${d.defect.causes.joinToString()}\nИсправления: ${d.defect.fixes.joinToString()}"
                 }
