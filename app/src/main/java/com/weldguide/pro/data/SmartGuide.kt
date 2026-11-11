@@ -83,7 +83,12 @@ object SmartGuide {
         "cast_iron_ni" to Material("cast_iron_ni", "Чугун (Ni)", carbonEquivalent = 0.75, preheatBase = 150, notes = "Никелевые электроды, медленное охлаждение"),
         "s690" to Material("s690", "S690QL", carbonEquivalent = 0.55, preheatBase = 150, notes = "Высокопрочная, строгий контроль HI и подогрева"),
         "al_5083" to Material("al_5083", "Al 5083", density = 2.66, specificHeat = 0.9, thermalConductivity = 120.0, preheatBase = 30, notes = "Морской алюминий, чувствителен к горячим трещинам"),
-        "al_6061" to Material("al_6061", "Al 6061", density = 2.7, specificHeat = 0.9, thermalConductivity = 160.0, preheatBase = 40, notes = "Конструкционный, потеря прочности в ЗТВ")
+        "al_6061" to Material("al_6061", "Al 6061", density = 2.7, specificHeat = 0.9, thermalConductivity = 160.0, preheatBase = 40, notes = "Конструкционный, потеря прочности в ЗТВ"),
+        "al_5052" to Material("al_5052", "Al 5052", density = 2.68, specificHeat = 0.9, thermalConductivity = 140.0, preheatBase = 20, notes = "Хорошая коррозионная стойкость, морской"),
+        "s275" to Material("s275", "S275", carbonEquivalent = 0.35, preheatBase = 20, notes = "Конструкционная сталь"),
+        "s420" to Material("s420", "S420", carbonEquivalent = 0.42, preheatBase = 60),
+        "9ni" to Material("9ni", "9% Ni сталь", carbonEquivalent = 0.15, preheatBase = 0, notes = "Криогенная, специальная присадка"),
+        "hastelloy" to Material("hastelloy", "Hastelloy C-276", density = 8.9, thermalConductivity = 10.0, preheatBase = 0, notes = "Коррозионностойкий никелевый сплав")
     )
 
     private val defects = listOf(
@@ -99,7 +104,10 @@ object SmartGuide {
         Defect("Брызги", listOf("Высокий ток", "Длинная дуга", "Неправильный газ", "Грязная поверхность", "Неправильная полярность"), listOf("Снизить ток", "Укоротить дугу", "Правильный газ", "Очистка", "Проверить полярность"), listOf("брызги", "spatter", "разбрызгивание")),
         Defect("Наплыв", listOf("Низкая скорость", "Высокий ток", "Неправильный угол", "Большой объём наплавки"), listOf("Увеличить скорость", "Снизить ток", "Правильный угол", "Меньше наплавки за проход"), listOf("наплыв", "overlap", "избыток")),
         Defect("Магнитное дутьё", listOf("Остаточный магнетизм", "Ток через деталь", "Близко к краю", "Постоянный ток"), listOf("Размагничивание", "Изменить путь тока", "AC если возможно", "Отвести от края"), listOf("дутьё", "arc blow", "отклонение дуги")),
-        Defect("Избыточное усиление", listOf("Низкая скорость", "Высокий ток", "Большой диаметр проволоки"), listOf("Увеличить скорость", "Снизить ток", "Меньше WFS"), listOf("усиление", "reinforcement", "высокий валик"))
+        Defect("Избыточное усиление", listOf("Низкая скорость", "Высокий ток", "Большой диаметр проволоки"), listOf("Увеличить скорость", "Снизить ток", "Меньше WFS"), listOf("усиление", "reinforcement", "высокий валик")),
+        Defect("Неполное сплавление", listOf("Низкий ток", "Высокая скорость", "Загрязнение", "Неправильный угол"), listOf("Увеличить ток", "Снизить скорость", "Очистка", "Корректный угол"), listOf("неполное сплавление", "incomplete fusion", "cold lap")),
+        Defect("Червоточины", listOf("Влага в флюсе/проволоке", "Загрязнение", "Высокая скорость"), listOf("Просушить материалы", "Очистка", "Снизить скорость"), listOf("червоточины", "wormholes", "elongated pores")),
+        Defect("Прожог корня", listOf("Высокий ток в корне", "Большой зазор", "Тонкая подкладка"), listOf("Снизить ток", "Контроль зазора", "Подкладка"), listOf("прожог корня", "root burn"))
     )
 
     fun calculate(params: WeldParams): CalcResult {
@@ -207,11 +215,31 @@ object SmartGuide {
 
         val filler = suggestFiller(params.materialId, params.process)
 
+        val interpassMax = when {
+            params.materialId.contains("stainless") || params.materialId == "ss_316l" -> 150
+            params.materialId.contains("duplex") -> 150
+            params.materialId.contains("al") || params.materialId == "aluminum" -> 120
+            mat.carbonEquivalent > 0.4 -> 200
+            else -> 250
+        }
+
+        val pulseSuggest = if (params.thicknessMm < 4.0 && params.process in listOf("MIG", "TIG")) "Рекомендуется импульсный режим для контроля ванны и снижения прожога" else ""
+
+        val workAngle = when (params.jointType) {
+            "fillet" -> "45° к обоим поверхностям"
+            "lap" -> "60-70° к нижней пластине"
+            else -> "90° к шву (перпендикуляр)"
+        }
+        val travelAngle = if (params.position in listOf("1G", "2F")) "10-15° push или drag" else "5-10°"
+
         val tips = mutableListOf<String>()
         if (risk > 60) tips.add("Высокий риск трещин: обязательный подогрев, HI < 1.8 кДж/мм, низководородные материалы, контроль interpass")
         if (params.position in listOf("3G", "4G", "5G", "6G")) tips.add("В сложных позициях: снизьте ток на 15-20%, короткая дуга, контроль ванны")
         if (mat.thermalConductivity > 120) tips.add("Высокая теплопроводность: увеличьте ток или подогрев для стабильной ванны")
         if (params.thicknessMm < 3.0) tips.add("Тонкий металл: импульсный режим или сниженный ток, избегать прожога")
+        if (pulseSuggest.isNotBlank()) tips.add(pulseSuggest)
+        tips.add("Угол работы: $workAngle; угол хода: $travelAngle")
+        tips.add("Interpass max ≈ $interpassMax°C")
         if (params.process == "MIG" || params.process == "FCAW") tips.add("Stick-out: $stickOut; газ ≈ ${gasFlow.toInt()} л/мин")
         if (filler.isNotBlank()) tips.add("Присадка: $filler")
         tips.add("Учебные расчёты. Всегда проверяйте реальную WPS и квалифицируйте сварщика.")
@@ -237,9 +265,10 @@ object SmartGuide {
         return when {
             materialId.contains("stainless") || materialId == "ss_316l" -> if (process == "TIG") "ER316L / ER308L" else "ER316LSi"
             materialId.contains("duplex") -> "ER2209 / ER2594"
-            materialId.contains("aluminum") || materialId.startsWith("al_") -> "ER4043 / ER5356 (по сплаву)"
+            materialId.contains("aluminum") || materialId.startsWith("al_") -> if (materialId == "al_5083") "ER5356 (предпочтительно)" else "ER4043 / ER5356 (по сплаву)"
             materialId.contains("titanium") -> "ERTi-2 / ERTi-5"
-            materialId.contains("nickel") || materialId.contains("inconel") -> "ERNiCrMo-3 / ERNiCr-3"
+            materialId.contains("nickel") || materialId.contains("inconel") || materialId.contains("hastelloy") -> "ERNiCrMo-3 / соответствующий никелевый"
+            materialId == "9ni" -> "Специальная Ni-присадка (ERNiCrMo или по WPS)"
             materialId.contains("cast_iron") -> "NiFe / чистый Ni"
             materialId.contains("p91") -> "ER90S-B9 / E9015-B9"
             materialId.contains("hardox") || materialId == "s690" -> "низководородный высокопрочный (по WPS)"
@@ -258,10 +287,11 @@ object SmartGuide {
 Stick-out: ${calc.stickOutMm}
 Присадка: ${calc.fillerSuggestion}
 Рекомендуемый подогрев: ${calc.preheatSuggestion}
-Interpass max: 200-250°C (для сталей), для нерж ниже
+Interpass max: ~${if (params.materialId.contains("stainless") || params.materialId.contains("duplex")) 150 else if (params.materialId.contains("al")) 120 else 250}°C
 Подготовка кромок: ${calc.edgePrep}
 Оптимизация: ${calc.optimization}
-Советы: ${calc.tips.joinToString("; ")}"""
+Советы: ${calc.tips.joinToString("; ")}
+Учебный черновик. Сверяйте с реальной WPS и квалификацией."""
     }
 
     fun diagnoseWithConfidence(query: String): List<Diagnosis> {
@@ -310,7 +340,13 @@ Interpass max: 200-250°C (для сталей), для нерж ниже
             "Магнитное дутьё чаще при?" to listOf("DC и остаточном магнетизме", "AC", "Высоком газе"),
             "Для дуплекса важна?" to listOf("Контроль тепла и баланс фаз", "Максимальный HI", "Без подогрева"),
             "Ошибка 310 на KUKA часто?" to listOf("Цепь безопасности", "Нет программы", "Низкий ток"),
-            "Ошибка 106 означает?" to listOf("Требуется mastering", "Перегрев", "Нет газа")
+            "Ошибка 106 означает?" to listOf("Требуется mastering", "Перегрев", "Нет газа"),
+            "Для Al 5083 предпочтительна присадка?" to listOf("ER5356", "ER4043", "ER70S"),
+            "Что такое stick-out?" to listOf("Длина проволоки от контактного наконечника до дуги", "Угол горелки", "Расход газа"),
+            "При высоком HI на дуплексе?" to listOf("Нарушается баланс фаз", "Улучшается пластичность", "Нет влияния"),
+            "Для криогенной 9% Ni?" to listOf("Специальные никелевые присадки, контроль тепла", "Обычная ER70S", "Без газа"),
+            "Угол хода при push технике?" to listOf("Горелка наклонена вперёд по ходу", "Назад", "Вертикально 90°"),
+            "Ошибка 1404 на KUKA?" to listOf("Проблема с осью/приводом", "Нет программы", "Перегрев горелки")
         )
         val preferred = if (weak.isNotEmpty()) pool.filter { q -> weak.any { w -> w.lowercase() in q.first.lowercase() } } else emptyList()
         val base = (preferred + pool.shuffled()).distinct().take(count.coerceAtLeast(5))
@@ -332,7 +368,11 @@ Interpass max: 200-250°C (для сталей), для нерж ниже
         "Stick-out влияет на ток и стабильность дуги.",
         "Для дуплекса избегайте слишком высокого HI.",
         "После аварии всегда проверяйте mastering.",
-        "Защитный газ: правильный расход и отсутствие сквозняков."
+        "Защитный газ: правильный расход и отсутствие сквозняков.",
+        "Для алюминия используйте AC TIG или специальную MIG проволоку с правильной полярностью.",
+        "Перед сваркой высокопрочных сталей проверяйте CE и план подогрева.",
+        "В T1 режиме всегда держите enabling в центральном положении для безопасного JOG.",
+        "Многопроходная сварка: контролируйте interpass и очищайте каждый слой."
     ).random()
 
     fun nextAction(completed: Set<String>): String {
