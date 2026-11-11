@@ -130,8 +130,15 @@ object SmartGuide {
             params.gas.contains("Ar", true) && params.gas.contains("CO2", true) -> 1.02
             else -> 1.0
         }
-        val baseCurrent = (params.thicknessMm * 25 + params.wireDiamMm * 65 + 30) * processFactor * posFactor * jointFactor * gasFactor
-        val current = baseCurrent.coerceIn(45.0, 480.0)
+        // Ток одного прохода: толще ~8 мм не раздувает амперы, а увеличивает число проходов.
+        val perPass = kotlin.math.min(params.thicknessMm, if (params.jointType == "fillet") 6.0 else 8.0)
+        val wireBoost = 0.86 + kotlin.math.max(0.0, params.wireDiamMm - 0.8) * 0.32
+        var baseCurrent = (52.0 + perPass * 17.0) * processFactor * posFactor * jointFactor * gasFactor * wireBoost
+        if (params.position in listOf("1G", "2F") && params.thicknessMm >= 6 && params.process in listOf("MIG", "SAW", "FCAW")) {
+            baseCurrent *= 1.14
+        }
+        if (params.thicknessMm <= 2.2) baseCurrent *= 0.86
+        val current = baseCurrent.coerceIn(40.0, 460.0)
         val voltage = when (params.process) {
             "MIG" -> 17.0 + params.wireDiamMm * 4.0 + if (params.gas.contains("CO2", true)) 1.2 else 0.0
             "TIG" -> 10.0 + params.thicknessMm * 0.5
