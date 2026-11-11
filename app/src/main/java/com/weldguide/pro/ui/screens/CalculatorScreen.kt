@@ -51,10 +51,10 @@ fun CalculatorScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
 
-            // Material
+            // Material - expanded list
             Text("Материал", color = TextSecondary, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                listOf("mild_steel", "stainless", "aluminum", "high_strength", "duplex", "s355", "pipeline_x65", "chromoly_4130", "s460", "hardox").forEach { mid ->
+                listOf("mild_steel", "stainless", "aluminum", "high_strength", "duplex", "s355", "pipeline_x65", "chromoly_4130", "s460", "hardox", "p91", "titanium", "nickel_alloy", "cast_iron", "copper").forEach { mid ->
                     val name = SmartGuide.materials[mid]?.name ?: mid
                     FilterChip(selected = materialId == mid, onClick = { materialId = mid }, label = { Text(name.take(12)) })
                 }
