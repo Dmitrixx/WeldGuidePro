@@ -1,13 +1,1 @@
-# SmartGuide — интеллектуальное ядро WeldGuide Pro
-
-Постоянно улучшаемое AI-агентом (Grok).
-
-## Реализовано (2026-11-13 v2.45.0)
-
-- Полная реализация SmartGuide.kt с реалистичными расчётами тока, напряжения, WFS, HI, t8/5 (улучшенные формулы и факторы).
-- Расширенные материалы: mild steel, HSLA, AR400, stainless 304/316/321, Al 6061/5083, Inconel 625, Duplex 2205, Nickel 200, Titanium, Copper.
-- База дефектов с расширенными keywords и улучшенным confidence scoring (+ несоответствие размеров).
-- Адаптивные квизы (больше вопросов), SM-2, nextAction, dailyTip, shopBrief, risk scoring.
-- KUKA-ориентированные советы (точнее следование шву, touch sensing, TCP).
-
-Все рекомендации учебные. Не заменяют WPS, квалификацию и реальное оборудование.
+PLACEHOLDER_SMARTMD
