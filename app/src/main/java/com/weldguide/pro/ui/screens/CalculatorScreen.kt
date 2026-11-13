@@ -93,6 +93,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                     append("Проходов: ~${calc.estimatedPasses}\n")
                     append("Риск: ${calc.riskScore.toInt()}/100\n")
                     append("Подогрев: ${calc.preheatSuggestion}\n")
+                    append("Interpass: ${calc.interpassSuggestion}\n")
                     append("Полярность: ${calc.polarity}\n")
                     append("Газ (ориентир): ${calc.gasFlowLmin.toInt()} л/мин\n")
                     append("Stick-out: ${calc.stickOutMm}\n")
@@ -124,7 +125,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
             )
             Button(onClick = {
                 val diags = SmartGuide.diagnoseWithConfidence(defectQuery)
-                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог, брызги, наплыв..."
+                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог, брызги, наплыв, шлак..."
                 else diags.take(3).joinToString("\n\n") { d ->
                     "${d.defect.name} (уверенность ${d.confidence}%)\nПричины: ${d.defect.causes.joinToString()}\nИсправления: ${d.defect.fixes.joinToString()}"
                 }
