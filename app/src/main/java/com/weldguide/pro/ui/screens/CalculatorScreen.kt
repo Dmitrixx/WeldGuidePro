@@ -35,7 +35,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = TextPrimary)
                 }
-                Text("Умный калькулятор", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
+                Text("Умный калькулятор v2.62", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
             }
         }
 
@@ -84,22 +84,25 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 val calc = SmartGuide.calculate(params)
                 val brief = SmartGuide.shopBrief(params)
                 resultText = buildString {
+                    append("=== ОСНОВНЫЕ ПАРАМЕТРЫ ===\n")
                     append("Ток: ${calc.currentA.toInt()} A\n")
                     append("Напряжение: ${"%.1f".format(calc.voltageV)} V\n")
                     append("WFS: ${"%.1f".format(calc.wfsMmin)} м/мин\n")
                     append("Скорость: ${calc.travelSpeedMmMin.toInt()} мм/мин\n")
-                    append("HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм (η=${"%.1f".format(calc.efficiency)})\n")
+                    append("HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм (η=${"%.2f".format(calc.efficiency)})\n")
                     append("t8/5: ~${"%.1f".format(calc.t85Approx)} с\n")
-                    append("Проходов: ~${calc.estimatedPasses}\n")
+                    append("Проходов: ~${calc.estimatedPasses}\n\n")
+                    append("=== РИСКИ И РЕЖИМЫ ===\n")
                     append("Риск: ${calc.riskScore.toInt()}/100\n")
                     append("Подогрев: ${calc.preheatSuggestion}\n")
                     append("Interpass: ${calc.interpassSuggestion}\n")
                     append("Полярность: ${calc.polarity}\n")
                     append("Газ (ориентир): ${calc.gasFlowLmin.toInt()} л/мин\n")
-                    append("Stick-out: ${calc.stickOutMm}\n")
+                    append("Stick-out: ${calc.stickOutMm}\n\n")
+                    append("=== РЕКОМЕНДАЦИИ ===\n")
                     append("Присадка: ${calc.fillerSuggestion}\n")
-                    append("Подготовка кромок: ${calc.edgePrep}\n")
-                    append("\n--- Цеховой бриф ---\n")
+                    append("Подготовка кромок: ${calc.edgePrep}\n\n")
+                    append("--- Цеховой бриф ---\n")
                     append(brief)
                     append("\n\nСоветы:\n")
                     calc.tips.forEach { append("• $it\n") }
@@ -120,12 +123,12 @@ fun CalculatorScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = defectQuery,
                 onValueChange = { defectQuery = it },
-                label = { Text("Опишите дефект (поры, трещина, подрез, шлак, брызги, наплыв...)") },
+                label = { Text("Опишите дефект (поры, трещина, подрез, шлак, брызги, наплыв, водород...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Button(onClick = {
                 val diags = SmartGuide.diagnoseWithConfidence(defectQuery)
-                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог, брызги, наплыв, шлак..."
+                diagnoseText = if (diags.isEmpty()) "Не найдено. Попробуйте: пористость, трещина, непровар, подрез, прожог, брызги, наплыв, шлак, водород, корень..."
                 else diags.take(3).joinToString("\n\n") { d ->
                     "${d.defect.name} (уверенность ${d.confidence}%)\nПричины: ${d.defect.causes.joinToString()}\nИсправления: ${d.defect.fixes.joinToString()}"
                 }
