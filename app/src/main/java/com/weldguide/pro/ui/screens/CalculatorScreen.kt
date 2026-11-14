@@ -35,7 +35,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = TextPrimary)
                 }
-                Text("Умный калькулятор v2.62", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
+                Text("Умный калькулятор v2.64", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
             }
         }
 
