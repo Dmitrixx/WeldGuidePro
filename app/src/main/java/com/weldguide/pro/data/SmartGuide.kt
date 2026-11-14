@@ -65,6 +65,7 @@ data class QuizQuestion(
 object SmartGuide {
     val materials = mapOf(
         "mild_steel" to Material("mild_steel", "Мягкая сталь", 7.85, 50.0, 0, 0.25, "S235/S275"),
+        "s355" to Material("s355", "S355", 7.85, 48.0, 50, 0.42, "Конструкционная"),
         "carbon_steel" to Material("carbon_steel", "Углеродистая", 7.85, 45.0, 50, 0.40, "C-Mn"),
         "hsla" to Material("hsla", "HSLA", 7.85, 42.0, 80, 0.45, "Высокопрочная низколегир."),
         "stainless_304" to Material("stainless_304", "Нерж. 304", 8.0, 16.0, 0, 0.05, "Аустенитная"),
@@ -72,25 +73,26 @@ object SmartGuide {
         "duplex" to Material("duplex", "Дуплекс", 7.8, 15.0, 50, 0.35, "2205"),
         "al_6061" to Material("al_6061", "Al 6061", 2.7, 167.0, 0, 0.0, "Алюминий"),
         "al_5356" to Material("al_5356", "Al 5356", 2.7, 120.0, 0, 0.0, "Присадочная"),
+        "al_4043" to Material("al_4043", "Al 4043", 2.7, 150.0, 0, 0.0, "Si-присадка"),
+        "al_5083" to Material("al_5083", "Al 5083", 2.66, 117.0, 0, 0.0, "Морской"),
         "ti" to Material("ti", "Титан", 4.5, 17.0, 0, 0.0, "Чистый / сплавы"),
         "cu" to Material("cu", "Медь", 8.96, 401.0, 100, 0.0, "Высокая теплопроводность"),
         "mg" to Material("mg", "Магний", 1.74, 156.0, 0, 0.0, "Лёгкий"),
         "inconel" to Material("inconel", "Inconel", 8.4, 11.0, 50, 0.2, "Никелевый сплав"),
         "ni" to Material("ni", "Никель 200", 8.9, 70.0, 0, 0.0, ""),
-        "cast_iron" to Material("cast_iron", "Чугун", 7.2, 50.0, 200, 0.8, "Серый / ковкий"),
-        "al_4043" to Material("al_4043", "Al 4043", 2.7, 150.0, 0, 0.0, "Si-присадка")
+        "cast_iron" to Material("cast_iron", "Чугун", 7.2, 50.0, 200, 0.8, "Серый / ковкий")
     )
 
     private val defects = listOf(
-        Defect("porosity", "Пористость", listOf("Влага", "Загрязнение", "Недостаточный газ", "Сквозняк", "Длинный stick-out"), listOf("Сухая проволока", "Увеличить расход газа", "Очистить поверхность", "Защитить от сквозняка")),
-        Defect("crack", "Трещина", listOf("Высокий CE", "Быстрое охлаждение", "Водород", "Остаточные напряжения"), listOf("Подогрев", "Медленное охлаждение", "Низководородные электроды", "Контроль interpass")),
-        Defect("undercut", "Подрез", listOf("Высокий ток", "Быстрая скорость", "Неправильный угол"), listOf("Снизить ток", "Замедлить", "Корректировать угол")),
-        Defect("lack_fusion", "Непровар", listOf("Низкий ток", "Быстрая скорость", "Загрязнение", "Неправильный угол"), listOf("Увеличить ток", "Замедлить", "Очистить", "Изменить угол")),
-        Defect("burn_through", "Прожог", listOf("Высокий ток", "Малая толщина", "Медленная скорость"), listOf("Снизить ток", "Увеличить скорость", "Использовать импульс")),
-        Defect("spatter", "Брызги", listOf("Неправильный газ", "Длинный stick-out", "Высокое напряжение", "CO2"), listOf("Корректировать газ/полярность", "Укоротить вылет", "Снизить напряжение")),
-        Defect("overlap", "Наплыв", listOf("Низкая скорость", "Избыток металла", "Неправильный угол"), listOf("Увеличить скорость", "Снизить WFS")),
-        Defect("underfill", "Недозаполнение", listOf("Низкий WFS", "Быстрая скорость"), listOf("Увеличить подачу", "Замедлить")),
-        Defect("slag", "Шлак", listOf("Неправильная техника", "Загрязнение", "Неправильный угол"), listOf("Правильный угол", "Очистка между проходами"))
+        Defect("porosity", "Пористость", listOf("Влага", "Загрязнение", "Недостаточный газ", "Сквозняк", "Длинный stick-out", "Оксиды"), listOf("Сухая проволока", "Увеличить расход газа", "Очистить поверхность", "Защитить от сквозняка", "Короткий вылет")),
+        Defect("crack", "Трещина", listOf("Высокий CE", "Быстрое охлаждение", "Водород", "Остаточные напряжения", "Высокий HI"), listOf("Подогрев", "Медленное охлаждение", "Низководородные электроды", "Контроль interpass", "Снизить HI")),
+        Defect("undercut", "Подрез", listOf("Высокий ток", "Быстрая скорость", "Неправильный угол", "Длинная дуга"), listOf("Снизить ток", "Замедлить", "Корректировать угол", "Короткая дуга")),
+        Defect("lack_fusion", "Непровар", listOf("Низкий ток", "Быстрая скорость", "Загрязнение", "Неправильный угол", "Большой зазор"), listOf("Увеличить ток", "Замедлить", "Очистить", "Изменить угол", "Уменьшить зазор")),
+        Defect("burn_through", "Прожог", listOf("Высокий ток", "Малая толщина", "Медленная скорость", "Большой зазор"), listOf("Снизить ток", "Увеличить скорость", "Использовать импульс", "Подкладка")),
+        Defect("spatter", "Брызги", listOf("Неправильный газ", "Длинный stick-out", "Высокое напряжение", "CO2", "Влага"), listOf("Корректировать газ/полярность", "Укоротить вылет", "Снизить напряжение", "Смесь Ar/CO2")),
+        Defect("overlap", "Наплыв", listOf("Низкая скорость", "Избыток металла", "Неправильный угол"), listOf("Увеличить скорость", "Снизить WFS", "Корректировать угол")),
+        Defect("underfill", "Недозаполнение", listOf("Низкий WFS", "Быстрая скорость", "Неправильный угол"), listOf("Увеличить подачу", "Замедлить", "Корректировать угол")),
+        Defect("slag", "Шлак", listOf("Неправильная техника", "Загрязнение", "Неправильный угол", "Быстрая скорость"), listOf("Правильный угол", "Очистка между проходами", "Замедлить"))
     )
 
     fun calculate(params: WeldParams): CalcResult {
@@ -98,55 +100,54 @@ object SmartGuide {
         val th = params.thicknessMm.coerceIn(0.5, 50.0)
         val wd = params.wireDiameterMm.coerceIn(0.6, 2.4)
 
-        // Improved base current heuristics (A per mm, adjusted)
         var basePerMm = when (params.process) {
-            "MIG", "FCAW" -> 45.0
-            "TIG" -> 35.0
-            "MMA" -> 40.0
-            "SAW" -> 55.0
+            "MIG", "FCAW" -> 48.0
+            "TIG" -> 32.0
+            "MMA" -> 38.0
+            "SAW" -> 58.0
             else -> 45.0
         }
-        if (params.jointType == "fillet") basePerMm *= 1.2
-        if (params.jointType == "lap") basePerMm *= 1.1
-        if (params.position in listOf("3G", "4G", "5G", "6G", "3F", "4F")) basePerMm *= 0.82
-        if (mat.thermalCond > 100) basePerMm *= 1.25 // Al, Cu etc.
-        if (mat.thermalCond < 20) basePerMm *= 0.9 // Ti, stainless, Inconel
+        if (params.jointType == "fillet") basePerMm *= 1.25
+        if (params.jointType == "lap") basePerMm *= 1.15
+        if (params.position in listOf("3G", "4G", "5G", "6G", "3F", "4F")) basePerMm *= 0.78
+        if (mat.thermalCond > 100) basePerMm *= 1.3
+        if (mat.thermalCond < 20) basePerMm *= 0.85
 
-        val current = (basePerMm * th).coerceIn(40.0, 450.0)
+        val current = (basePerMm * th).coerceIn(35.0, 500.0)
 
         val voltage = when (params.process) {
-            "TIG" -> 10.0 + th * 0.4 + (if (params.materialId.startsWith("al")) 2.0 else 0.0)
-            "MMA" -> 20.0 + th * 0.7
-            "SAW" -> 28.0 + th * 0.5
-            else -> 16.0 + th * 0.55 + (if (params.gas.contains("CO2", ignoreCase = true)) 1.5 else 0.0)
-        }.coerceIn(10.0, 36.0)
+            "TIG" -> 11.0 + th * 0.35 + (if (params.materialId.startsWith("al")) 2.5 else 0.0)
+            "MMA" -> 21.0 + th * 0.65
+            "SAW" -> 29.0 + th * 0.45
+            else -> 17.0 + th * 0.5 + (if (params.gas.contains("CO2", ignoreCase = true) && !params.gas.contains("Ar", ignoreCase = true)) 2.0 else 0.0)
+        }.coerceIn(10.0, 38.0)
 
         val wfs = when (params.process) {
-            "MIG", "FCAW" -> (current / (12.0 + wd * 8.0)).coerceIn(1.5, 25.0)
+            "MIG", "FCAW" -> (current / (10.0 + wd * 7.5)).coerceIn(1.2, 28.0)
             else -> 0.0
         }
 
-        val speed = (current * 0.65 / th * 100).coerceIn(80.0, 900.0) // mm/min
+        val speed = (current * 0.72 / th * 90).coerceIn(60.0, 1000.0)
 
         val eta = when (params.process) {
-            "TIG" -> 0.65
-            "MMA" -> 0.75
-            "SAW" -> 0.95
-            "FCAW" -> 0.82
+            "TIG" -> 0.60
+            "MMA" -> 0.80
+            "SAW" -> 1.00
+            "FCAW" -> 0.80
             else -> 0.80
         }
-        // Standard HI formula: kJ/mm = (V * I * 60) / (speed_mm_min * 1000) * eta
         val hi = (voltage * current * 60.0) / (speed * 1000.0) * eta
 
-        // Improved t8/5 approx (simplified Rosenthal-like)
-        val t85 = ((mat.thermalCond * th) / (hi * 50.0 + 1.0)).coerceIn(1.5, 40.0)
+        // Improved t8/5 (simplified EN 1011-like, T0=20°C or preheat)
+        val t0 = if (mat.preheatBase > 0) mat.preheatBase.toDouble() else 20.0
+        val t85 = ((6700 - 5 * t0) * hi * (1.0 / (500 - t0) - 1.0 / (800 - t0))).coerceIn(1.0, 60.0)
 
-        val passes = max(1, ceil(th / (wd * 2.8)).toInt())
+        val passes = max(1, ceil(th / (wd * 2.5)).toInt())
 
-        val risk = (mat.carbonEqBase * 120 + (if (hi > 2.0) 15 else 0) + (if (params.position.contains("G") || params.position.contains("F") && params.position != "1G" && params.position != "1F") 12 else 0) + (if (th > 15) 10 else 0)).coerceIn(0.0, 100.0)
+        val risk = (mat.carbonEqBase * 140 + (if (hi > 2.5) 20 else if (hi > 1.5) 10 else 0) + (if (params.position != "1G" && params.position != "1F" && params.position != "2F") 15 else 0) + (if (th > 12) 12 else 0) + (if (mat.thermalCond > 150) 8 else 0)).coerceIn(0.0, 100.0)
 
-        val preheat = if (mat.preheatBase > 0 || th > 16 || risk > 55) "${(mat.preheatBase + th * 1.5).toInt()} °C" else "Не требуется"
-        val interpass = if (passes > 1) "${(120 + th * 3).toInt()} °C max" else "—"
+        val preheat = if (mat.preheatBase > 0 || th > 12 || risk > 50 || mat.carbonEqBase > 0.4) "${(mat.preheatBase + th * 2.0 + (if (risk > 60) 30 else 0)).toInt()} °C" else "Не требуется"
+        val interpass = if (passes > 1) "${(150 + th * 2).toInt()} °C max" else "—"
 
         val polarity = when (params.process) {
             "TIG" -> if (params.materialId.startsWith("al")) "AC" else "DCEN (прямая)"
@@ -155,38 +156,41 @@ object SmartGuide {
         }
 
         val gasFlow = when {
-            params.process == "TIG" -> if (params.materialId.startsWith("al")) 10.0 else 8.0
-            params.gas.contains("Ar", ignoreCase = true) -> 10.0 + th * 0.3
-            else -> 14.0 + th * 0.4
-        }.coerceIn(6.0, 28.0)
+            params.process == "TIG" -> if (params.materialId.startsWith("al")) 12.0 else 9.0
+            params.gas.contains("Ar", ignoreCase = true) -> 12.0 + th * 0.25
+            else -> 16.0 + th * 0.35
+        }.coerceIn(6.0, 30.0)
 
-        val stickOut = if (params.process == "MIG" || params.process == "FCAW") "${(wd * 7).toInt()}-${(wd * 12).toInt()} мм" else "—"
+        val stickOut = if (params.process == "MIG" || params.process == "FCAW") "${(wd * 8).toInt()}-${(wd * 14).toInt()} мм" else "—"
 
         val filler = when {
-            params.materialId.startsWith("al") -> "Al-5356 / 4043 / 5356"
+            params.materialId.startsWith("al") -> "Al-5356 / 4043 / 5183"
             params.materialId.contains("stainless") -> "ER308L / 316L / 309L"
             params.materialId == "ti" -> "Титановая проволока (ERTi)"
             params.materialId == "duplex" -> "ER2209"
             params.materialId == "inconel" -> "ERNiCrMo-3"
+            params.materialId == "s355" || params.materialId == "hsla" -> "ER70S-6 / ER80S"
             else -> "ER70S-6 / ER70S-3"
         }
 
         val edge = when {
-            th > 15 -> "V-groove 60°, root gap 2-4 мм, root face 1-2 мм"
-            th > 8 -> "V-groove 70°, gap 1.5-3 мм"
+            th > 20 -> "V-groove 60°, root gap 3-5 мм, root face 1-2 мм"
+            th > 12 -> "V-groove 60-70°, gap 2-4 мм"
+            th > 6 -> "V-groove 70°, gap 1-3 мм"
             else -> "Square butt, gap 0.5-2 мм"
         }
 
         val tips = mutableListOf(
-            "Проверьте чистоту поверхности, кромок и проволоки.",
-            "Используйте соответствующий газ и контролируйте расход.",
-            "Следите за углом горелки, stick-out и скоростью."
+            "Проверьте чистоту поверхности, кромок и проволоки перед сваркой.",
+            "Контролируйте расход газа и защищайте зону от сквозняка.",
+            "Следите за углом горелки (10-15°), stick-out и скоростью."
         )
-        if (mat.thermalCond > 150) tips.add("Высокая теплопроводность — увеличьте ток и используйте предварительный подогрев/импульс.")
-        if (risk > 50) tips.add("Повышенный риск трещин — подогрев, низководородные материалы, контроль t8/5.")
-        if (params.process == "MIG" && params.gas.contains("CO2", ignoreCase = true)) tips.add("Чистый CO2 увеличивает проплавление и брызги; рассмотрите смеси Ar/CO2.")
-        if (params.materialId == "ti") tips.add("Титан: полная инертная защита, чистая среда, никаких загрязнений.")
-        if (params.position.contains("4") || params.position.contains("6")) tips.add("Потолочные/сложные позиции: снизьте ток на 10-20%, короткие проходы.")
+        if (mat.thermalCond > 150) tips.add("Высокая теплопроводность (Al/Cu) — увеличьте ток, используйте импульс и/или подогрев.")
+        if (risk > 55) tips.add("Повышенный риск трещин — обязательный подогрев, низководородные материалы, контроль t8/5 и interpass.")
+        if (params.process == "MIG" && params.gas.contains("CO2", ignoreCase = true) && !params.gas.contains("Ar")) tips.add("Чистый CO2: больше проплавления и брызг, рассмотрите Ar/CO2 80/20 или 90/10.")
+        if (params.materialId == "ti") tips.add("Титан: полная инертная защита (газ + трейлинг), чистая среда, никаких загрязнений и влаги.")
+        if (params.position.contains("4") || params.position.contains("6")) tips.add("Потолочные/сложные позиции: ток -15-25%, короткие проходы, контроль ванны.")
+        if (params.materialId.startsWith("al")) tips.add("Al: очистка оксидной плёнки, AC или импульсный MIG, правильный газ (Ar или Ar/He).")
 
         return CalcResult(
             current, voltage, wfs, speed, hi, eta, t85, passes, risk,
@@ -203,7 +207,7 @@ object SmartGuide {
             WFS ~${"%.1f".format(calc.wfsMmin)} м/мин, скорость ~${calc.travelSpeedMmMin.toInt()} мм/мин
             HI: ${"%.2f".format(calc.heatInputKJmm)} кДж/мм, проходов ~${calc.estimatedPasses}
             Риск: ${calc.riskScore.toInt()}/100. Подогрев: ${calc.preheatSuggestion}
-            KUKA: проверьте TCP, ArcTech (U/I, WFS), enabling в T1, safety zones.
+            KUKA: проверьте TCP, ArcTech (U/I, WFS), enabling в T1, safety zones, калибровку.
         """.trimIndent()
     }
 
@@ -211,29 +215,34 @@ object SmartGuide {
         val q = query.lowercase()
         return defects.mapNotNull { def ->
             var score = 0
-            if (q.contains(def.name.lowercase().take(4)) || q.contains(def.id)) score += 70
+            if (q.contains(def.name.lowercase().take(4)) || q.contains(def.id) || q.contains(def.name.lowercase())) score += 75
             def.causes.forEach { cause ->
-                if (q.contains(cause.lowercase().take(4))) score += 20
+                if (q.contains(cause.lowercase().take(5))) score += 18
             }
-            if (q.contains("пор") && def.id == "porosity") score = 95
-            if (q.contains("трещ") && def.id == "crack") score = 90
-            if (q.contains("подрез") && def.id == "undercut") score = 90
-            if (q.contains("непров") && def.id == "lack_fusion") score = 85
-            if (q.contains("брызг") && def.id == "spatter") score = 85
-            if (score > 30) DefectDiag(def, score.coerceAtMost(98)) else null
+            if (q.contains("пор") || q.contains("poros")) score = if (def.id == "porosity") 96 else score
+            if (q.contains("трещ") || q.contains("crack")) score = if (def.id == "crack") 94 else score
+            if (q.contains("подрез") || q.contains("undercut")) score = if (def.id == "undercut") 92 else score
+            if (q.contains("непров") || q.contains("fusion") || q.contains("lack")) score = if (def.id == "lack_fusion") 90 else score
+            if (q.contains("брызг") || q.contains("spatter")) score = if (def.id == "spatter") 88 else score
+            if (q.contains("прожог") || q.contains("burn")) score = if (def.id == "burn_through") 90 else score
+            if (q.contains("наплыв") || q.contains("overlap")) score = if (def.id == "overlap") 85 else score
+            if (q.contains("шлак") || q.contains("slag")) score = if (def.id == "slag") 85 else score
+            if (score > 25) DefectDiag(def, score.coerceAtMost(98)) else null
         }.sortedByDescending { it.confidence }
     }
 
     fun dailyTip(): String {
         val tips = listOf(
             "Перед сваркой Al тщательно очистите оксидную плёнку и используйте AC или импульсный MIG.",
-            "Для HSLA всегда проверяйте CE и подогрев по WPS.",
+            "Для HSLA и S355 всегда проверяйте CE и подогрев по WPS.",
             "На KCP: в T1 enabling должен быть в среднем положении для движения.",
             "Следите за расходом газа — сквозняк = поры. Используйте защитные экраны.",
             "Interpass температура критична для многопроходных швов на высокопрочных сталях.",
             "Для титана — только инертный газ, чистая среда, никакой влаги.",
-            "На роботе: всегда калибруйте TCP перед сваркой.",
-            "Импульсный MIG улучшает контроль тепловвода на Al и тонких листах."
+            "На роботе: всегда калибруйте TCP перед сваркой и проверяйте ArcTech.",
+            "Импульсный MIG улучшает контроль тепловвода на Al и тонких листах.",
+            "Проверяйте зазор и роот фейс перед сваркой — это влияет на проплавление.",
+            "В T1 скорость ограничена — используйте для настройки и проверки траектории."
         )
         return tips[LocalDate.now().dayOfYear % tips.size]
     }
@@ -248,29 +257,29 @@ object SmartGuide {
     }
 
     fun nextAction(completedIds: Set<String>): String {
-        val total = 20 // approximate number of procedures
+        val total = 25
         val done = completedIds.size
         return when {
             done == 0 -> "Начните с базовых процедур по пульту KCP и безопасности."
-            done < 5 -> "Продолжайте изучение режимов и JOG. Пройдено $done процедур."
-            done < total / 2 -> "Отличный прогресс! Попробуйте квиз или калькулятор параметров."
+            done < 6 -> "Продолжайте изучение режимов и JOG. Пройдено $done процедур."
+            done < total / 2 -> "Отличный прогресс! Попробуйте квиз или умный калькулятор параметров."
             else -> "Почти эксперт. Повторите слабые темы и используйте симулятор."
         }
     }
 
     fun related(procedureId: String): List<String> {
-        // Simple related mapping based on common ids (assume some exist)
         return when {
-            procedureId.contains("safety") || procedureId.contains("t1") -> listOf("enabling", "modes")
-            procedureId.contains("jog") -> listOf("tcp", "arc")
+            procedureId.contains("safety") || procedureId.contains("t1") || procedureId.contains("mode") -> listOf("enabling", "modes", "kcp-overview")
+            procedureId.contains("jog") || procedureId.contains("tcp") -> listOf("tcp", "arc", "simulator")
+            procedureId.contains("calc") || procedureId.contains("weld") -> listOf("materials", "defects")
             else -> emptyList()
         }
     }
 
     fun adaptiveQuizCount(completedIds: Set<String>, weakCategories: Set<String>, lastScore: Int, lastTotal: Int): Int {
-        val base = 5 + completedIds.size / 3
-        val adjust = if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) 2 else 0
-        return (base + weakCategories.size + adjust).coerceIn(5, 15)
+        val base = 6 + completedIds.size / 4
+        val adjust = if (lastTotal > 0 && lastScore * 100 / lastTotal < 70) 3 else 0
+        return (base + weakCategories.size + adjust).coerceIn(5, 18)
     }
 
     fun generateQuizQuestions(completedIds: Set<String>, count: Int, weakCategories: Set<String>): List<QuizQuestion> {
@@ -282,18 +291,21 @@ object SmartGuide {
             QuizQuestion("Режим T1 на KUKA?", listOf("Ручной с ограниченной скоростью", "Автоматический", "Симуляция"), 0, "modes"),
             QuizQuestion("Пористость часто из-за?", listOf("Влаги или недостаточного газа", "Высокого тока", "Медленной скорости"), 0, "defects"),
             QuizQuestion("ArcTech на KUKA управляет?", listOf("Параметрами дуги", "Движением осей", "Программой"), 0, "arc"),
-            QuizQuestion("Для тонких листов лучше?", listOf("Низкий ток, высокая скорость", "Высокий ток", "Много проходов"), 0, "calc")
+            QuizQuestion("Для тонких листов лучше?", listOf("Низкий ток, высокая скорость", "Высокий ток", "Много проходов"), 0, "calc"),
+            QuizQuestion("Какой газ лучше для стали в MIG?", listOf("Ar/CO2 80/20 или 90/10", "Чистый CO2", "Аргон"), 0, "gas"),
+            QuizQuestion("Что такое t8/5?", listOf("Время охлаждения с 800 до 500°C", "Время сварки", "Температура подогрева"), 0, "calc"),
+            QuizQuestion("В режиме AUT enabling?", listOf("Не требуется", "Обязателен", "Только в центре"), 0, "modes"),
+            QuizQuestion("Для титана нужна?", listOf("Полная инертная защита", "Любой газ", "Подогрев 200°C"), 0, "materials")
         )
         return pool.shuffled().take(count.coerceAtMost(pool.size))
     }
 
     fun generateCertificateText(completedIds: Set<String>, streak: Int, score: Int, total: Int): String {
         val pct = if (total > 0) score * 100 / total else 0
-        return "Сертификат учебного курса: пройдено ${completedIds.size} процедур, стрик $streak дней. Квиз: $pct%. Продолжайте тренировку!"
+        return "Сертификат учебного курса WeldGuide Pro: пройдено ${completedIds.size} процедур, стрик $streak дней. Квиз: $pct%. Продолжайте тренировку!"
     }
 
     fun updateSm2(quality: Int, currentEase: Double, interval: Int): Pair<Double, Int> {
-        // Simplified SM-2
         val q = quality.coerceIn(0, 5)
         val newEase = (currentEase + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).coerceIn(1.3, 2.5)
         val newInterval = if (q < 3) 1 else (interval * newEase).toInt().coerceAtLeast(1)
