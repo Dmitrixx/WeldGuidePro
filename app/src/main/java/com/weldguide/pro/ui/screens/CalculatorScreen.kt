@@ -25,6 +25,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
     var position by remember { mutableStateOf("1G") }
     var wireDiam by remember { mutableStateOf("1.2") }
     var gas by remember { mutableStateOf("Ar/CO2") }
+    var pulsed by remember { mutableStateOf(false) }
     var resultText by remember { mutableStateOf("") }
     var defectQuery by remember { mutableStateOf("") }
     var diagnoseText by remember { mutableStateOf("") }
@@ -35,7 +36,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад", tint = TextPrimary)
                 }
-                Text("Умный калькулятор v2.64", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
+                Text("Умный калькулятор v2.66", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 18.sp)
             }
         }
 
@@ -48,6 +49,15 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 listOf("MIG", "TIG", "MMA", "FCAW", "SAW").forEach { p ->
                     FilterChip(selected = process == p, onClick = { process = p }, label = { Text(p) })
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Импульсный режим", color = TextSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Switch(checked = pulsed, onCheckedChange = { pulsed = it })
+            }
+            if (pulsed) {
+                Text("Средний ток ~ -18%, лучше для Al и тонких листов", color = TextMuted, fontSize = 11.sp)
             }
             Spacer(Modifier.height(8.dp))
 
@@ -80,12 +90,12 @@ fun CalculatorScreen(onBack: () -> Unit) {
             Button(onClick = {
                 val th = thickness.toDoubleOrNull() ?: 6.0
                 val wd = wireDiam.toDoubleOrNull() ?: 1.2
-                val params = WeldParams(process, materialId, th, jointType, position, wd, gas)
+                val params = WeldParams(pulsed, process, materialId, th, jointType, position, wd, gas)
                 val calc = SmartGuide.calculate(params)
                 val brief = SmartGuide.shopBrief(params)
                 resultText = buildString {
                     append("=== ОСНОВНЫЕ ПАРАМЕТРЫ ===\n")
-                    append("Ток: ${calc.currentA.toInt()} A\n")
+                    append("Ток: ${calc.currentA.toInt()} A${if (pulsed) " (имп.)" else ""}\n")
                     append("Напряжение: ${"%.1f".format(calc.voltageV)} V\n")
                     append("WFS: ${"%.1f".format(calc.wfsMmin)} м/мин\n")
                     append("Скорость: ${calc.travelSpeedMmMin.toInt()} мм/мин\n")
