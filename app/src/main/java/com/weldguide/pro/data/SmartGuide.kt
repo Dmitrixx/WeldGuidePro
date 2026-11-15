@@ -14,51 +14,57 @@ data class Material(
     val typicalCE: Double = 0.30,
     val recommendedGas: String = "Ar/CO2",
     val polarity: String = "DC+",
-    val maxInterpass: Int = 150
+    val maxInterpass: Int = 150,
+    val typicalWireDia: String = "1.0-1.2 мм"
 )
 
 object SmartGuide {
     val materials = listOf(
         Material("mild", "Углеродистая сталь (S235/S275)", density = 7.85, thermalCond = 50.0, preheatBase = 0, carbonEqBase = 0.30, typicalCE = 0.32,
-            notes = "Общий конструкционный. CE обычно <0.40. Хорошая свариваемость.", recommendedGas = "Ar+18%CO2", polarity = "DC+", maxInterpass = 250),
+            notes = "Общий конструкционный. CE обычно <0.40. Хорошая свариваемость. Подходит для большинства процессов.", recommendedGas = "Ar+15-20%CO2", polarity = "DC+", maxInterpass = 250, typicalWireDia = "0.8-1.2 мм"),
         Material("highstrength", "Высокопрочная сталь (S355, S460, S690)", density = 7.85, thermalCond = 45.0, preheatBase = 50, carbonEqBase = 0.45, typicalCE = 0.48,
-            notes = "Контроль водорода, подогрев по толщине и CE. Низководородные материалы. Ограничить HI.", recommendedGas = "Ar+18%CO2", polarity = "DC+", maxInterpass = 200),
+            notes = "Контроль водорода, подогрев по толщине и CE. Низководородные материалы. Ограничить HI <2.5 кДж/мм для S690.", recommendedGas = "Ar+15-18%CO2", polarity = "DC+", maxInterpass = 200, typicalWireDia = "1.0-1.2 мм"),
         Material("stainless304", "Нержавейка 304/308/316", density = 7.9, thermalCond = 16.0, preheatBase = 0, carbonEqBase = 0.05, typicalCE = 0.08,
-            notes = "Низкий CE, избегайте перегрева и сенсибилизации. Контроль межпроходной температуры.", recommendedGas = "Ar+2%O2 или Ar+2%CO2", polarity = "DC+", maxInterpass = 150),
+            notes = "Низкий CE, избегайте перегрева и сенсибилизации. Контроль межпроходной температуры <150°C. Используйте L-grade присадку.", recommendedGas = "Ar+2%O2 или Ar+2%CO2", polarity = "DC+", maxInterpass = 150, typicalWireDia = "0.8-1.2 мм"),
         Material("duplex", "Дуплексная нержавейка (2205)", density = 7.8, thermalCond = 15.0, preheatBase = 0, carbonEqBase = 0.35, typicalCE = 0.38,
-            notes = "Контроль фазового баланса. Ограничить тепловложение 0.5-2.5 кДж/мм.", recommendedGas = "Ar+2%N2", polarity = "DC+", maxInterpass = 150),
+            notes = "Контроль фазового баланса (феррит 30-70%). Ограничить тепловложение 0.5-2.5 кДж/мм. Ar+N2 газ.", recommendedGas = "Ar+2%N2", polarity = "DC+", maxInterpass = 150, typicalWireDia = "1.0-1.2 мм"),
+        Material("superduplex", "Супердуплекс (2507)", density = 7.8, thermalCond = 14.0, preheatBase = 0, carbonEqBase = 0.40, typicalCE = 0.42,
+            notes = "Строгий контроль HI 0.5-1.5 кДж/мм. Высокий риск интерметаллидов. Чистый Ar+N2.", recommendedGas = "Ar+2-3%N2", polarity = "DC+", maxInterpass = 100, typicalWireDia = "1.0 мм"),
         Material("aluminum", "Алюминий (5083, 6061, 6082)", density = 2.7, thermalCond = 160.0, preheatBase = 50, carbonEqBase = 0.0, typicalCE = 0.0,
-            notes = "Высокая теплопроводность. Обязательная очистка оксидов. AC для TIG.", recommendedGas = "Чистый Ar", polarity = "AC (TIG) / DC+ (MIG)", maxInterpass = 120),
+            notes = "Высокая теплопроводность. Обязательная очистка оксидов. AC для TIG, DC+ для MIG. Pulse рекомендуется.", recommendedGas = "Чистый Ar", polarity = "AC (TIG) / DC+ (MIG)", maxInterpass = 120, typicalWireDia = "1.0-1.6 мм"),
         Material("castiron", "Чугун", density = 7.2, thermalCond = 50.0, preheatBase = 200, carbonEqBase = 3.5, typicalCE = 3.8,
-            notes = "Специальные электроды Ni, медленное охлаждение, высокий подогрев.", recommendedGas = "Специальный", polarity = "DC+ или AC", maxInterpass = 300),
+            notes = "Специальные электроды Ni, медленное охлаждение, высокий подогрев. Избегать быстрого охлаждения.", recommendedGas = "Специальный", polarity = "DC+ или AC", maxInterpass = 300, typicalWireDia = "Спец."),
         Material("titanium", "Титан (Grade 2/5)", density = 4.5, thermalCond = 17.0, preheatBase = 0, carbonEqBase = 0.0, typicalCE = 0.0,
-            notes = "Критична защита газом (trailing shield). Чистота. Избегать загрязнения.", recommendedGas = "Чистый Ar (99.999%)", polarity = "DC-", maxInterpass = 100),
+            notes = "Критична защита газом (trailing shield + purge). Чистота. Избегать загрязнения. DC-.", recommendedGas = "Чистый Ar (99.999%)", polarity = "DC-", maxInterpass = 100, typicalWireDia = "1.0-1.6 мм"),
         Material("copper", "Медь / бронза", density = 8.9, thermalCond = 400.0, preheatBase = 100, carbonEqBase = 0.0, typicalCE = 0.0,
-            notes = "Очень высокая теплопроводность. Высокий ток, подогрев.", recommendedGas = "Ar или He", polarity = "DC+", maxInterpass = 200),
+            notes = "Очень высокая теплопроводность. Высокий ток, подогрев. He или Ar/He для TIG.", recommendedGas = "Ar или He", polarity = "DC+", maxInterpass = 200, typicalWireDia = "1.2-1.6 мм"),
         Material("inconel", "Никелевые сплавы (Inconel 625/718)", density = 8.4, thermalCond = 12.0, preheatBase = 0, carbonEqBase = 0.1, typicalCE = 0.15,
-            notes = "Низкое HI, контроль горячих трещин. Чистый Ar. Медленное охлаждение не всегда нужно.", recommendedGas = "Чистый Ar", polarity = "DC+", maxInterpass = 150),
+            notes = "Низкое HI, контроль горячих трещин. Чистый Ar. Медленное охлаждение не всегда нужно. Pulse.", recommendedGas = "Чистый Ar", polarity = "DC+", maxInterpass = 150, typicalWireDia = "1.0-1.2 мм"),
         Material("hsla", "HSLA стали (S420, S500)", density = 7.85, thermalCond = 42.0, preheatBase = 75, carbonEqBase = 0.42, typicalCE = 0.45,
-            notes = "Баланс прочности и вязкости. Контроль HI и водорода.", recommendedGas = "Ar+15-20%CO2", polarity = "DC+", maxInterpass = 180)
+            notes = "Баланс прочности и вязкости. Контроль HI и водорода. Низководородные.", recommendedGas = "Ar+15-20%CO2", polarity = "DC+", maxInterpass = 180, typicalWireDia = "1.0-1.2 мм")
     )
 
     private val tips = listOf(
-        "Перед сваркой высокопрочных сталей рассчитайте углеродный эквивалент (CE) и необходимый подогрев по толщине.",
-        "Для TIG алюминия используйте переменный ток (AC) и тщательно очищайте поверхность от оксидной плёнки.",
-        "В режиме T1 всегда держите enabling switch в среднем положении и непрерывно наблюдайте за роботом и зоной.",
-        "Heat Input (кДж/мм) = (U × I × η × 60) / (v × 1000). Контролируйте для предотвращения трещин и деформаций. Для нержавейки обычно 0.5-1.5 кДж/мм.",
-        "После сварки проверяйте кратеры на горячие трещины, особенно на высоколегированных и высокопрочных сталях. Заполняйте кратер правильно (crater fill).",
-        "В KRL: PTP — для быстрых холостых перемещений, LIN/CIRC — для точных сварочных траекторий. Используйте \$APO.CVEL для плавности.",
-        "Всегда проверяйте зону безопасности перед Jog. Enabling + взгляд на робота = безопасность. Используйте reduced velocity.",
-        "Для тонких листов снижайте ток и повышайте скорость сварки, чтобы избежать прожогов и деформаций. Используйте pulse для контроля.",
-        "Низководородные электроды и проволока критичны для высокопрочных сталей — храните в сухом месте (печь 150°C).",
-        "При сварке нержавейки контролируйте межпроходную температуру <150°C, чтобы избежать сенсибилизации и потери коррозионной стойкости.",
-        "Для алюминия используйте чистый аргон и правильный диаметр сопла для хорошей защиты. Trailing shield желателен.",
-        "В симуляторе практикуйте последовательности: T1 → Drives ON → Enabling → Jog на малой скорости → teach points.",
-        "Для дуплексных сталей ограничивайте тепловложение 0.5–2.5 кДж/мм и контролируйте фазовый баланс (феррит 30-70%).",
-        "При роботизированной сварке всегда калибруйте TCP и проверяйте weaving patterns для равномерного проплавления.",
-        "Используйте adaptive welding если доступно (ArcSense, Through-Arc Seam Tracking) для компенсации отклонений.",
-        "SM-2: повторяйте слабые процедуры чаще. Ease factor >2.5 означает хорошее усвоение.",
-        "Для никелевых сплавов минимизируйте тепловложение и избегайте загрязнений серой/фосфором."
+        "Перед сваркой высокопрочных сталей рассчитайте углеродный эквивалент (CE IIW и Pcm) и необходимый подогрев по толщине и скованности.",
+        "Для TIG алюминия используйте переменный ток (AC) с балансом 60-70% EN и тщательно очищайте поверхность от оксидной плёнки (ацетон + щётка).",
+        "В режиме T1 всегда держите enabling switch в среднем положении и непрерывно наблюдайте за роботом и зоной. Reduced velocity обязательна.",
+        "Heat Input (кДж/мм) = (U × I × η × 60) / (v × 1000). Для нержавейки 0.5-1.5, для дуплекса 0.5-2.5, для S690 <2.0-2.5 кДж/мм.",
+        "После сварки проверяйте кратеры на горячие трещины. Используйте crater fill: уменьшите ток и заполните.",
+        "В KRL: PTP для холостых, LIN/CIRC для сварки. \$APO.CVEL для плавности, \$VEL.CP для скорости.",
+        "Всегда проверяйте зону безопасности перед Jog. Enabling + взгляд = безопасность.",
+        "Для тонких листов (<3 мм) используйте pulse mode, снижайте ток, повышайте скорость.",
+        "Низководородные материалы (H4/H5) критичны для CE>0.40. Храните в печи 150°C, используйте сразу.",
+        "При сварке нержавейки контролируйте межпроходную T <150°C (для дуплекса <100-150°C).",
+        "Для алюминия: чистый Ar, сопло Ø12-16 мм, trailing shield желателен для толстых.",
+        "В симуляторе практикуйте: T1 → Drives ON → Enabling → Jog low speed → teach → test run.",
+        "Для дуплексных сталей ограничивайте HI и контролируйте феррит (ферритоскоп или расчёт).",
+        "При роботизированной сварке калибруйте TCP регулярно, используйте weaving (triangle, trapezoid) для толстых.",
+        "Adaptive welding (seam tracking, ArcSense) компенсирует отклонения до 2-5 мм.",
+        "SM-2: quality 4-5 = ease↑ interval↑; <3 = reset interval=1. Повторяйте слабые чаще.",
+        "Для никелевых сплавов: низкий HI, избегать S/P загрязнений, чистый Ar, pulse.",
+        "Многопроходная сварка: root с меньшим током, fill с оптимальным HI, cap с хорошим профилем.",
+        "Газовый расход: 12-20 л/мин для MIG, больше для TIG с trailing. Проверяйте на утечки.",
+        "Для прожога на тонких: backing bar или copper chill, pulse, высокая скорость."
     )
 
     fun dailyTip(): String {
@@ -72,7 +78,7 @@ object SmartGuide {
         val percent = if (total > 0) (done * 100 / total) else 0
 
         val weakHint = if (weakCategories.isNotEmpty()) {
-            " Слабые темы: ${weakCategories.take(3).joinToString(", ")}. Повторите их в квизе и симуляторе."
+            " Слабые темы: ${weakCategories.take(3).joinToString(", ")}. Повторите в квизе и симуляторе по SM-2."
         } else ""
 
         return when {
@@ -86,7 +92,6 @@ object SmartGuide {
         }
     }
 
-    // SM-2 spaced repetition (simplified)
     fun updateSm2(quality: Int, ease: Double, interval: Int): Pair<Double, Int> {
         val q = quality.coerceIn(0, 5)
         val newEase = (ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).coerceAtLeast(1.3)
@@ -128,8 +133,9 @@ object SmartGuide {
     }
 
     fun estimateCoolingTime(heatInputKjMm: Double, thicknessMm: Double, preheatC: Double = 20.0): String {
-        val t85 = (heatInputKjMm * 1000) / (thicknessMm * 0.45 + 1.2) * (1 + (preheatC - 20) / 120)
-        return "Ориентировочное t8/5: ~${"%.1f".format(t85)} с (учебная оценка по упрощённой модели)"
+        val t85 = (heatInputKjMm * 1000.0) / (thicknessMm * 0.4 + 1.0) * (1.0 + (preheatC - 20.0) / 100.0)
+        val hardnessHint = if (t85 > 10) " (риск низкой твёрдости / трещин)" else if (t85 < 5) " (риск высокой твёрдости HAZ)" else " (оптимально для многих сталей)"
+        return "Ориентировочное t8/5: ~${"%.1f".format(t85)} с$hardnessHint (учебная оценка)"
     }
 
     fun wireFeedSpeed(amperage: Double, wireDiameterMm: Double = 1.2, process: String = "MIG"): String {
@@ -150,11 +156,26 @@ object SmartGuide {
             "FLUX", "FCAW" -> 0.85
             else -> 0.9
         }
-        val density = 7.85 // steel approx
+        val density = 7.85
         val area = Math.PI * (wireDiameterMm / 2).pow(2)
-        val wfs = amperage * 0.038 / (wireDiameterMm * wireDiameterMm) // m/min approx
-        val rate = wfs * 1000 * area * density * eff / 1000 / 1000 // kg/h rough
+        val wfs = amperage * 0.038 / (wireDiameterMm * wireDiameterMm)
+        val rate = wfs * 1000 * area * density * eff / 1000 / 1000
         return "Ориентир deposition rate: ~${"%.1f".format(rate)} кг/ч"
+    }
+
+    fun estimatePasses(thicknessMm: Double, process: String = "MIG", jointType: String = "butt"): String {
+        val basePasses = when {
+            thicknessMm <= 3 -> 1
+            thicknessMm <= 6 -> 2
+            thicknessMm <= 12 -> 3
+            thicknessMm <= 20 -> 4
+            else -> (thicknessMm / 4.5).toInt().coerceAtLeast(5)
+        }
+        val adjusted = when (jointType.lowercase()) {
+            "fillet" -> (basePasses * 0.7).toInt().coerceAtLeast(1)
+            else -> basePasses
+        }
+        return "Ориентир проходов: ~$adjusted (для $thicknessMm мм, $process, $jointType). Root + fill + cap."
     }
 
     fun diagnoseDefect(defect: String): String {
@@ -162,49 +183,53 @@ object SmartGuide {
         val diagnoses = mutableListOf<String>()
 
         if (d.contains("порист") || d.contains("porosity") || d.contains("gas") || d.contains("blow"))
-            diagnoses.add("Пористость: чистота кромок, расход газа (15-20 л/мин), влажность, сквозняки, оксиды (Al). Увеличьте ток или уменьшите скорость. Проверьте сопло.")
+            diagnoses.add("Пористость: чистота кромок (удалить масло, ржавчину, краску), расход газа 15-20 л/мин, влажность (<40% RH), сквозняки, оксиды (Al — щётка). Увеличьте ток или уменьшите скорость. Проверьте сопло на засорение. Для Al — trailing.")
         if (d.contains("трещин") || d.contains("crack") || d.contains("кратер") || d.contains("hot") || d.contains("cold"))
-            diagnoses.add("Трещины: снизьте HI, обеспечьте подогрев по CE, низководородные материалы, правильное заполнение кратера, контроль скорости охлаждения. Для холодных — водород.")
+            diagnoses.add("Трещины: снизьте HI, обеспечьте подогрев по CE, низководородные материалы (H4), правильное заполнение кратера (crater fill), контроль скорости охлаждения (t8/5). Для холодных — водород + скованность. Для горячих — низкий S/P.")
         if (d.contains("непровар") || d.contains("lack") || d.contains("fusion") || d.contains("penetration") || d.contains("incomplete"))
-            diagnoses.add("Непровар: увеличьте ток/напряжение, уменьшите скорость, улучшите подготовку (угол, зазор, root face), положение горелки, вылет. Для root — меньший ток.")
+            diagnoses.add("Непровар: увеличьте ток/напряжение, уменьшите скорость, улучшите подготовку (угол 60-70°, зазор 1-3 мм, root face 1-2 мм), положение горелки (push/pull), вылет 10-15 мм. Для root — меньший ток + backing.")
         if (d.contains("брызг") || d.contains("spatter"))
-            diagnoses.add("Брызги: оптимизируйте U/I соотношение (короткая дуга), полярность, вылет, газ, наконечник. Anti-spatter. Pulse mode.")
+            diagnoses.add("Брызги: оптимизируйте U/I (короткая дуга для short-circuit), полярность DC+, вылет, газ (меньше CO2), наконечник. Anti-spatter spray. Pulse mode снижает брызги на 50-70%.")
         if (d.contains("подрез") || d.contains("undercut"))
-            diagnoses.add("Подрез: уменьшите ток/скорость, улучшите угол горелки (5-15°), больше присадки. Weaving с паузами.")
+            diagnoses.add("Подрез: уменьшите ток/скорость, улучшите угол горелки (5-15° push), больше присадки или weaving с паузами на краях. Для fillet — 45°.")
         if (d.contains("деформац") || d.contains("distort") || d.contains("warp") || d.contains("shrink"))
-            diagnoses.add("Деформации: снизьте HI, прихватки, последовательность (backstep, balanced), зажимы, контролируемое охлаждение. Симметричная сварка.")
-        if (d.contains("прожог") || d.contains("burn") || d.contains("melt"))
-            diagnoses.add("Прожог: снизьте ток, увеличьте скорость, pulse mode, backing, thinner settings. Для тонких — TIG.")
+            diagnoses.add("Деформации: снизьте HI, прихватки каждые 100-200 мм, последовательность (backstep, balanced, skip), зажимы/фиксаторы, контролируемое охлаждение. Симметричная сварка с двух сторон.")
+        if (d.contains("прожог") || d.contains("burn") || d.contains("melt") || d.contains("through"))
+            diagnoses.add("Прожог: снизьте ток, увеличьте скорость, pulse mode, backing bar (copper), thinner settings. Для тонких <2 мм — TIG или pulse MIG. Вылет больше.")
         if (d.contains("сенсиб") || d.contains("sensit"))
-            diagnoses.add("Сенсибилизация (нержавейка): контролируйте межпроходную T <150°C, низкое HI, правильный присадочный (L или Nb стабилизированный).")
+            diagnoses.add("Сенсибилизация (нержавейка): контролируйте межпроходную T <150°C, низкое HI <1.5 кДж/мм, правильный присадочный (308L/316L или Nb/Ti стабилизированный).")
         if (d.contains("шлак") || d.contains("slag") || d.contains("inclusion"))
-            diagnoses.add("Шлаковые включения: лучше очистка между проходами, правильный угол, достаточный ток для всплытия шлака.")
-        if (d.contains("наплыв") || d.contains("overlap"))
-            diagnoses.add("Наплыв: уменьшите скорость подачи присадки или увеличьте скорость сварки. Лучший контроль ванны.")
+            diagnoses.add("Шлаковые включения: лучше очистка между проходами (щётка, шлифовка), правильный угол, достаточный ток для всплытия шлака. Для FCAW — правильный вылет.")
+        if (d.contains("наплыв") || d.contains("overlap") || d.contains("reinforcement"))
+            diagnoses.add("Наплыв / избыточное усиление: уменьшите скорость подачи присадки или увеличьте скорость сварки. Лучший контроль ванны. Оптимальный профиль — 1-2 мм reinforcement.")
+        if (d.contains("underfill") || d.contains("незаполн") || d.contains("concave"))
+            diagnoses.add("Незаполнение / вогнутость: увеличьте присадку или уменьшите скорость. Проверьте подготовку кромок.")
 
         return if (diagnoses.isNotEmpty()) diagnoses.joinToString("\n\n") else
-            "Опишите дефект точнее. Проверьте параметры, подготовку кромок, газ, соответствие WPS. Для сложных случаев используйте NDT (VT, PT, UT, RT)."
+            "Опишите дефект точнее (пористость, трещина, непровар, брызги, подрез, шлак, прожог...). Проверьте параметры, подготовку кромок, газ, соответствие WPS. Для сложных случаев используйте NDT (VT, PT, UT, RT, MT)."
     }
 
     fun recommendParameters(materialId: String, thicknessMm: Double, process: String = "MIG"): String {
         val mat = materials.find { it.id == materialId } ?: materials.first()
         val baseAmps = when (process.uppercase()) {
-            "MIG", "GMAW" -> (thicknessMm * 36 + 85).coerceIn(70.0, 340.0)
-            "TIG", "GTAW" -> (thicknessMm * 26 + 50).coerceIn(40.0, 240.0)
-            "STICK", "SMAW" -> (thicknessMm * 30 + 70).coerceIn(60.0, 280.0)
-            "FLUX", "FCAW" -> (thicknessMm * 38 + 95).coerceIn(80.0, 380.0)
-            else -> thicknessMm * 34 + 95
+            "MIG", "GMAW" -> (thicknessMm * 35 + 80).coerceIn(60.0, 350.0)
+            "TIG", "GTAW" -> (thicknessMm * 25 + 45).coerceIn(35.0, 250.0)
+            "STICK", "SMAW" -> (thicknessMm * 28 + 65).coerceIn(50.0, 300.0)
+            "FLUX", "FCAW" -> (thicknessMm * 37 + 90).coerceIn(70.0, 400.0)
+            else -> thicknessMm * 32 + 90
         }
         val voltage = when (process.uppercase()) {
-            "MIG", "GMAW" -> 17.5 + baseAmps / 32
-            "TIG", "GTAW" -> 11 + baseAmps / 45
-            else -> 19 + baseAmps / 38
+            "MIG", "GMAW" -> 16.5 + baseAmps / 30
+            "TIG", "GTAW" -> 10 + baseAmps / 40
+            else -> 18 + baseAmps / 35
         }
         val preheat = recommendedPreheat(mat.typicalCE, thicknessMm)
-        val hiEstimate = heatInput(voltage, baseAmps, 280.0)
+        val hiEstimate = heatInput(voltage, baseAmps, 250.0)
         val gas = mat.recommendedGas
         val polarity = mat.polarity
         val interpass = mat.maxInterpass
+        val wire = mat.typicalWireDia
+        val passes = estimatePasses(thicknessMm, process)
 
         return """
             Материал: ${mat.name}
@@ -213,20 +238,22 @@ object SmartGuide {
             Напряжение: ~${"%.1f".format(voltage)} В
             Подогрев: ~${preheat}°C
             Макс. межпроходная: ~${interpass}°C
-            Ориентир HI: ~${"%.2f".format(hiEstimate)} кДж/мм
+            Ориентир HI: ~${"%.2f".format(hiEstimate)} кДж/мм (при ~250 мм/мин)
             Газ: $gas | Полярность: $polarity
+            Диаметр проволоки/электрода: $wire
+            $passes
             ${mat.notes}
-            Примечание: значения учебные. Всегда сверяйте с WPS и тестируйте.
+            Примечание: значения учебные. Всегда сверяйте с WPS, AWS D1.1 / ISO 9606 и тестируйте на образцах.
         """.trimIndent()
     }
 
     fun smartRecommendation(materialId: String, thickness: Double, process: String, jointType: String = "butt"): String {
         val base = recommendParameters(materialId, thickness, process)
         val extra = when (jointType.lowercase()) {
-            "fillet" -> "Для углового шва: угол горелки 45°, weaving или multi-pass для толстых. Контроль катета."
-            "lap" -> "Нахлёсточный: контролируйте проплавление нижней детали, возможны подрезы. Достаточный вылет."
-            "t" -> "Т-образное: хорошая подготовка, multi-pass для толстых, контроль проплавления."
-            else -> "Стыковой: хорошая подготовка кромок (V или U), root pass с меньшим током. Backing или поддув при необходимости."
+            "fillet" -> "Для углового шва: угол горелки 40-50°, weaving или multi-pass для толстых. Контроль катета (equal leg). Push technique."
+            "lap" -> "Нахлёсточный: контролируйте проплавление нижней детали, возможны подрезы на верхней. Достаточный вылет, угол 60-70°."
+            "t" -> "Т-образное: хорошая подготовка, multi-pass для толстых, контроль проплавления root. Weaving."
+            else -> "Стыковой: хорошая подготовка кромок (V 60°, U для толстых), root pass с меньшим током (70-80% fill). Backing или поддув при необходимости. Cap с хорошим профилем."
         }
         return "$base\n\nТип соединения: $extra"
     }
