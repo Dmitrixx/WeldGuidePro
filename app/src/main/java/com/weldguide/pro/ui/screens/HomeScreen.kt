@@ -35,6 +35,7 @@ fun HomeScreen(
     onCalculatorClick: () -> Unit
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
+    val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
     var search by remember { mutableStateOf("") }
     val filtered = allProcedures.filter {
         it.title.contains(search, ignoreCase = true) || it.subtitle.contains(search, ignoreCase = true)
@@ -68,7 +69,7 @@ fun HomeScreen(
                 Text("Умный совет", fontWeight = FontWeight.SemiBold, color = KukaOrange, fontSize = 12.sp)
                 Text(SmartGuide.dailyTip(), color = TextPrimary, fontSize = 14.sp)
                 Spacer(Modifier.height(4.dp))
-                Text(SmartGuide.nextAction(completedIds), color = TextSecondary, fontSize = 12.sp)
+                Text(SmartGuide.nextAction(completedIds, weakCategories), color = TextSecondary, fontSize = 12.sp)
             }
         }
 
