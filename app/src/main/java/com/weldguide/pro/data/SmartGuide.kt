@@ -43,7 +43,13 @@ object SmartGuide {
         Material("hsla", "HSLA стали (S420, S500)", density = 7.85, thermalCond = 42.0, preheatBase = 75, carbonEqBase = 0.42, typicalCE = 0.45,
             notes = "Баланс прочности и вязкости. Контроль HI и водорода. Низководородные.", recommendedGas = "Ar+15-20%CO2", polarity = "DC+", maxInterpass = 180, typicalWireDia = "1.0-1.2 мм"),
         Material("9ni", "9% Ni сталь (криогенная)", density = 7.9, thermalCond = 20.0, preheatBase = 0, carbonEqBase = 0.25, typicalCE = 0.28,
-            notes = "Криогенные применения. Низкое HI, чистый Ar или Ar/He. Контроль феррита. Специальные электроды.", recommendedGas = "Ar или Ar/He", polarity = "DC+", maxInterpass = 100, typicalWireDia = "1.0-1.2 мм")
+            notes = "Криогенные применения. Низкое HI, чистый Ar или Ar/He. Контроль феррита. Специальные электроды.", recommendedGas = "Ar или Ar/He", polarity = "DC+", maxInterpass = 100, typicalWireDia = "1.0-1.2 мм"),
+        Material("magnesium", "Магний и сплавы (AZ31, AZ91)", density = 1.8, thermalCond = 100.0, preheatBase = 150, carbonEqBase = 0.0, typicalCE = 0.0,
+            notes = "Очень низкая плотность, высокая теплопроводность. Высокий риск возгорания/пористости. Чистый Ar, низкий HI, тщательная очистка. Специальные присадки.", recommendedGas = "Чистый Ar", polarity = "AC (TIG) / DC+ (MIG)", maxInterpass = 100, typicalWireDia = "1.2-1.6 мм"),
+        Material("weathering", "Атмосферостойкая сталь (Corten / S355J2W)", density = 7.85, thermalCond = 45.0, preheatBase = 50, carbonEqBase = 0.42, typicalCE = 0.45,
+            notes = "Патина защищает. Контроль HI и водорода. Совместимые присадки (matching Cu/Cr/Ni). Избегать чрезмерного перемешивания.", recommendedGas = "Ar+15-20%CO2", polarity = "DC+", maxInterpass = 200, typicalWireDia = "1.0-1.2 мм"),
+        Material("toolsteel", "Инструментальная сталь (H13, D2, O1)", density = 7.8, thermalCond = 25.0, preheatBase = 200, carbonEqBase = 0.8, typicalCE = 0.9,
+            notes = "Высокий CE, обязательный подогрев и пост-термообработка. Низководородные. Медленное охлаждение. Риск трещин высокий.", recommendedGas = "Ar+CO2 или спец.", polarity = "DC+", maxInterpass = 300, typicalWireDia = "1.0-1.2 мм")
     )
 
     private val tips = listOf(
@@ -52,7 +58,7 @@ object SmartGuide {
         "В режиме T1 всегда держите enabling switch в среднем положении и непрерывно наблюдайте за роботом и зоной. Reduced velocity обязательна.",
         "Heat Input (кДж/мм) = (U × I × η × 60) / (v × 1000). Для нержавейки 0.5-1.5, для дуплекса 0.5-2.5, для S690 <2.0-2.5 кДж/мм.",
         "После сварки проверяйте кратеры на горячие трещины. Используйте crater fill: уменьшите ток и заполните.",
-        "В KRL: PTP для холостых, LIN/CIRC для сварки. \\$APO.CVEL для плавности, \\$VEL.CP для скорости.",
+        "В KRL: PTP для холостых, LIN/CIRC для сварки. $APO.CVEL для плавности, $VEL.CP для скорости.",
         "Всегда проверяйте зону безопасности перед Jog. Enabling + взгляд = безопасность.",
         "Для тонких листов (<3 мм) используйте pulse mode, снижайте ток, повышайте скорость.",
         "Низководородные материалы (H4/H5) критичны для CE>0.40. Храните в печи 150°C, используйте сразу.",
@@ -68,7 +74,12 @@ object SmartGuide {
         "Газовый расход: 12-20 л/мин для MIG, больше для TIG с trailing. Проверяйте на утечки.",
         "Для прожога на тонких: backing bar или copper chill, pulse, высокая скорость.",
         "Положение сварки влияет на параметры: в вертикали/потолочном снижайте ток на 10-15% и используйте weaving.",
-        "t8/5 — ключевой показатель: короткий (<5 с) → высокая твёрдость HAZ, длинный (>15 с) → риск трещин/низкой прочности."
+        "t8/5 — ключевой показатель: короткий (<5 с) → высокая твёрдость HAZ, длинный (>15 с) → риск трещин/низкой прочности.",
+        "Stick-out (вылет): 10-15 мм для MIG 1.0-1.2 мм. Слишком большой → нестабильная дуга и пористость; слишком малый → перегрев сопла.",
+        "Для магния: чистый Ar, низкий HI, тщательная очистка, избегать контакта с водой/маслом (риск возгорания).",
+        "Corten: matching присадка с Cu/Cr/Ni, контроль перемешивания, чтобы патина формировалась равномерно.",
+        "Инструментальные стали: высокий подогрев + PWHT обязательны. Не охлаждайте на воздухе без контроля.",
+        "В вертикали вверх (PF) снижайте ток и используйте weaving; вниз (PG) — ещё осторожнее с прожогом."
     )
 
     fun dailyTip(): String {
@@ -82,14 +93,20 @@ object SmartGuide {
         val percent = if (total > 0) (done * 100 / total) else 0
 
         val weakHint = if (weakCategories.isNotEmpty()) {
-            " Слабые темы: ${weakCategories.take(3).joinToString(\", \")}. Повторите в квизе и симуляторе по SM-2."
+            " Слабые темы: ${weakCategories.take(3).joinToString(", ")}. Повторите в квизе и симуляторе по SM-2."
         } else ""
 
-        val adaptive = if (weakCategories.any { it.contains(\"calc\") || it.contains(\"параметр\") }) {
-            " Рекомендуем углубиться в калькулятор параметров."
-        } else if (weakCategories.any { it.contains(\"krl\") || it.contains(\"program\") }) {
-            " Практикуйте KRL и teach-in в симуляторе."
-        } else ""
+        val adaptive = when {
+            weakCategories.any { it.contains("calc", ignoreCase = true) || it.contains("параметр", ignoreCase = true) || it.contains("hi", ignoreCase = true) } ->
+                " Рекомендуем углубиться в калькулятор параметров и t8/5."
+            weakCategories.any { it.contains("krl", ignoreCase = true) || it.contains("program", ignoreCase = true) || it.contains("teach", ignoreCase = true) } ->
+                " Практикуйте KRL и teach-in в симуляторе."
+            weakCategories.any { it.contains("defect", ignoreCase = true) || it.contains("дефект", ignoreCase = true) || it.contains("диагност", ignoreCase = true) } ->
+                " Потренируйте диагностику дефектов в калькуляторе."
+            weakCategories.any { it.contains("safety", ignoreCase = true) || it.contains("безопас", ignoreCase = true) || it.contains("enabling", ignoreCase = true) } ->
+                " Повторите процедуры безопасности и enabling."
+            else -> ""
+        }
 
         return when {
             done == 0 -> "Начните с обзора пульта KCP и базовых элементов управления. Безопасность — приоритет."
@@ -97,7 +114,8 @@ object SmartGuide {
             percent < 40 -> "Хороший прогресс. Изучите режимы работы, enabling и базовое программирование KRL.$weakHint$adaptive"
             percent < 60 -> "Переходите к программированию KRL, сварочным процедурам и практике в симуляторе. Практикуйте teach-in.$adaptive"
             percent < 80 -> "Углубляйтесь в сварочные сценарии, диагностику и продвинутые параметры. Используйте умный калькулятор.$adaptive"
-            completedIds.none { it.contains(\"program\") || it.contains(\"welding\") || it.contains(\"krl\") } -> "Рекомендуем изучить программирование и сварочные сценарии для полной картины."
+            completedIds.none { it.contains("program") || it.contains("welding") || it.contains("krl") } ->
+                "Рекомендуем изучить программирование и сварочные сценарии для полной картины."
             else -> "Превосходно! Повторите слабые темы по SM-2, попрактикуйтесь в симуляторе или изучите продвинутые параметры в калькуляторе.$weakHint$adaptive"
         }
     }
@@ -122,7 +140,7 @@ object SmartGuide {
         return c + si / 30.0 + (mn + cu + cr) / 20.0 + ni / 60.0 + mo / 15.0 + v / 10.0 + 5 * b
     }
 
-    fun recommendedPreheat(ce: Double, thicknessMm: Double, hydrogenLow: Boolean = true, jointRestraint: String = \"normal\", position: String = \"flat\"): Int {
+    fun recommendedPreheat(ce: Double, thicknessMm: Double, hydrogenLow: Boolean = true, jointRestraint: String = "normal", position: String = "flat"): Int {
         var base = when {
             ce < 0.35 && thicknessMm <= 25 -> 0
             ce < 0.40 -> if (thicknessMm > 30) 50 else 0
@@ -133,9 +151,9 @@ object SmartGuide {
             else -> 250
         }
         if (!hydrogenLow) base += 50
-        if (jointRestraint == \"high\") base += 50
-        if (position in listOf(\"vertical\", \"overhead\")) base += 25
-        return base.coerceAtMost(300)
+        if (jointRestraint.equals("high", ignoreCase = true)) base += 50
+        if (position.lowercase() in listOf("vertical", "overhead", "pf", "pe", "pd")) base += 25
+        return base.coerceAtMost(350)
     }
 
     fun heatInput(voltage: Double, amperage: Double, travelSpeedMmPerMin: Double, efficiency: Double = 0.8): Double {
@@ -143,44 +161,47 @@ object SmartGuide {
         return (voltage * amperage * efficiency * 60.0) / (travelSpeedMmPerMin * 1000.0)
     }
 
-    fun estimateCoolingTime(heatInputKjMm: Double, thicknessMm: Double, preheatC: Double = 20.0): String {
-        val t0 = preheatC + 273.15
+    fun estimateCoolingTime(heatInputKjMm: Double, thicknessMm: Double, preheatC: Double = 20.0, position: String = "flat"): String {
         val factor = if (thicknessMm > 25) 1.0 else 1.0 + (25 - thicknessMm) / 50.0
-        val t85 = (heatInputKjMm * 4500.0 / (500.0 - preheatC.coerceAtMost(400.0))) * factor * (1.0 + (preheatC - 20.0) / 200.0)
-        val hardnessHint = when {
-            t85 > 15 -> \" (риск низкой твёрдости / трещин)\"
-            t85 < 5 -> \" (риск высокой твёрдости HAZ / мартенсита)\"
-            else -> \" (оптимально для многих сталей)\"
+        val posFactor = when (position.lowercase()) {
+            "vertical", "overhead", "pf", "pe" -> 0.9
+            else -> 1.0
         }
-        return \"Ориентировочное t8/5: ~${\"%.1f\".format(t85.coerceIn(1.0, 60.0))} с$hardnessHint (учебная оценка, сверяйте с WPS)\"
+        val t85 = (heatInputKjMm * 4500.0 / (500.0 - preheatC.coerceAtMost(400.0))) * factor * (1.0 + (preheatC - 20.0) / 200.0) * posFactor
+        val hardnessHint = when {
+            t85 > 15 -> " (риск низкой твёрдости / трещин / крупного зерна)"
+            t85 < 5 -> " (риск высокой твёрдости HAZ / мартенсита)"
+            else -> " (оптимально для многих конструкционных сталей)"
+        }
+        return "Ориентировочное t8/5: ~${"%.1f".format(t85.coerceIn(1.0, 60.0))} с$hardnessHint (учебная оценка, сверяйте с WPS / EN 1011)"
     }
 
-    fun wireFeedSpeed(amperage: Double, wireDiameterMm: Double = 1.2, process: String = \"MIG\"): String {
+    fun wireFeedSpeed(amperage: Double, wireDiameterMm: Double = 1.2, process: String = "MIG"): String {
         val factor = when (process.uppercase()) {
-            \"MIG\", \"GMAW\" -> 0.038
-            \"TIG\" -> 0.0
-            \"FLUX\", \"FCAW\" -> 0.032
+            "MIG", "GMAW" -> 0.038
+            "TIG" -> 0.0
+            "FLUX", "FCAW" -> 0.032
             else -> 0.035
         }
-        if (factor == 0.0) return \"Для TIG скорость подачи не применяется (ручная присадка).\"
+        if (factor == 0.0) return "Для TIG скорость подачи не применяется (ручная присадка)."
         val wfs = amperage * factor / (wireDiameterMm * wireDiameterMm)
-        return \"Ориентир WFS: ~${\"%.1f\".format(wfs)} м/мин (для Ø${wireDiameterMm} мм, $process)\"
+        return "Ориентир WFS: ~${"%.1f".format(wfs)} м/мин (для Ø${wireDiameterMm} мм, $process)"
     }
 
-    fun depositionRate(amperage: Double, wireDiameterMm: Double, process: String = \"MIG\"): String {
+    fun depositionRate(amperage: Double, wireDiameterMm: Double, process: String = "MIG"): String {
         val eff = when (process.uppercase()) {
-            \"MIG\", \"GMAW\" -> 0.95
-            \"FLUX\", \"FCAW\" -> 0.85
+            "MIG", "GMAW" -> 0.95
+            "FLUX", "FCAW" -> 0.85
             else -> 0.9
         }
         val density = 7.85
         val area = Math.PI * (wireDiameterMm / 2).pow(2)
         val wfs = amperage * 0.038 / (wireDiameterMm * wireDiameterMm)
         val rate = wfs * 1000 * area * density * eff / 1000 / 1000
-        return \"Ориентир deposition rate: ~${\"%.1f\".format(rate)} кг/ч\"
+        return "Ориентир deposition rate: ~${"%.1f".format(rate)} кг/ч"
     }
 
-    fun estimatePasses(thicknessMm: Double, process: String = \"MIG\", jointType: String = \"butt\"): String {
+    fun estimatePasses(thicknessMm: Double, process: String = "MIG", jointType: String = "butt"): String {
         val basePasses = when {
             thicknessMm <= 3 -> 1
             thicknessMm <= 6 -> 2
@@ -189,10 +210,36 @@ object SmartGuide {
             else -> (thicknessMm / 4.5).toInt().coerceAtLeast(5)
         }
         val adjusted = when (jointType.lowercase()) {
-            \"fillet\" -> (basePasses * 0.7).toInt().coerceAtLeast(1)
+            "fillet", "угловой" -> (basePasses * 0.7).toInt().coerceAtLeast(1)
+            "lap", "нахлёст" -> (basePasses * 0.8).toInt().coerceAtLeast(1)
             else -> basePasses
         }
-        return \"Ориентир проходов: ~$adjusted (для $thicknessMm мм, $process, $jointType). Root + fill + cap.\"
+        return "Ориентир проходов: ~$adjusted (для $thicknessMm мм, $process, $jointType). Root + fill + cap."
+    }
+
+    fun gasFlow(process: String = "MIG", materialId: String = "mild", thicknessMm: Double = 10.0): String {
+        val base = when (process.uppercase()) {
+            "TIG", "GTAW" -> 8 to 15
+            "MIG", "GMAW" -> 12 to 20
+            "FLUX", "FCAW" -> 15 to 25
+            else -> 12 to 18
+        }
+        val extra = when {
+            materialId in listOf("aluminum", "titanium", "magnesium") -> " + trailing shield / purge для критичных зон"
+            thicknessMm > 15 -> " (увеличьте при толстых и сквозняках)"
+            else -> ""
+        }
+        return "Расход газа: ${base.first}-${base.second} л/мин$extra. Проверяйте утечки и чистоту сопла."
+    }
+
+    fun stickOutNote(wireDiameterMm: Double = 1.2, process: String = "MIG"): String {
+        if (process.uppercase() == "TIG") return "Для TIG stick-out не применяется (вольфрамовый электрод)."
+        val recommended = when {
+            wireDiameterMm <= 0.9 -> "8-12 мм"
+            wireDiameterMm <= 1.2 -> "10-15 мм"
+            else -> "12-20 мм"
+        }
+        return "Рекомендуемый stick-out (вылет): $recommended. Слишком большой → нестабильная дуга/пористость; слишком малый → перегрев контактного наконечника."
     }
 
     fun diagnoseDefect(defect: String): String {
@@ -200,111 +247,151 @@ object SmartGuide {
         val diagnoses = mutableListOf<String>()
         var score = 0
 
-        if (d.contains(\"порист\") || d.contains(\"porosity\") || d.contains(\"gas\") || d.contains(\"blow\")) {
-            diagnoses.add(\"Пористость: чистота кромок (удалить масло, ржавчину, краску), расход газа 15-20 л/мин, влажность (<40% RH), сквозняки, оксиды (Al — щётка). Увеличьте ток или уменьшите скорость. Проверьте сопло на засорение. Для Al — trailing.\")
+        if (d.contains("порист") || d.contains("porosity") || d.contains("gas") || d.contains("blowhole") || d.contains("пузыр")) {
+            diagnoses.add("Пористость: чистота кромок (масло, ржавчина, краска), расход газа 15-20 л/мин, влажность, сквозняки, оксиды (Al — щётка). Увеличьте ток или уменьшите скорость. Проверьте сопло. Для Al — trailing.")
             score += 2
         }
-        if (d.contains(\"трещин\") || d.contains(\"crack\") || d.contains(\"кратер\") || d.contains(\"hot\") || d.contains(\"cold\")) {
-            diagnoses.add(\"Трещины: снизьте HI, обеспечьте подогрев по CE, низководородные материалы (H4), правильное заполнение кратера (crater fill), контроль скорости охлаждения (t8/5). Для холодных — водород + скованность. Для горячих — низкий S/P.\")
+        if (d.contains("трещин") || d.contains("crack") || d.contains("кратер") || d.contains("hot") || d.contains("cold") || d.contains("горяч") || d.contains("холодн")) {
+            diagnoses.add("Трещины: снизьте HI, подогрев по CE, низководородные (H4), crater fill, контроль t8/5. Холодные — водород + скованность. Горячие — низкий S/P, правильная присадка.")
             score += 3
         }
-        if (d.contains(\"непровар\") || d.contains(\"lack\") || d.contains(\"fusion\") || d.contains(\"penetration\") || d.contains(\"incomplete\")) {
-            diagnoses.add(\"Непровар: увеличьте ток/напряжение, уменьшите скорость, улучшите подготовку (угол 60-70°, зазор 1-3 мм, root face 1-2 мм), положение горелки (push/pull), вылет 10-15 мм. Для root — меньший ток + backing.\")
+        if (d.contains("непровар") || d.contains("lack") || d.contains("fusion") || d.contains("penetration") || d.contains("incomplete") || d.contains("непровар") || d.contains("несплавлен")) {
+            diagnoses.add("Непровар / incomplete fusion: увеличьте ток/напряжение, снизьте скорость, правильный угол и stick-out, очистка, достаточный зазор. Для root — меньший диаметр/ток + backing.")
+            score += 3
+        }
+        if (d.contains("подрез") || d.contains("undercut") || d.contains("подрезан")) {
+            diagnoses.add("Подрез (undercut): снизьте ток/напряжение, уменьшите скорость, правильный угол горелки, weaving. В вертикали/потолочном — особенно осторожно.")
             score += 2
         }
-        if (d.contains(\"брызг\") || d.contains(\"spatter\")) {
-            diagnoses.add(\"Брызги: оптимизируйте U/I (короткая дуга для short-circuit), полярность DC+, вылет, газ (меньше CO2), наконечник. Anti-spatter spray. Pulse mode снижает брызги на 50-70%.\")
+        if (d.contains("брызг") || d.contains("spatter") || d.contains("разбрызг")) {
+            diagnoses.add("Брызги: оптимизируйте напряжение (короткая дуга), газ (больше Ar), ток, stick-out, очистка. Pulse mode снижает брызги. Антипригарный спрей.")
             score += 1
         }
-        if (d.contains(\"подрез\") || d.contains(\"undercut\")) {
-            diagnoses.add(\"Подрез: уменьшите ток/скорость, улучшите угол горелки (5-15° push), больше присадки или weaving с паузами на краях. Для fillet — 45°.\")
-            score += 1
-        }
-        if (d.contains(\"деформац\") || d.contains(\"distort\") || d.contains(\"warp\") || d.contains(\"shrink\")) {
-            diagnoses.add(\"Деформации: снизьте HI, прихватки каждые 100-200 мм, последовательность (backstep, balanced, skip), зажимы/фиксаторы, контролируемое охлаждение. Симметричная сварка с двух сторон.\")
+        if (d.contains("шлак") || d.contains("slag") || d.contains("включ")) {
+            diagnoses.add("Шлаковые включения: правильный угол, достаточный ток, очистка предыдущего прохода, правильная техника (не "толкать" шлак). Для FCAW/SMAW — удаляйте шлак между проходами.")
             score += 2
         }
-        if (d.contains(\"прожог\") || d.contains(\"burn\") || d.contains(\"melt\") || d.contains(\"through\")) {
-            diagnoses.add(\"Прожог: снизьте ток, увеличьте скорость, pulse mode, backing bar (copper), thinner settings. Для тонких <2 мм — TIG или pulse MIG. Вылет больше.\")
+        if (d.contains("наплыв") || d.contains("overlap") || d.contains("наплыв") || d.contains("подтёк")) {
+            diagnoses.add("Наплыв / overlap: снизьте ток, увеличьте скорость, правильный угол, weaving. Избегайте избыточного наплавления.")
+            score += 1
+        }
+        if (d.contains("underfill") || d.contains("недозаполн") || d.contains("недостаточн") || d.contains("вогнут")) {
+            diagnoses.add("Underfill / недостаточное заполнение: добавьте проходы, увеличьте ток/скорость подачи, правильный профиль канавки. Cap должен быть слегка выпуклым.")
             score += 2
         }
-        if (d.contains(\"сенсиб\") || d.contains(\"sensit\")) {
-            diagnoses.add(\"Сенсибилизация (нержавейка): контролируйте межпроходную T <150°C, низкое HI <1.5 кДж/мм, правильный присадочный (308L/316L или Nb/Ti стабилизированный).\")
+        if (d.contains("прожог") || d.contains("burn") || d.contains("through") || d.contains("прожег") || d.contains("проплав")) {
+            diagnoses.add("Прожог: снизьте ток, увеличьте скорость, pulse, backing bar / copper chill, меньший зазор. Для тонких — короткий stick-out и контроль дуги.")
+            score += 3
+        }
+        if (d.contains("деформ") || d.contains("distort") || d.contains("короблен") || d.contains("усадк")) {
+            diagnoses.add("Деформации: снизьте HI, симметричная сварка, прихваты, правильная последовательность проходов, зажимы, предварительный изгиб. Многопроход с контролем interpass.")
             score += 2
         }
-        if (d.contains(\"шлак\") || d.contains(\"slag\") || d.contains(\"inclusion\")) {
-            diagnoses.add(\"Шлаковые включения: лучше очистка между проходами (щётка, шлифовка), правильный угол, достаточный ток для всплытия шлака. Для FCAW — правильный вылет.\")
+        if (d.contains("сенсибил") || d.contains("sensitiz") || d.contains("межкристал")) {
+            diagnoses.add("Сенсибилизация (нержавейка): низкий HI, interpass <150°C, L-grade / стабилизированные присадки, быстрое охлаждение в критическом диапазоне.")
+            score += 2
+        }
+        if (d.contains("arc blow") || d.contains("магнит") || d.contains("дугов") || d.contains("отклон")) {
+            diagnoses.add("Arc blow: измените полярность/заземление, уменьшите ток, используйте AC если возможно, правильное расположение массы, demagnetize.")
+            score += 2
+        }
+        if (d.contains("wire stick") || d.contains("залип") || d.contains("прилип") || d.contains("stub")) {
+            diagnoses.add("Залипание проволоки: проверьте tip, stick-out, ток/напряжение, подачу. Очистите наконечник, проверьте liner и drive rolls.")
             score += 1
         }
-        if (d.contains(\"наплыв\") || d.contains(\"overlap\") || d.contains(\"reinforcement\")) {
-            diagnoses.add(\"Наплыв / избыточное усиление: уменьшите скорость подачи присадки или увеличьте скорость сварки. Лучший контроль ванны. Оптимальный профиль — 1-2 мм reinforcement.\")
-            score += 1
-        }
-        if (d.contains(\"underfill\") || d.contains(\"незаполн\") || d.contains(\"concave\")) {
-            diagnoses.add(\"Незаполнение / вогнутость: увеличьте присадку или уменьшите скорость. Проверьте подготовку кромок.\")
-            score += 1
+
+        if (diagnoses.isEmpty()) {
+            return "Не удалось распознать конкретный дефект. Опишите подробнее (пористость, трещина, непровар, подрез, брызги, шлак, прожог, деформация...). Или укажите код/симптом."
         }
 
         val severity = when {
-            score >= 5 -> \"Высокий приоритет исправления.\"
-            score >= 3 -> \"Средний приоритет.\"
-            else -> \"\"
+            score >= 5 -> "ВЫСОКАЯ"
+            score >= 3 -> "СРЕДНЯЯ"
+            else -> "НИЗКАЯ/СРЕДНЯЯ"
         }
-        return if (diagnoses.isNotEmpty()) (diagnoses.joinToString(\"\\n\\n\") + if (severity.isNotEmpty()) \"\\n\\n$severity\" else \"\") else
-            \"Опишите дефект точнее (пористость, трещина, непровар, брызги, подрез, шлак, прожог...). Проверьте параметры, подготовку кромок, газ, соответствие WPS. Для сложных случаев используйте NDT (VT, PT, UT, RT, MT).\"
+        val header = "Диагностика (серьёзность: $severity, score=$score):\n"
+        return header + diagnoses.joinToString("\n\n") + "\n\nВсегда сверяйте с WPS и при необходимости проводите NDT."
     }
 
-    fun recommendParameters(materialId: String, thicknessMm: Double, process: String = \"MIG\", position: String = \"flat\"): String {
+    fun recommendParameters(materialId: String, thicknessMm: Double, process: String = "MIG", position: String = "flat"): String {
         val mat = materials.find { it.id == materialId } ?: materials.first()
-        var baseAmps = when (process.uppercase()) {
-            \"MIG\", \"GMAW\" -> (thicknessMm * 35 + 80).coerceIn(60.0, 350.0)
-            \"TIG\", \"GTAW\" -> (thicknessMm * 25 + 45).coerceIn(35.0, 250.0)
-            \"STICK\", \"SMAW\" -> (thicknessMm * 28 + 65).coerceIn(50.0, 300.0)
-            \"FLUX\", \"FCAW\" -> (thicknessMm * 37 + 90).coerceIn(70.0, 400.0)
-            else -> thicknessMm * 32 + 90
+        val pos = position.lowercase()
+        val posFactor = when {
+            pos in listOf("vertical", "overhead", "pf", "pe", "pd") -> 0.85 to 0.90
+            else -> 1.0 to 1.0
         }
-        if (position in listOf(\"vertical\", \"overhead\")) baseAmps *= 0.85
-        val voltage = when (process.uppercase()) {
-            \"MIG\", \"GMAW\" -> 16.5 + baseAmps / 30
-            \"TIG\", \"GTAW\" -> 10 + baseAmps / 40
-            else -> 18 + baseAmps / 35
-        }
-        val preheat = recommendedPreheat(mat.typicalCE, thicknessMm, position = position)
-        val hiEstimate = heatInput(voltage, baseAmps, 250.0)
-        val gas = mat.recommendedGas
-        val polarity = mat.polarity
-        val interpass = mat.maxInterpass
-        val wire = mat.typicalWireDia
-        val passes = estimatePasses(thicknessMm, process)
 
-        return \"\"\"
-            Материал: ${mat.name}
-            Процесс: $process | Толщина: ${thicknessMm} мм | Положение: $position
-            Ориентир тока: ~${baseAmps.toInt()} А
-            Напряжение: ~${\"%.1f\".format(voltage)} В
-            Подогрев: ~${preheat}°C
-            Макс. межпроходная: ~${interpass}°C
-            Ориентир HI: ~${\"%.2f\".format(hiEstimate)} кДж/мм (при ~250 мм/мин)
-            Газ: $gas | Полярность: $polarity
-            Диаметр проволоки/электрода: $wire
-            $passes
-            ${mat.notes}
-            Примечание: значения учебные. Всегда сверяйте с WPS, AWS D1.1 / ISO 9606 и тестируйте на образцах.
-        \"\"\".trimIndent()
+        val baseAmps = when (process.uppercase()) {
+            "MIG", "GMAW" -> thicknessMm * 35.0 to thicknessMm * 45.0
+            "TIG", "GTAW" -> thicknessMm * 30.0 to thicknessMm * 40.0
+            "STICK", "SMAW" -> thicknessMm * 30.0 to thicknessMm * 40.0
+            "FLUX", "FCAW" -> thicknessMm * 32.0 to thicknessMm * 42.0
+            else -> thicknessMm * 35.0 to thicknessMm * 45.0
+        }
+        val ampsLow = (baseAmps.first * posFactor.first).toInt().coerceAtLeast(40)
+        val ampsHigh = (baseAmps.second * posFactor.second).toInt()
+
+        val volts = when (process.uppercase()) {
+            "MIG", "GMAW" -> 18.0 + thicknessMm * 0.4 to 22.0 + thicknessMm * 0.5
+            "TIG" -> 10.0 to 16.0
+            else -> 20.0 to 28.0
+        }
+
+        val preheat = recommendedPreheat(mat.typicalCE, thicknessMm, true, "normal", position)
+        val passes = estimatePasses(thicknessMm, process, "butt")
+        val gas = gasFlow(process, materialId, thicknessMm)
+        val stick = stickOutNote(1.2, process)
+
+        return buildString {
+            appendLine("Материал: ${mat.name}")
+            appendLine("Процесс: $process | Положение: $position")
+            appendLine("Ток: $ampsLow–$ampsHigh А (скорректировано по положению)")
+            appendLine("Напряжение (ориентир): ${"%.1f".format(volts.first)}–${"%.1f".format(volts.second)} В")
+            appendLine("Полярность: ${mat.polarity}")
+            appendLine("Газ: ${mat.recommendedGas}")
+            appendLine(gas)
+            appendLine("Подогрев (ориентир): ${preheat}°C (по typical CE=${mat.typicalCE})")
+            appendLine("Max interpass: ${mat.maxInterpass}°C")
+            appendLine("Типичный диаметр проволоки/электрода: ${mat.typicalWireDia}")
+            appendLine(passes)
+            appendLine(stick)
+            appendLine("Примечания: ${mat.notes}")
+            if (pos in listOf("vertical", "overhead", "pf", "pe")) {
+                appendLine("Положение: снижен ток, рекомендуется weaving, контроль провисания.")
+            }
+        }.trim()
     }
 
-    fun smartRecommendation(materialId: String, thickness: Double, process: String, jointType: String = \"butt\", position: String = \"flat\"): String {
+    fun smartRecommendation(materialId: String, thickness: Double, process: String, jointType: String = "butt", position: String = "flat"): String {
         val base = recommendParameters(materialId, thickness, process, position)
-        val extra = when (jointType.lowercase()) {
-            \"fillet\" -> \"Для углового шва: угол горелки 40-50°, weaving или multi-pass для толстых. Контроль катета (equal leg). Push technique.\"
-            \"lap\" -> \"Нахлёсточный: контролируйте проплавление нижней детали, возможны подрезы на верхней. Достаточный вылет, угол 60-70°.\"
-            \"t\" -> \"Т-образное: хорошая подготовка, multi-pass для толстых, контроль проплавления root. Weaving.\"
-            else -> \"Стыковой: хорошая подготовка кромок (V 60°, U для толстых), root pass с меньшим током (70-80% fill). Backing или поддув при необходимости. Cap с хорошим профилем.\"
+        val mat = materials.find { it.id == materialId } ?: materials.first()
+        val riskNotes = mutableListOf<String>()
+
+        if (mat.typicalCE > 0.45) riskNotes.add("Высокий CE → контроль водорода и подогрева критичен.")
+        if (thickness > 20) riskNotes.add("Толстый металл → многопроход, контроль interpass и деформаций.")
+        if (position.lowercase() in listOf("vertical", "overhead", "pf", "pe")) riskNotes.add("Сложное положение → сниженный ток, weaving, опытный оператор.")
+        if (materialId in listOf("duplex", "superduplex")) riskNotes.add("Дуплекс/супердуплекс → жёсткий контроль HI и феррита.")
+        if (materialId == "aluminum" || materialId == "magnesium") riskNotes.add("Высокая теплопроводность → очистка оксидов обязательна, pulse рекомендуется.")
+        if (materialId == "toolsteel") riskNotes.add("Инструментальная сталь → PWHT почти всегда требуется.")
+
+        val jointNote = when (jointType.lowercase()) {
+            "fillet", "угловой" -> "Угловой шов: обычно меньше проходов, следите за катетом и вогнутостью."
+            "lap", "нахлёст" -> "Нахлёст: контроль overlap и полного проплавления кромки."
+            "t", "тавровый" -> "Тавровый: root access важен, возможны подрезы на стенке."
+            else -> "Стыковой: root + fill + cap, контроль усиления."
         }
-        val posNote = when (position.lowercase()) {
-            \"vertical\", \"overhead\" -> \" В вертикали/потолочном: сниженный ток, weaving, контроль ванны.\"
-            else -> \"\"
-        }
-        return \"$base\\n\\nТип соединения: $extra$posNote\"
+
+        return buildString {
+            appendLine(base)
+            appendLine()
+            appendLine("Тип соединения: $jointType — $jointNote")
+            if (riskNotes.isNotEmpty()) {
+                appendLine()
+                appendLine("Риски / внимание:")
+                riskNotes.forEach { appendLine("• $it") }
+            }
+            appendLine()
+            appendLine("Учебная рекомендация. Обязательно сверяйте с утверждённым WPS, AWS D1.1 / ISO и реальными испытаниями.")
+        }.trim()
     }
 }
