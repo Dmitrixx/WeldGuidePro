@@ -2,7 +2,7 @@
 
 ## SmartGuide
 
-Объект `SmartGuide` в `app/src/main/java/com/weldguide/pro/data/SmartGuide.kt` предоставляет расширенную экспертную систему:
+Объект `SmartGuide` в `app/src/main/java/com/weldguide/pro/data/SmartGuide.kt` — полностью реализованная расширенная экспертная система:
 
 - Расширенная база материалов (углеродистые, HSLA, высокопрочные, нержавейка 304/316, дуплекс/супердуплекс, алюминий (общий/5083/6061), чугун, титан, медь, никелевые сплавы Inconel/Ni200, **9% Ni криогенная**, **магний**, **атмосферостойкая Corten**, **инструментальная сталь**) с плотностью, теплопроводностью, типичным CE, рекомендуемым газом, полярностью, max interpass temperature и типичным диаметром проволоки.
 - `dailyTip()` — ежедневный совет (сварка + робототехника KUKA + SM-2 + многопроходные + положение + t8/5 + stick-out + расход + риски).
@@ -21,8 +21,9 @@
   - `stickOutNote(diameter, process)` — рекомендации по вылету проволоки.
   - `diagnoseDefect(text)` — многофакторная диагностика типичных дефектов **с оценкой серьёзности**.
   - `recommendParameters(...)` и `smartRecommendation(...)` — комплексные рекомендации тока, напряжения, подогрева, HI, газа, полярности, interpass, диаметра проволоки, числа проходов, stick-out **с учётом типа соединения и положения сварки + risk notes**.
-  - **Новое:** `estimateFillerConsumption(length, thickness, jointType, process, efficiency)` — ориентир расхода присадочного материала.
-  - **Новое:** `calculateOverallRisk(ce, thickness, hydrogenLow, position, materialId)` — общий риск-скор для приоритета контроля.
+  - `estimateFillerConsumption(length, thickness, jointType, process, efficiency)` — ориентир расхода присадочного материала.
+  - `calculateOverallRisk(ce, thickness, hydrogenLow, position, materialId)` — общий риск-скор для приоритета контроля.
+- Адаптивный квиз: `generateQuizQuestions`, `adaptiveQuizCount`, `generateCertificateText`.
 
 ## CalculatorScreen
 
@@ -45,3 +46,5 @@
 - Adaptive learning paths на основе ease factors.
 - Интеграция с симулятором для адаптивных сценариев.
 - История расчётов и сравнение параметров.
+
+Приложение непрерывно улучшается AI для максимальной интеллектуальности.
