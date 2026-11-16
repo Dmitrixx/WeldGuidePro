@@ -34,4 +34,4 @@ Android-проект (Kotlin + Jetpack Compose). Workflow в `.github/workflows/
 
 Это **учебное** приложение. Симулятор не подключается к реальному оборудованию. Все расчёты ориентировочные. Всегда следуйте официальным WPS, инструкциям производителя и правилам безопасности. Работайте под надзором квалифицированного персонала.
 
-Built by welders, for welders. Continuously improved by AI for maximum intelligence. Latest smart modules fully implemented.
+Built by welders, for welders. Continuously improved by AI for maximum intelligence. Latest smart modules fully implemented. Added more materials (S690, Al7075, etc.), voltage/current optimization for target HI.
