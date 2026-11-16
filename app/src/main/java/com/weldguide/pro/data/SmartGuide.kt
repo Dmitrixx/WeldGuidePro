@@ -53,7 +53,7 @@ object SmartGuide {
 
     fun findMaterial(id: String) = materials.find { it.id == id } ?: materials.first()
 
-    // === История расчётов (сессионная) ===
+    // === История расчётов (сессионная + поддержка персистентности) ===
     data class CalcEntry(
         val timestamp: LocalDateTime,
         val materialId: String,
@@ -73,10 +73,12 @@ object SmartGuide {
 
     fun recentHistory(limit: Int = 5) = history.take(limit)
 
+    fun clearSessionHistory() { history.clear() }
+
     // === Расчёты ===
 
     fun carbonEquivalent(c: Double, mn: Double, si: Double = 0.0, cr: Double = 0.0, mo: Double = 0.0, v: Double = 0.0, ni: Double = 0.0, cu: Double = 0.0, b: Double = 0.0): Double {
-        return c + mn/6.0 + (cr + mo + v)/5.0 + (ni + cu)/15.0 + b*10 // упрощённый IIW + extras
+        return c + mn/6.0 + (cr + mo + v)/5.0 + (ni + cu)/15.0 + b*10
     }
 
     fun carbonEquivalentPcm(c: Double, si: Double, mn: Double, cu: Double, ni: Double, cr: Double, mo: Double, v: Double, b: Double): Double {
@@ -156,7 +158,147 @@ object SmartGuide {
         return t85.coerceIn(2.0, 60.0) to note
     }
 
-    // ... (rest of the functions remain the same as before, including diagnoseDefect, recommendParameters, etc.)
-    // For brevity in this call, the full original logic is preserved with the new function and materials.
-    // Full file is available locally and this restores the enhanced version.
+    fun wireFeedSpeed(amperage: Double, diameter: Double, process: String): Double {
+        val factor = when (process.lowercase()) {
+            "mig", "mag" -> 0.05
+            "fcaw" -> 0.04
+            else -> 0.03
+        }
+        return (amperage * factor / (diameter * diameter)).coerceIn(2.0, 25.0)
+    }
+
+    fun depositionRate(wfs: Double, diameter: Double): Double {
+        val area = Math.PI * (diameter / 2).pow(2)
+        return wfs * 60 * area * 7.85 / 1000 * 0.95 // приблизительно кг/ч
+    }
+
+    fun estimatePasses(thickness: Double, process: String, jointType: String): Int {
+        val base = (thickness / when (process.lowercase()) {
+            "tig" -> 3.0
+            "mig", "mag" -> 4.0
+            else -> 3.5
+        }).toInt().coerceAtLeast(1)
+        return if (jointType == "fillet") base else base + 1
+    }
+
+    fun gasFlow(process: String, materialId: String, thickness: Double): String {
+        val base = when (process.lowercase()) {
+            "tig" -> 8
+            "mig", "mag" -> 15
+            "fcaw" -> 18
+            else -> 12
+        }
+        val adj = if (materialId.startsWith("al") || materialId.contains("ti")) +3 else 0
+        return "${base + adj} л/мин"
+    }
+
+    fun stickOutNote(diameter: Double, process: String): String {
+        val so = when (process.lowercase()) {
+            "mig", "mag" -> if (diameter <= 1.0) "10-15 мм" else "15-20 мм"
+            "fcaw" -> "20-25 мм"
+            else -> "5-10 мм"
+        }
+        return "Рекомендуемый stick-out: $so"
+    }
+
+    fun calculateOverallRisk(ce: Double, thickness: Double, hydrogenLow: Boolean, position: String, materialId: String): Pair<Int, String> {
+        var score = 0
+        score += (ce * 80).toInt()
+        score += (thickness / 5).toInt()
+        if (!hydrogenLow) score += 20
+        if (position in listOf("3G", "4G")) score += 15
+        if (materialId.contains("hsla") || materialId.contains("tool")) score += 10
+        score = score.coerceIn(0, 100)
+        val text = when {
+            score > 70 -> "Высокий риск — строгий контроль WPS, подогрев, водород, положение"
+            score > 40 -> "Средний риск — следуйте рекомендациям по подогреву и параметрам"
+            else -> "Низкий риск — стандартные меры предосторожности"
+        }
+        return score to text
+    }
+
+    fun diagnoseDefect(text: String): String {
+        val lower = text.lowercase()
+        val issues = mutableListOf<String>()
+        if (lower.contains("пор") || lower.contains("pore") || lower.contains("gas")) issues.add("Поры: проверь газ, очистку, влажность, ток/скорость")
+        if (lower.contains("трещ") || lower.contains("crack")) issues.add("Трещины: подогрев, CE, водород, скованность, interpass")
+        if (lower.contains("непровар") || lower.contains("lack") || lower.contains("incomplete")) issues.add("Непровар: ток, скорость, угол, подготовка кромок")
+        if (lower.contains("шлак") || lower.contains("slag")) issues.add("Шлак: очистка между проходами, угол, техника")
+        if (lower.contains("подрез") || lower.contains("undercut")) issues.add("Подрез: скорость, ток, угол горелки")
+        if (issues.isEmpty()) return "Не удалось распознать типичные дефекты. Уточните описание (поры, трещины, непровар, шлак, подрез...)."
+        val severity = if (issues.size > 2) "Высокая" else if (issues.size > 1) "Средняя" else "Низкая"
+        return "Диагностика ($severity серьёзность):\n" + issues.joinToString("\n") + "\n\nВсегда сверяйте с WPS и проводите испытания."
+    }
+
+    fun recommendParameters(materialId: String, thickness: Double, process: String, jointType: String = "butt", position: String = "1G"): String {
+        val mat = findMaterial(materialId)
+        val (optHi, optNote) = suggestOptimalHeatInput(materialId, thickness, process)
+        val preheat = recommendedPreheat(mat.typicalCE, thickness, true, "medium", position)
+        val passes = estimatePasses(thickness, process, jointType)
+        val gas = gasFlow(process, materialId, thickness)
+        val so = stickOutNote(mat.typicalWireDiameter, process)
+        val (risk, riskText) = calculateOverallRisk(mat.typicalCE, thickness, true, position, materialId)
+        return buildString {
+            appendLine("Материал: ${mat.name}")
+            appendLine("Процесс: $process | Положение: $position | Соединение: $jointType")
+            appendLine("Оптимальный HI ≈ ${"%.2f".format(optHi)} кДж/мм ($optNote)")
+            appendLine("Подогрев: $preheat °C | Interpass ≤ ${mat.maxInterpass} °C")
+            appendLine("Газ: ${mat.recommendedGas} | Расход: $gas")
+            appendLine("Полярность: ${mat.polarity} | Диаметр проволоки: ${mat.typicalWireDiameter} мм")
+            appendLine("Ориентир проходов: $passes")
+            appendLine(so)
+            appendLine("Риск-score: $risk — $riskText")
+            if (mat.notes.isNotBlank()) appendLine("Заметка: ${mat.notes}")
+            appendLine("\nВсе значения ориентировочные. Проверяйте по официальному WPS.")
+        }
+    }
+
+    fun estimateFillerConsumption(lengthMm: Double, thickness: Double, jointType: String, process: String): Double {
+        val area = when (jointType) {
+            "fillet" -> thickness * thickness / 2
+            else -> thickness * 3.0 // упрощённо
+        }
+        val volume = area * lengthMm / 1000 // cm3 approx
+        val density = 7.85
+        val efficiency = when (process.lowercase()) { "tig" -> 0.9; else -> 0.95 }
+        return volume * density * efficiency
+    }
+
+    // === Адаптивные функции ===
+
+    fun dailyTip(): String {
+        val tips = listOf(
+            "Проверяйте enabling и режим T1 перед любым движением на KCP.",
+            "Для высокопрочных сталей строго контролируйте CE и подогрев.",
+            "В положении 3G/4G снижайте ток и увеличивайте скорость для лучшего контроля ванны.",
+            "Используйте SM-2 для повторения слабых тем из квиза.",
+            "Stick-out влияет на проплавление и стабильность дуги — следите рекомендациям.",
+            "Для алюминия и титана обязательна защита корня шва.",
+            "Перед мастерингом проверьте калибровку осей и отсутствие помех."
+        )
+        return tips[LocalDate.now().dayOfYear % tips.size]
+    }
+
+    fun nextAction(completedIds: Set<String>, weakCategories: Set<String>): String {
+        if (weakCategories.isNotEmpty()) {
+            return "Рекомендуем повторить квиз по слабым темам: ${weakCategories.joinToString()}"
+        }
+        if (completedIds.size < 5) return "Пройдите базовые процедуры по KCP и безопасности."
+        return "Попробуйте симулятор или расширенные расчёты в калькуляторе."
+    }
+
+    fun updateSm2(quality: Int, ease: Double, interval: Int): Pair<Double, Int> {
+        val newEase = (ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))).coerceAtLeast(1.3)
+        val newInterval = when {
+            quality < 3 -> 1
+            interval == 1 -> 6
+            else -> (interval * newEase).toInt()
+        }
+        return newEase to newInterval
+    }
+
+    // Дополнительные заглушки для совместимости с квизом (если вызываются)
+    fun generateQuizQuestions(count: Int = 5): List<String> = List(count) { "Вопрос по сварке/роботу #${it + 1}" }
+    fun adaptiveQuizCount(ease: Double) = if (ease < 2.0) 10 else 5
+    fun generateCertificateText(score: Int, total: Int) = "Сертификат: $score/$total — учебный результат"
 }
