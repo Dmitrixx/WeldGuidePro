@@ -63,7 +63,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 SmartGuide.CalcEntry(
                     timestamp = LocalDateTime.now(), materialId = materialId, thickness = t,
                     process = processId, hi = rec.heatInputKjMm, risk = rec.riskScore,
-                    note = "${rec.currentA}A / ${rec.voltageV}V"
+                    note = "${rec.currentA}A / ${rec.voltageV}V · ${rec.suggestedPasses} прох."
                 )
             )
         }
@@ -193,7 +193,9 @@ fun CalculatorScreen(onBack: () -> Unit) {
                         Text("Полярность: ${r.polarity}", color = TextSecondary, fontSize = 13.sp)
                         Spacer(Modifier.height(6.dp))
                         Text("Оптимальный HI: ${r.optimalHiRange}", color = Info, fontSize = 13.sp)
+                        if (r.preheatTempC > 0) Text("Подогрев ≈ ${r.preheatTempC} °C", color = Warning, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text("Подогрев: ${r.preheatNote}", color = Warning, fontSize = 13.sp)
+                        Text("Проходов: ${r.suggestedPasses}", color = Info, fontSize = 13.sp)
                         Text("Риск: ${r.riskScore}/100 · Уверенность: ${r.confidence}%", color = if (r.riskScore > 50) Danger else Success, fontSize = 13.sp)
                         Spacer(Modifier.height(6.dp))
                         Text(r.multiPassAdvice, color = TextSecondary, fontSize = 12.sp)
@@ -208,7 +210,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = diagnoseQuery, onValueChange = { diagnoseQuery = it },
-                label = { Text("Симптом или код (пористость, 310, undercut…)") },
+                label = { Text("Симптом или код (пористость, 310, undercut, трещина…)") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true
             )
             Spacer(Modifier.height(8.dp))
