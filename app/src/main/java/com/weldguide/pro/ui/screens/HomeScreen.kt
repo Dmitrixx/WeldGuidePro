@@ -3,7 +3,6 @@ package com.weldguide.pro.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
@@ -36,11 +35,17 @@ fun HomeScreen(
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     val weakCategories by progressVm.weakCategories.collectAsStateWithLifecycle()
+    val streakDays by progressVm.streakDays.collectAsStateWithLifecycle()
+    val lastQuizScore by progressVm.lastQuizScore.collectAsStateWithLifecycle()
+    val lastQuizTotal by progressVm.lastQuizTotal.collectAsStateWithLifecycle()
     var search by remember { mutableStateOf("") }
     val filtered = allProcedures.filter {
         it.title.contains(search, ignoreCase = true) || it.subtitle.contains(search, ignoreCase = true)
     }
     val categories = filtered.groupBy { it.category }
+    val totalProcedures = allProcedures.size
+    val completedCount = completedIds.size
+    val progressFraction = if (totalProcedures > 0) completedCount.toFloat() / totalProcedures else 0f
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // Top bar
@@ -63,13 +68,55 @@ fun HomeScreen(
             }
         }
 
-        // Smart tip
+        // Smart tip + progress summary
         Card(Modifier.padding(horizontal = 16.dp), colors = CardDefaults.cardColors(containerColor = BgCard)) {
             Column(Modifier.padding(12.dp)) {
-                Text("Умный совет", fontWeight = FontWeight.SemiBold, color = KukaOrange, fontSize = 12.sp)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Умный совет", fontWeight = FontWeight.SemiBold, color = KukaOrange, fontSize = 12.sp)
+                    if (streakDays > 0) {
+                        Text(
+                            "🔥 $streakDays дн.",
+                            color = KukaOrange,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
                 Text(SmartGuide.dailyTip(), color = TextPrimary, fontSize = 14.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(SmartGuide.nextAction(completedIds, weakCategories), color = TextSecondary, fontSize = 12.sp)
+
+                Spacer(Modifier.height(10.dp))
+                // Compact progress
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "$completedCount / $totalProcedures процедур",
+                        color = TextMuted,
+                        fontSize = 11.sp
+                    )
+                    if (lastQuizTotal > 0) {
+                        Text(
+                            "Квиз: $lastQuizScore/$lastQuizTotal",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                LinearProgressIndicator(
+                    progress = { progressFraction },
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    color = KukaOrange,
+                    trackColor = BgElevated,
+                )
             }
         }
 
