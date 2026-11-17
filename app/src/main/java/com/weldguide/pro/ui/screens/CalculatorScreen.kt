@@ -63,7 +63,7 @@ fun CalculatorScreen(onBack: () -> Unit) {
                 SmartGuide.CalcEntry(
                     timestamp = LocalDateTime.now(), materialId = materialId, thickness = t,
                     process = processId, hi = rec.heatInputKjMm, risk = rec.riskScore,
-                    note = "${rec.currentA}A / ${rec.voltageV}V · ${rec.suggestedPasses} прох."
+                    note = "${rec.currentA}A / ${rec.voltageV}V · ${rec.suggestedPasses} прох. · t8/5≈${rec.estimatedT85s}с"
                 )
             )
         }
@@ -189,12 +189,14 @@ fun CalculatorScreen(onBack: () -> Unit) {
                         r.wireFeedMpm?.let { Text("Скорость подачи: $it м/мин", color = TextPrimary) }
                         Text("Скорость перемещения: ~${r.travelSpeedCmMin} см/мин", color = TextPrimary)
                         Text("Тепловой ввод (HI): ${r.heatInputKjMm} кДж/мм", color = TextPrimary)
+                        Text("Оценка t8/5: ≈${r.estimatedT85s} с", color = Info, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text("Газ: ${r.gasFlowLpm} л/мин · Stick-out: ${r.stickOutMm}", color = TextSecondary, fontSize = 13.sp)
                         Text("Полярность: ${r.polarity}", color = TextSecondary, fontSize = 13.sp)
                         Spacer(Modifier.height(6.dp))
                         Text("Оптимальный HI: ${r.optimalHiRange}", color = Info, fontSize = 13.sp)
                         if (r.preheatTempC > 0) Text("Подогрев ≈ ${r.preheatTempC} °C", color = Warning, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text("Подогрев: ${r.preheatNote}", color = Warning, fontSize = 13.sp)
+                        Text("Макс. межслой: ${r.interpassMaxC} °C", color = Warning, fontSize = 13.sp)
                         Text("Проходов: ${r.suggestedPasses}", color = Info, fontSize = 13.sp)
                         Text("Риск: ${r.riskScore}/100 · Уверенность: ${r.confidence}%", color = if (r.riskScore > 50) Danger else Success, fontSize = 13.sp)
                         Spacer(Modifier.height(6.dp))
