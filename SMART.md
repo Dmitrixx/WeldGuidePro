@@ -2,7 +2,7 @@
 
 Максимально умный экспертный модуль (AI-maintained, continuously improved).
 
-## SmartGuide.kt (v2026.11.17b enhanced)
+## SmartGuide.kt (v2026.11.17c enhanced)
 - **recommendParameters**: ток, напряжение, WFS, скорость, HI (k по EN 1011), газ, stick-out, полярность, riskScore, confidence, dynamic preheatNote + preheatTempC, optimal HI range, multi-pass advice + suggestedPasses, **оценка t8/5** (с учётом подогрева), max interpass, **deposition rate кг/ч**.
 - **optimizeRecommendation**: авто-оптимизация — повышает скорость / слегка снижает ток, чтобы уложиться в целевой HI и снизить riskScore (учебный helper).
 - Динамический подогрев по CE/толщине/HI. Рекомендации по количеству проходов. Адаптивные корректировки под материал/положение/соединение.
@@ -12,6 +12,13 @@
 - **SM-2**: updateSm2, adaptiveQuizCount, **реальный generateQuizQuestions** из расширенного банка, generateCertificateText с уровнем.
 - **dailyTip** / **nextAction** — адаптивные подсказки (расширенный набор + учёт слабых категорий).
 - Вспомогательные: wireFeedSpeed, depositionRate, estimateFillerConsumption, calculateOverallRisk (Al/Ti/S690/Hardox/P91/Cu), estimateT85.
+
+## HomeScreen (v2026.11.17c)
+- Умная карточка: dailyTip + nextAction.
+- **Streak** (серия дней активности 🔥).
+- Компактный прогресс: completed / total процедур + LinearProgressIndicator.
+- Последний результат квиза.
+- Быстрый доступ к калькулятору и квизу.
 
 ## CalculatorScreen
 - Dropdowns: материал (включая Hardox, P91, Cu, Al6061), процесс, положение, тип соединения.
