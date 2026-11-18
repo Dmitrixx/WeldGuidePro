@@ -8,17 +8,18 @@ object SmartGuide {
     data class Material(
         val id: String,
         val nameRu: String,
-        val ce: Double = 0.0,          // Carbon equivalent approx
-        val thermalConductivity: Double = 1.0, // relative
+        val ce: Double = 0.0,
+        val thermalConductivity: Double = 1.0,
         val needsPreheatBase: Boolean = false,
         val maxInterpass: Int = 250,
-        val notes: String = ""
+        val notes: String = "",
+        val typicalFiller: String = ""
     )
 
     data class Process(
         val id: String,
         val name: String,
-        val kFactor: Double = 0.8,     // EN 1011 thermal efficiency
+        val kFactor: Double = 0.8,
         val defaultPolarity: String = "DC+"
     )
 
@@ -43,12 +44,13 @@ object SmartGuide {
         val multiPassAdvice: String,
         val notes: List<String>,
         val optimized: Boolean = false,
-        val suggestedWireDiameter: Double = 1.2
+        val suggestedWireDiameter: Double = 1.2,
+        val suggestedFiller: String = ""
     )
 
     data class DiagnosisResult(
         val defect: String,
-        val severity: String,          // low / medium / high / critical
+        val severity: String,
         val probableCauses: List<String>,
         val checklist: List<String>,
         val tip: String
@@ -72,29 +74,31 @@ object SmartGuide {
     )
 
     val materials = listOf(
-        Material("s235", "S235 (конструкционная сталь)", 0.35),
-        Material("s355", "S355", 0.45, needsPreheatBase = true),
-        Material("s355j2", "S355J2", 0.42, needsPreheatBase = true),
-        Material("s460", "S460", 0.48, needsPreheatBase = true),
-        Material("s690ql", "S690QL", 0.55, needsPreheatBase = true, maxInterpass = 200),
-        Material("hardox400", "Hardox 400", 0.50, needsPreheatBase = true, maxInterpass = 225),
-        Material("hardox450", "Hardox 450", 0.52, needsPreheatBase = true, maxInterpass = 225),
-        Material("hardox500", "Hardox 500", 0.55, needsPreheatBase = true, maxInterpass = 200),
-        Material("p91", "P91 (9Cr-1Mo)", 0.0, needsPreheatBase = true, maxInterpass = 300, notes = "Требует спец. процедуры и PWHT"),
-        Material("304", "Нержавеющая 304", thermalConductivity = 0.5),
-        Material("316", "Нержавеющая 316", thermalConductivity = 0.5),
-        Material("316l", "Нержавеющая 316L", thermalConductivity = 0.5),
-        Material("duplex2205", "Duplex 2205", thermalConductivity = 0.6, notes = "Контроль interpass и теплового ввода"),
-        Material("superduplex2507", "Super Duplex 2507", thermalConductivity = 0.6, notes = "Строгий контроль HI и interpass"),
-        Material("castiron", "Чугун", needsPreheatBase = true, notes = "Высокий риск трещин"),
-        Material("inconel625", "Inconel 625", thermalConductivity = 0.4, notes = "Требует чистоты и контроля подачи"),
-        Material("al", "Алюминий (общий)", thermalConductivity = 4.0),
-        Material("al5083", "Al 5083", thermalConductivity = 4.0),
-        Material("al6061", "Al 6061", thermalConductivity = 4.0),
-        Material("al5754", "Al 5754", thermalConductivity = 4.0),
-        Material("copper", "Медь", thermalConductivity = 6.0),
-        Material("mg", "Магний", thermalConductivity = 3.0, notes = "Высокая опасность пожара"),
-        Material("titanium", "Титан", thermalConductivity = 0.3, notes = "Инертная защита обязательна")
+        Material("s235", "S235 (конструкционная сталь)", 0.35, typicalFiller = "ER70S-6 / OK 12.51"),
+        Material("s275", "S275", 0.38, typicalFiller = "ER70S-6"),
+        Material("s355", "S355", 0.45, needsPreheatBase = true, typicalFiller = "ER70S-6"),
+        Material("s355j2", "S355J2", 0.42, needsPreheatBase = true, typicalFiller = "ER70S-6"),
+        Material("s420", "S420", 0.46, needsPreheatBase = true, typicalFiller = "ER80S-G"),
+        Material("s460", "S460", 0.48, needsPreheatBase = true, typicalFiller = "ER80S-G"),
+        Material("s690ql", "S690QL", 0.55, needsPreheatBase = true, maxInterpass = 200, typicalFiller = "ER110S-G / спец."),
+        Material("hardox400", "Hardox 400", 0.50, needsPreheatBase = true, maxInterpass = 225, typicalFiller = "Спец. для Hardox"),
+        Material("hardox450", "Hardox 450", 0.52, needsPreheatBase = true, maxInterpass = 225, typicalFiller = "Спец. для Hardox"),
+        Material("hardox500", "Hardox 500", 0.55, needsPreheatBase = true, maxInterpass = 200, typicalFiller = "Спец. для Hardox"),
+        Material("p91", "P91 (9Cr-1Mo)", 0.0, needsPreheatBase = true, maxInterpass = 300, notes = "Требует спец. процедуры и PWHT", typicalFiller = "E9015-B9 / ER90S-B9"),
+        Material("304", "Нержавеющая 304", thermalConductivity = 0.5, typicalFiller = "ER308L / 308LSi"),
+        Material("316", "Нержавеющая 316", thermalConductivity = 0.5, typicalFiller = "ER316L"),
+        Material("316l", "Нержавеющая 316L", thermalConductivity = 0.5, typicalFiller = "ER316L"),
+        Material("duplex2205", "Duplex 2205", thermalConductivity = 0.6, notes = "Контроль interpass и теплового ввода", typicalFiller = "ER2209"),
+        Material("superduplex2507", "Super Duplex 2507", thermalConductivity = 0.6, notes = "Строгий контроль HI и interpass", typicalFiller = "ER2594"),
+        Material("castiron", "Чугун", needsPreheatBase = true, notes = "Высокий риск трещин", typicalFiller = "Ni-based / спец."),
+        Material("inconel625", "Inconel 625", thermalConductivity = 0.4, notes = "Требует чистоты и контроля подачи", typicalFiller = "ERNiCrMo-3"),
+        Material("al", "Алюминий (общий)", thermalConductivity = 4.0, typicalFiller = "ER4043 / ER5356"),
+        Material("al5083", "Al 5083", thermalConductivity = 4.0, typicalFiller = "ER5356"),
+        Material("al6061", "Al 6061", thermalConductivity = 4.0, typicalFiller = "ER4043 / ER5356"),
+        Material("al5754", "Al 5754", thermalConductivity = 4.0, typicalFiller = "ER5356"),
+        Material("copper", "Медь", thermalConductivity = 6.0, typicalFiller = "ERCu"),
+        Material("mg", "Магний", thermalConductivity = 3.0, notes = "Высокая опасность пожара", typicalFiller = "Спец. Mg-wire"),
+        Material("titanium", "Титан", thermalConductivity = 0.3, notes = "Инертная защита обязательна", typicalFiller = "ERTi-2 / спец.")
     )
 
     val processes = listOf(
@@ -132,54 +136,51 @@ object SmartGuide {
         val mat = materials.find { it.id == materialId } ?: materials.first()
         val proc = processes.find { it.id == processId } ?: processes.first()
 
-        // Base current roughly proportional to thickness and process
         var baseCurrent = when (processId) {
-            "tig" -> (thicknessMm * 12).coerceIn(40.0, 180.0)
-            "mma" -> (thicknessMm * 15).coerceIn(60.0, 220.0)
-            else -> (thicknessMm * 18).coerceIn(80.0, 320.0)
+            "tig" -> (thicknessMm * 11 + 20).coerceIn(40.0, 200.0)
+            "mma" -> (thicknessMm * 14 + 40).coerceIn(60.0, 250.0)
+            else -> (thicknessMm * 16 + 40).coerceIn(70.0, 350.0)
         }.toInt()
 
-        // Position adjustments
-        if (position in listOf("PE", "PF", "PG")) baseCurrent = (baseCurrent * 0.85).toInt()
-        if (position == "PD") baseCurrent = (baseCurrent * 0.9).toInt()
+        if (position in listOf("PE", "PF", "PG")) baseCurrent = (baseCurrent * 0.82).toInt()
+        if (position == "PD") baseCurrent = (baseCurrent * 0.88).toInt()
+        if (jointType == "fillet") baseCurrent = (baseCurrent * 1.05).toInt()
 
         var voltage = when (processId) {
-            "tig" -> 12.0 + thicknessMm * 0.3
-            "mma" -> 20.0 + thicknessMm * 0.4
-            else -> 18.0 + thicknessMm * 0.35
+            "tig" -> 11.5 + thicknessMm * 0.25
+            "mma" -> 19.0 + thicknessMm * 0.35
+            else -> 17.5 + thicknessMm * 0.32
         }
 
         var travelCmMin = when (processId) {
-            "tig" -> 12
-            "mma" -> 15
-            else -> 25 + (thicknessMm / 2).toInt()
+            "tig" -> 10 + (thicknessMm / 3).toInt()
+            "mma" -> 12 + (thicknessMm / 2).toInt()
+            else -> 20 + (thicknessMm / 1.5).toInt()
         }
 
-        // Wire feed approx for MIG/FCAW
         val wfs = if (processId in listOf("mig", "fcaw")) {
-            (baseCurrent / 40.0) * (1.2 / wireDiaMm).coerceIn(0.7, 1.5)
+            (baseCurrent / 38.0) * (1.2 / wireDiaMm).coerceIn(0.65, 1.6)
         } else null
 
-        // Heat input kJ/mm (approx, k factor)
         val travelMmMin = travelCmMin * 10.0
         val hi = (voltage * baseCurrent * 60.0 * proc.kFactor) / (1000.0 * travelMmMin)
 
-        // Preheat
         val preheat = calculatePreheat(mat, thicknessMm, hi)
         val interpass = mat.maxInterpass
 
-        // t8/5 rough estimate (simplified)
         val t85 = estimateT85(thicknessMm, hi, preheat, mat.thermalConductivity)
 
-        // Passes
-        val passes = if (multiPass || thicknessMm > 10) maxOf(2, (thicknessMm / 4.0).toInt()) else 1
+        val passes = if (multiPass || thicknessMm > 8) maxOf(2, (thicknessMm / 3.5).toInt()) else 1
 
-        val risk = calculateOverallRisk(mat, thicknessMm, hi, position, processId)
+        val risk = calculateOverallRisk(mat, thicknessMm, hi, position, processId, jointType)
 
         val notes = mutableListOf<String>()
         if (mat.notes.isNotBlank()) notes += mat.notes
-        if (hi > 2.5) notes += "Высокий HI — проверьте допустимый диапазон по WPS"
+        if (hi > 2.2) notes += "Высокий HI — проверьте допустимый диапазон по WPS"
         if (position in listOf("PE", "PF")) notes += "Потолочное/вертикальное — снизьте ток и контролируйте ванну"
+        if (mat.typicalFiller.isNotBlank()) notes += "Рекомендуемый присадочный: ${mat.typicalFiller}"
+
+        val conf = (70 + (if (thicknessMm in 4.0..16.0) 10 else 0) - (if (position in listOf("PE","PG")) 10 else 0)).coerceIn(50, 90)
 
         return WeldRecommendation(
             currentA = baseCurrent,
@@ -188,20 +189,21 @@ object SmartGuide {
             travelSpeedCmMin = travelCmMin,
             heatInputKjMm = (hi * 100).roundToInt() / 100.0,
             estimatedT85s = (t85 * 10).roundToInt() / 10.0,
-            depositionKgH = if (wfs != null) (wfs * wireDiaMm * wireDiaMm * 0.12).roundToInt() / 10.0 else 0.0,
-            gasFlowLpm = when (processId) { "tig" -> 8; "fcaw" -> 18; else -> 14 },
-            stickOutMm = when (processId) { "mig", "fcaw" -> 15; else -> 0 },
+            depositionKgH = if (wfs != null) (wfs * wireDiaMm * wireDiaMm * 0.11).roundToInt() / 10.0 else 0.0,
+            gasFlowLpm = when (processId) { "tig" -> 8; "fcaw" -> 16; else -> 12 },
+            stickOutMm = when (processId) { "mig", "fcaw" -> 12 + (wireDiaMm * 3).toInt(); else -> 0 },
             polarity = proc.defaultPolarity,
-            optimalHiRange = "0.8–2.2 кДж/мм (ориентировочно)",
+            optimalHiRange = "0.7–2.0 кДж/мм (ориентировочно)",
             preheatTempC = preheat,
             preheatNote = if (preheat > 0) "Рекомендуется подогрев ≈ $preheat °C" else "Подогрев обычно не требуется",
             interpassMaxC = interpass,
             suggestedPasses = passes,
             riskScore = risk,
-            confidence = 75,
+            confidence = conf,
             multiPassAdvice = if (passes > 1) "Многопроходная: контролируйте interpass и очистку" else "Однопроходная возможна",
             notes = notes,
-            suggestedWireDiameter = suggestedWireDiameter(thicknessMm, processId)
+            suggestedWireDiameter = suggestedWireDiameter(thicknessMm, processId),
+            suggestedFiller = mat.typicalFiller
         )
     }
 
@@ -215,51 +217,57 @@ object SmartGuide {
         multiPass: Boolean = false
     ): WeldRecommendation {
         val base = recommendParameters(thicknessMm, processId, materialId, position, jointType, wireDiaMm, multiPass)
-        // Simple optimization: slightly lower current, higher travel speed to reduce HI and risk
-        val optCurrent = (base.currentA * 0.92).toInt()
-        val optTravel = (base.travelSpeedCmMin * 1.15).toInt()
-        val optHi = base.heatInputKjMm * 0.85
+        val optCurrent = (base.currentA * 0.90).toInt()
+        val optTravel = (base.travelSpeedCmMin * 1.20).toInt()
+        val optVoltage = base.voltageV * 0.97
+        val travelMmMin = optTravel * 10.0
+        val optHi = (optVoltage * optCurrent * 60.0 * (processes.find { it.id == processId }?.kFactor ?: 0.8)) / (1000.0 * travelMmMin)
 
         return base.copy(
             currentA = optCurrent,
+            voltageV = (optVoltage * 10).roundToInt() / 10.0,
             travelSpeedCmMin = optTravel,
             heatInputKjMm = (optHi * 100).roundToInt() / 100.0,
-            riskScore = (base.riskScore * 0.75).toInt().coerceAtLeast(15),
+            riskScore = (base.riskScore * 0.70).toInt().coerceAtLeast(12),
             optimized = true,
             notes = base.notes + "Оптимизировано: снижен HI и риск (учебный helper)"
         )
     }
 
     private fun calculatePreheat(mat: Material, thickness: Double, hi: Double): Int {
-        if (!mat.needsPreheatBase && thickness < 20 && mat.ce < 0.4) return 0
+        if (!mat.needsPreheatBase && thickness < 18 && mat.ce < 0.38) return 0
         var temp = 0
-        if (mat.ce > 0.4) temp += ((mat.ce - 0.4) * 400).toInt()
-        if (thickness > 15) temp += ((thickness - 15) * 4).toInt()
-        if (hi > 2.0) temp += 20
-        return temp.coerceIn(0, 250)
+        if (mat.ce > 0.38) temp += ((mat.ce - 0.38) * 450).toInt()
+        if (thickness > 12) temp += ((thickness - 12) * 5).toInt()
+        if (hi > 1.8) temp += 25
+        if (mat.id.contains("hardox") || mat.id.contains("s690")) temp += 30
+        return temp.coerceIn(0, 280)
     }
 
     private fun estimateT85(thickness: Double, hi: Double, preheat: Int, conductivity: Double): Double {
-        val base = 4.0 + hi * 2.5 - (thickness * 0.05) + (preheat / 50.0)
-        return (base / conductivity.coerceAtLeast(0.3)).coerceIn(2.0, 25.0)
+        val base = 3.5 + hi * 2.8 - (thickness * 0.04) + (preheat / 40.0)
+        return (base / conductivity.coerceAtLeast(0.25)).coerceIn(1.8, 30.0)
     }
 
-    private fun calculateOverallRisk(mat: Material, thickness: Double, hi: Double, position: String, process: String): Int {
-        var risk = 20
-        risk += (mat.ce * 40).toInt()
-        if (thickness > 20) risk += 15
-        if (hi > 2.5) risk += 20
-        if (position in listOf("PE", "PF", "PG")) risk += 15
-        if (mat.id.contains("hardox") || mat.id.contains("s690") || mat.id == "p91" || mat.id == "titanium") risk += 20
+    private fun calculateOverallRisk(mat: Material, thickness: Double, hi: Double, position: String, process: String, joint: String): Int {
+        var risk = 18
+        risk += (mat.ce * 45).toInt()
+        if (thickness > 16) risk += 12
+        if (hi > 2.2) risk += 18
+        if (position in listOf("PE", "PF", "PG")) risk += 14
+        if (joint == "fillet" && thickness > 10) risk += 8
+        if (mat.id.contains("hardox") || mat.id.contains("s690") || mat.id == "p91" || mat.id == "titanium" || mat.id == "superduplex2507") risk += 22
+        if (process == "mma" && thickness > 15) risk += 6
         return risk.coerceIn(5, 95)
     }
 
     fun suggestedWireDiameter(thickness: Double, process: String): Double {
         return when {
-            thickness < 3 -> 0.8
-            thickness < 6 -> 1.0
-            thickness < 12 -> 1.2
-            else -> 1.6
+            thickness < 2.5 -> 0.8
+            thickness < 5 -> 1.0
+            thickness < 10 -> 1.2
+            thickness < 20 -> 1.6
+            else -> 2.0
         }
     }
 
@@ -268,50 +276,47 @@ object SmartGuide {
         val results = mutableListOf<DiagnosisResult>()
 
         if (q.contains("порист") || q.contains("porosity")) {
-            results += DiagnosisResult(
-                "Пористость",
-                "medium",
-                listOf("Загрязнение", "Недостаточная защита газом", "Влага", "Длинный stick-out", "Неправильный газ"),
-                listOf("Очистить поверхность", "Проверить расход и чистоту газа", "Укоротить stick-out", "Прогреть при необходимости"),
-                "Пористость часто связана с защитой ванны и чистотой."
-            )
+            results += DiagnosisResult("Пористость", "medium",
+                listOf("Загрязнение", "Недостаточная защита газом", "Влага", "Длинный stick-out", "Неправильный газ", "Сквозняк"),
+                listOf("Очистить поверхность", "Проверить расход и чистоту газа", "Укоротить stick-out", "Прогреть при необходимости", "Проверить сквозняк"),
+                "Пористость часто связана с защитой ванны и чистотой.")
         }
         if (q.contains("подрез") || q.contains("undercut")) {
-            results += DiagnosisResult(
-                "Подрез",
-                "medium",
-                listOf("Слишком высокий ток", "Неправильный угол", "Высокая скорость"),
-                listOf("Снизить ток", "Скорректировать угол горелки", "Замедлить скорость"),
-                "Подрез ослабляет сечение."
-            )
+            results += DiagnosisResult("Подрез", "medium",
+                listOf("Слишком высокий ток", "Неправильный угол", "Высокая скорость", "Неправильная техника"),
+                listOf("Снизить ток", "Скорректировать угол горелки", "Замедлить скорость", "Практиковать технику"),
+                "Подрез ослабляет сечение.")
         }
         if (q.contains("трещ") || q.contains("crack")) {
-            results += DiagnosisResult(
-                "Трещины",
-                "high",
-                listOf("Высокий CE", "Недостаточный подогрев", "Высокий HI", "Водород"),
-                listOf("Проверить подогрев", "Контролировать HI", "Использовать низководородные материалы"),
-                "Трещины — критический дефект. Остановите работу и проверьте WPS."
-            )
+            results += DiagnosisResult("Трещины", "high",
+                listOf("Высокий CE", "Недостаточный подогрев", "Высокий HI", "Водород", "Быстрое охлаждение"),
+                listOf("Проверить подогрев", "Контролировать HI", "Использовать низководородные материалы", "Замедлить охлаждение"),
+                "Трещины — критический дефект. Остановите работу и проверьте WPS.")
+        }
+        if (q.contains("непровар") || q.contains("lack of fusion") || q.contains("lof")) {
+            results += DiagnosisResult("Непровар / Lack of Fusion", "high",
+                listOf("Низкий ток", "Неправильный угол", "Загрязнение", "Слишком высокая скорость"),
+                listOf("Увеличить ток", "Скорректировать угол", "Очистить", "Замедлить"),
+                "Непровар критичен для прочности.")
         }
         if (q.contains("310") || q.contains("код 310")) {
-            results += DiagnosisResult(
-                "KUKA код 310",
-                "medium",
-                listOf("Проблема с приводами / безопасностью"),
-                listOf("Проверить E-STOP", "Проверить enabling", "Перезапустить приводы"),
-                "Обратитесь к документации KUKA."
-            )
+            results += DiagnosisResult("KUKA код 310", "medium",
+                listOf("Проблема с приводами / безопасностью", "E-STOP", "Enabling"),
+                listOf("Проверить E-STOP", "Проверить enabling", "Перезапустить приводы", "Проверить цепь безопасности"),
+                "Обратитесь к документации KUKA. Не игнорируйте коды безопасности.")
+        }
+        if (q.contains("106") || q.contains("код 106")) {
+            results += DiagnosisResult("KUKA код 106", "low",
+                listOf("Проблема с приводами", "Перегрев / ошибка оси"),
+                listOf("Проверить диагностику приводов", "Перезапустить", "Проверить кабели"),
+                "См. документацию KUKA по коду 106.")
         }
 
         if (results.isEmpty()) {
-            results += DiagnosisResult(
-                "Общая диагностика",
-                "low",
+            results += DiagnosisResult("Общая диагностика", "low",
                 listOf("Уточните симптом"),
-                listOf("Опишите дефект подробнее", "Проверьте параметры по калькулятору"),
-                "Используйте ключевые слова: пористость, подрез, трещина, 310, undercut..."
-            )
+                listOf("Опишите дефект подробнее", "Проверьте параметры по калькулятору", "Проверьте WPS"),
+                "Используйте ключевые слова: пористость, подрез, трещина, непровар, 310, 106...")
         }
 
         return results
@@ -323,7 +328,10 @@ object SmartGuide {
             "Для Hardox и S690 контролируйте подогрев и interpass строго.",
             "В потолочном положении снижайте ток на 10–15%.",
             "Super Duplex требует низкого HI и строгого контроля interpass.",
-            "Inconel 625 чувствителен к загрязнениям — тщательная очистка обязательна."
+            "Inconel 625 чувствителен к загрязнениям — тщательная очистка обязательна.",
+            "Для алюминия используйте правильную полярность и чистый газ.",
+            "Перед многопроходной сваркой очищайте каждый проход.",
+            "Проверяйте расход газа перед началом работы."
         )
         return tips[LocalDateTime.now().dayOfYear % tips.size]
     }
@@ -331,12 +339,13 @@ object SmartGuide {
     fun nextAction(completedIds: Set<String>, weakCategories: Set<String>): String {
         if (weakCategories.isNotEmpty()) return "Повторите процедуры из слабых категорий: ${weakCategories.joinToString()}"
         if (completedIds.size < 3) return "Начните с обзора пульта KCP и режимов."
-        return "Продолжайте изучение следующих процедур или пройдите квиз."
+        if (completedIds.size < 8) return "Изучите диагностику и калькулятор параметров."
+        return "Продолжайте изучение следующих процедур или пройдите квиз для закрепления."
     }
 
     fun adaptiveQuizCount(completedIds: Set<String>, weak: Set<String>, lastScore: Int, lastTotal: Int): Int {
-        val base = 5 + completedIds.size / 2
-        return if (weak.isNotEmpty() || (lastTotal > 0 && lastScore * 100 / lastTotal < 70)) base + 3 else base.coerceIn(5, 15)
+        val base = 6 + completedIds.size / 3
+        return if (weak.isNotEmpty() || (lastTotal > 0 && lastScore * 100 / lastTotal < 70)) base + 4 else base.coerceIn(6, 18)
     }
 
     fun generateQuizQuestions(completedIds: Set<String>, count: Int, weakCategories: Set<String>): List<QuizQuestion> {
@@ -345,22 +354,25 @@ object SmartGuide {
             QuizQuestion("В каком режиме enabling не требуется?", listOf("T1", "T2", "AUT"), 2, "mode-switch"),
             QuizQuestion("Для чего нужен подогрев на высокоуглеродистых сталях?", listOf("Увеличить скорость", "Снизить риск трещин", "Улучшить внешний вид"), 1, "calculator"),
             QuizQuestion("Что означает HI?", listOf("Тепловой ввод", "Скорость подачи", "Диаметр проволоки"), 0, "calculator"),
-            QuizQuestion("Какой газ чаще используют для нержавеющей MIG?", listOf("CO2", "Ar + CO2 / Ar + O2", "Ацетилен"), 1, "calculator")
+            QuizQuestion("Какой газ чаще используют для нержавеющей MIG?", listOf("CO2", "Ar + CO2 / Ar + O2", "Ацетилен"), 1, "calculator"),
+            QuizQuestion("Что важно для Duplex сталей?", listOf("Высокий HI", "Контроль interpass и низкий HI", "Быстрое охлаждение"), 1, "calculator"),
+            QuizQuestion("В каком режиме скорость ограничена для безопасности?", listOf("AUT", "T1", "EXT"), 1, "mode-switch"),
+            QuizQuestion("Что делать при коде 310?", listOf("Игнорировать", "Проверить безопасность и документацию", "Увеличить скорость"), 1, "diagnostics"),
+            QuizQuestion("Для чего нужен stick-out контроль в MIG?", listOf("Красота", "Защита ванны и стабильность дуги", "Скорость"), 1, "calculator")
         )
         return pool.shuffled().take(count.coerceAtMost(pool.size))
     }
 
     fun generateCertificateText(completedIds: Set<String>, streak: Int, score: Int, total: Int): String {
         val level = when {
-            completedIds.size > 10 && score * 100 / total.coerceAtLeast(1) > 80 -> "Продвинутый"
-            completedIds.size > 5 -> "Средний"
+            completedIds.size > 12 && score * 100 / total.coerceAtLeast(1) > 85 -> "Продвинутый"
+            completedIds.size > 6 -> "Средний"
             else -> "Начальный"
         }
         return "Уровень: $level · Пройдено процедур: ${completedIds.size} · Стрик: $streak дн. · Квиз: $score/$total"
     }
 
     fun updateSm2(quality: Int, ease: Double, interval: Int): Pair<Double, Int> {
-        // Simplified SM-2
         val newEase = (ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))).coerceAtLeast(1.3)
         val newInterval = when (quality) {
             in 0..2 -> 1
