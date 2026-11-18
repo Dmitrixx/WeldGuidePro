@@ -222,6 +222,8 @@ fun CalculatorScreen(onBack: () -> Unit) {
                         if (r.depositionKgH > 0) Text("Наплавка ≈ ${r.depositionKgH} кг/ч", color = TextSecondary, fontSize = 13.sp)
                         Text("Газ: ${r.gasFlowLpm} л/мин · Stick-out: ${r.stickOutMm}", color = TextSecondary, fontSize = 13.sp)
                         Text("Полярность: ${r.polarity}", color = TextSecondary, fontSize = 13.sp)
+                        Text("Реком. диаметр: ${r.suggestedWireDiameter} мм", color = Info, fontSize = 13.sp)
+                        if (r.suggestedFiller.isNotBlank()) Text("Присадочный: ${r.suggestedFiller}", color = Info, fontSize = 13.sp)
                         Spacer(Modifier.height(6.dp))
                         Text("Оптимальный HI: ${r.optimalHiRange}", color = Info, fontSize = 13.sp)
                         if (r.preheatTempC > 0) Text("Подогрев ≈ ${r.preheatTempC} °C", color = Warning, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
