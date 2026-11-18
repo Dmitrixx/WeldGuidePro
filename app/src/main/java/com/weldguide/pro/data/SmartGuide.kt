@@ -1,1 +1,1 @@
-$(cat /tmp/SmartGuide_to_push.kt)
+PLACEHOLDER_WILL_REPLACE
