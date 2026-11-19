@@ -11,4 +11,4 @@ Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
 
 Educational tool only. Not a substitute for official KUKA docs, WPS or risk assessment.
 
-AI continuously improves the smart layer (see SMART.md). Latest: v2026.11.20
+AI continuously improves the smart layer (see SMART.md). Latest: v2026.11.20+ (full maximally intelligent SmartGuide implemented).
