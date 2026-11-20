@@ -37,7 +37,6 @@ fun CalculatorScreen(
         Text("Умный калькулятор", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary)
         Spacer(Modifier.height(12.dp))
 
-        // Inputs
         OutlinedTextField(
             value = thickness,
             onValueChange = { thickness = it },
@@ -46,9 +45,7 @@ fun CalculatorScreen(
         )
         Spacer(Modifier.height(8.dp))
 
-        // Material dropdown simplified as text for now (full dropdown can be added)
         Text("Материал: ${SmartGuide.materials.find { it.id == materialId }?.name ?: materialId}", color = TextSecondary)
-        // In real UI use ExposedDropdownMenu; here keep simple for compatibility
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
@@ -72,6 +69,8 @@ fun CalculatorScreen(
                     Text("Ток: ${r.current} A | Напр.: ${r.voltage} V")
                     Text("Скорость: ${r.travelSpeed} мм/мин | HI: ${r.hi} кДж/мм")
                     Text("t8/5: ${r.t85} с | Подогрев: ${r.preheat} °C")
+                    Text("Межпроходная: ${r.interpassTemp} °C | Газ: ${r.gasType} (${r.gasFlow} л/мин)")
+                    if (r.wireFeedSpeed > 0) Text("Скорость проволоки: ${r.wireFeedSpeed} м/мин | Вылет: ${r.stickOut} мм")
                     Text("Присадка: ${r.filler} | Полярность: ${r.polarity}")
                     Text("Риск: ${r.risk}/100", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
                     if (r.multiPass) Text("Рекомендуется многопроходная сварка")
