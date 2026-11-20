@@ -7,8 +7,8 @@ Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
 - Defect & KUKA code diagnostics (expanded)
 - Adaptive quizzes + daily tips + next action
 - Home: streak 🔥, progress bar, last quiz score
-- Simulator assets
+- Simulator assets (KCP2 pendant)
 
 Educational tool only. Not a substitute for official KUKA docs, WPS or risk assessment.
 
-AI continuously improves the smart layer (see SMART.md). Latest: v2026.11.20+ (expanded materials, refined models, predicted defects & UI insights).
+AI continuously improves the smart layer (see SMART.md). Latest: full SmartGuide implementation with refined thermal models, expanded materials and defect prediction.
