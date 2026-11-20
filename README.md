@@ -3,7 +3,7 @@
 Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
 
 - Procedures, interactive steps, progress (SM-2 style)
-- Smart calculator (HI, parameters, risk, multi-material, optimize, t8/5, deposition, suggested filler, gas advice, adaptive insights, predicted defects)
+- Smart calculator (HI, parameters, risk, multi-material, optimize, t8/5, deposition, suggested filler, gas advice, adaptive insights, predicted defects, recommended wire diameter)
 - Defect & KUKA code diagnostics (expanded)
 - Adaptive quizzes + daily tips + next action
 - Home: streak 🔥, progress bar, last quiz score
@@ -11,4 +11,4 @@ Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
 
 Educational tool only. Not a substitute for official KUKA docs, WPS or risk assessment.
 
-AI continuously improves the smart layer (see SMART.md). Latest: full SmartGuide implementation with refined thermal models, expanded materials and defect prediction.
+AI continuously improves the smart layer (see SMART.md). Latest: refined thermal models, expanded materials (incl. S700), fixed defect prediction, full dropdown selectors in calculator, more quiz questions.
