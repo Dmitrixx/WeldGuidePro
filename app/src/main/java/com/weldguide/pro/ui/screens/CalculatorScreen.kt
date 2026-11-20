@@ -1,8 +1,6 @@
 package com.weldguide.pro.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -29,9 +27,15 @@ fun CalculatorScreen(
     var process by remember { mutableStateOf("MIG") }
     var position by remember { mutableStateOf("PA") }
     var joint by remember { mutableStateOf("butt") }
+    var wireDia by remember { mutableStateOf("1.2") }
     var result by remember { mutableStateOf<SmartGuide.Recommendation?>(null) }
     var diagnoseInput by remember { mutableStateOf("") }
     var diagnoseResult by remember { mutableStateOf("") }
+
+    var matExpanded by remember { mutableStateOf(false) }
+    var procExpanded by remember { mutableStateOf(false) }
+    var posExpanded by remember { mutableStateOf(false) }
+    var jointExpanded by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Умный калькулятор", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary)
@@ -45,12 +49,97 @@ fun CalculatorScreen(
         )
         Spacer(Modifier.height(8.dp))
 
-        Text("Материал: ${SmartGuide.materials.find { it.id == materialId }?.name ?: materialId}", color = TextSecondary)
+        // Material dropdown
+        ExposedDropdownMenuBox(expanded = matExpanded, onExpandedChange = { matExpanded = it }) {
+            OutlinedTextField(
+                value = SmartGuide.materials.find { it.id == materialId }?.name ?: materialId,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Материал") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = matExpanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = matExpanded, onDismissRequest = { matExpanded = false }) {
+                SmartGuide.materials.forEach { mat ->
+                    DropdownMenuItem(
+                        text = { Text(mat.name) },
+                        onClick = {
+                            materialId = mat.id
+                            matExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Process
+        ExposedDropdownMenuBox(expanded = procExpanded, onExpandedChange = { procExpanded = it }) {
+            OutlinedTextField(
+                value = process,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Процесс") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = procExpanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = procExpanded, onDismissRequest = { procExpanded = false }) {
+                SmartGuide.processes.forEach { p ->
+                    DropdownMenuItem(text = { Text(p) }, onClick = { process = p; procExpanded = false })
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Position
+        ExposedDropdownMenuBox(expanded = posExpanded, onExpandedChange = { posExpanded = it }) {
+            OutlinedTextField(
+                value = position,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Позиция") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = posExpanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = posExpanded, onDismissRequest = { posExpanded = false }) {
+                SmartGuide.positions.forEach { p ->
+                    DropdownMenuItem(text = { Text(p) }, onClick = { position = p; posExpanded = false })
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        // Joint
+        ExposedDropdownMenuBox(expanded = jointExpanded, onExpandedChange = { jointExpanded = it }) {
+            OutlinedTextField(
+                value = joint,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Тип соединения") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = jointExpanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = jointExpanded, onDismissRequest = { jointExpanded = false }) {
+                SmartGuide.joints.forEach { j ->
+                    DropdownMenuItem(text = { Text(j) }, onClick = { joint = j; jointExpanded = false })
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = wireDia,
+            onValueChange = { wireDia = it },
+            label = { Text("Диаметр проволоки, мм") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
                 val t = thickness.toDoubleOrNull() ?: 5.0
-                result = SmartGuide.recommendParameters(materialId, t, process, position, joint)
+                val wd = wireDia.toDoubleOrNull() ?: 1.2
+                result = SmartGuide.recommendParameters(materialId, t, process, position, joint, wd)
                 result?.let { r ->
                     onAddHistory(SmartGuide.CalcEntry(LocalDateTime.now(), materialId, t, process, r.hi, r.risk))
                 }
@@ -71,6 +160,7 @@ fun CalculatorScreen(
                     Text("t8/5: ${r.t85} с | Подогрев: ${r.preheat} °C")
                     Text("Межпроходная: ${r.interpassTemp} °C | Газ: ${r.gasType} (${r.gasFlow} л/мин)")
                     if (r.wireFeedSpeed > 0) Text("Скорость проволоки: ${r.wireFeedSpeed} м/мин | Вылет: ${r.stickOut} мм")
+                    Text("Реком. диам. проволоки: ${r.recommendedWireDia} мм")
                     Text("Присадка: ${r.filler} | Полярность: ${r.polarity}")
                     Text("Риск: ${r.risk}/100", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
                     if (r.multiPass) Text("Рекомендуется многопроходная сварка")
