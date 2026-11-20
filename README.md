@@ -11,4 +11,4 @@ Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
 
 Educational tool only. Not a substitute for official KUKA docs, WPS or risk assessment.
 
-AI continuously improves the smart layer (see SMART.md). Latest: refined thermal models, expanded materials (incl. S700), fixed defect prediction, full dropdown selectors in calculator, more quiz questions.
+AI continuously improves the smart layer (see SMART.md). Latest (v2026.11.21): refined thermal & current models with wire-dia factor, expanded materials (S355N, Al6082, S890QL etc.), more quiz questions, enhanced KUKA diagnostics.
