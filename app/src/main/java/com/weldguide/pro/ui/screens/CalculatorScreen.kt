@@ -160,6 +160,7 @@ fun CalculatorScreen(
                     Text("t8/5: ${r.t85} с | Подогрев: ${r.preheat} °C")
                     Text("Межпроходная: ${r.interpassTemp} °C | Газ: ${r.gasType} (${r.gasFlow} л/мин)")
                     if (r.wireFeedSpeed > 0) Text("Скорость проволоки: ${r.wireFeedSpeed} м/мин | Вылет: ${r.stickOut} мм")
+                    if (r.depositionRate > 0) Text("Скорость наплавки: ${r.depositionRate} кг/ч")
                     Text("Реком. диам. проволоки: ${r.recommendedWireDia} мм")
                     Text("Присадка: ${r.filler} | Полярность: ${r.polarity}")
                     Text("Риск: ${r.risk}/100", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
