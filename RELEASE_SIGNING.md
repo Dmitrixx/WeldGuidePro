@@ -17,7 +17,7 @@ The Base64 value is a single long line. Do not add quotes or line breaks.
 
 ## Build a signed release
 
-After the four repository secrets are saved, run **Actions → Signed Android Release → Run workflow**, push a version tag such as `v1.7.2`, or push a commit to a branch named `release/...` (for example, `release/v1.7.1`). The pipeline creates only Release APK/AAB artifacts; the previous Debug APK workflow is removed.
+After the four repository secrets are saved, run **Actions → Signed Android Release → Run workflow**, push a version tag such as `v1.7.2`, or merge a release-request commit into `main` with `[release]` in its commit title. Ordinary commits to `main` do not start a release build. The pipeline creates only Release APK/AAB artifacts; the Debug APK workflow has been removed.
 
 The workflow builds both:
 - signed APK: `app/build/outputs/apk/release/`
