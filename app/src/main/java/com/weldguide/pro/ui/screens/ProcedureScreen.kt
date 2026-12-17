@@ -165,6 +165,19 @@ fun ProcedureScreen(
                         )
                     }
 
+                    step.additionalImages.forEach { illustration ->
+                        Spacer(Modifier.height(14.dp))
+                        ZoomableImageWithHotspots(
+                            imageRes = illustration.imageRes,
+                            contentDescription = illustration.caption,
+                            caption = illustration.caption,
+                            showCaption = settings.showCaptions,
+                            hotspots = emptyList(),
+                            selectedHotspot = null,
+                            onHotspotClick = {}
+                        )
+                    }
+
                     if (step.diagram != null) {
                         Spacer(Modifier.height(14.dp))
                         ReferenceDiagram(step.diagram)
