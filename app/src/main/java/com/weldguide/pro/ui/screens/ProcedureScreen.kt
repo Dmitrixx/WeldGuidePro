@@ -159,7 +159,7 @@ fun ProcedureScreen(
                             hotspots = step.hotspots,
                             selectedHotspot = selectedHotspot?.takeIf { it.first == index }?.second,
                             onHotspotClick = { number ->
-                                selectedHotspot = if (selectedHotspot == index to number) null else index to number
+                                selectedHotspot = if (selectedHotspot == (index to number)) null else index to number
                             }
                         )
                     }
