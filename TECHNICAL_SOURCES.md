@@ -9,9 +9,10 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
   - TOOL / TCP and orientation: section 5.7.1.4 and related tool calibration sections.
   - BASE calibration: section 5.7.3, including the 3-point method.
   - Tool/Base naming and variable overview: chapter 6.
+  - Archiving media: the manual distinguishes standard KR C2 (floppy disk or network path) from KR C2 edition2005 (floppy disk, writable USB media and network path). USB/network destinations require configuration in KRC Configurator; for USB the manual specifies the KUKA USB stick.
   - Archiving and restoring: archive selections, Archive All, overwriting an existing archive, and compatibility between KSS archive versions.
   - KCP hot-plug and enabling switch: KCP disconnect sequence and the three-position enabling switch.
-  - Reference copy: https://manualzz.com/doc/25648379/kuka-kss-5.5-robot-system-software-operating-and-programm...
+  - Reference copy: https://manualzz.com/doc/25648379/kuka-kss-5.5-robot-system-software-operating-and-programming-instructions
 
 ## WAGO 750-334 / INTERBUS
 
