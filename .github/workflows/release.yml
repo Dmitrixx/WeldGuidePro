@@ -1,4 +1,5 @@
 name: Signed Android Release
+# One-off v1.7.1 release build trigger; produces Release APK/AAB only.
 
 on:
   workflow_dispatch:
