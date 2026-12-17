@@ -119,7 +119,10 @@ val allProcedures = listOf(
                 title = "Буквенная клавиатура",
                 text = "Клавиши-модификаторы работают на одно нажатие (не нужно удерживать), кроме постоянного CAPS через SYM+SHIFT.",
                 imageRes = R.drawable.kcp_keypad,
-                caption = "Рис. 4-2 • Keypad",
+                caption = "Фото клавиатуры KCP2",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_keypad, "Схема клавиатуры в руководстве KSS 5.5")
+                ),
                 legend = listOf(
                     LegendItem("NUM", "NUM", "Переключение NumPad: цифры ↔ управление"),
                     LegendItem("ALT", "ALT", "Ярлыки; активен на одно нажатие"),
@@ -133,7 +136,10 @@ val allProcedures = listOf(
                 title = "Цифровая клавиатура (режим управления)",
                 text = "Когда NUM в режиме управления, цифры становятся командами редактирования.",
                 imageRes = R.drawable.kcp_numpad,
-                caption = "Рис. 4-3 • Численная клавиатура",
+                caption = "Фото цифровой клавиатуры KCP2",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_numpad, "Схема назначений NumPad в руководстве KSS 5.5")
+                ),
                 msgType = "info",
                 msgText = "Статус NUM отображается в строке состояния (иконка слева).",
                 legend = listOf(
@@ -176,7 +182,11 @@ val allProcedures = listOf(
                 title = "Режимы работы",
                 text = "Режим выбирается ключом на переключателе KCP. Ключ можно вынуть — переключатель блокируется.",
                 imageRes = R.drawable.kcp_modes,
-                caption = "Раздел 4.12 • Переключатель режимов",
+                caption = "Переключатель режимов KCP2",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_modes, "Описание режимов работы из руководства KSS 5.5"),
+                    ReferenceIllustration(R.drawable.photo_modes_page, "Иллюстрация панели режимов")
+                ),
                 msgType = "danger",
                 msgText = "Смена режима при выполняемой программе вызывает останов. T1/T2 — режимы наладки с удержанием enabling; AUT — автономный автоматический режим; AUT EXT — внешний запуск от PLC/ячейки. Конкретные ограничения скорости и функции зависят от конфигурации безопасности робота. Не используйте смену режима как способ сброса ошибки.",
                 legend = listOf(
@@ -213,7 +223,11 @@ val allProcedures = listOf(
                 title = "Status keys и Softkeys",
                 text = "Иконки меняются динамически. Status keys — в основном робот и значения; Menu keys — меню активного окна; Softkeys — контекст снизу.",
                 imageRes = R.drawable.kcp_hmi_keys,
-                caption = "Рис. 4-6 • Status / Menu / Softkeys",
+                caption = "Клавиши Status, Menu и Softkeys",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_hmi_keys, "Схема обозначений клавиш из руководства KSS 5.5"),
+                    ReferenceIllustration(R.drawable.photo_hmi_softkeys, "Пример экрана KUKA.HMI")
+                ),
                 legend = listOf(
                     LegendItem("1–2", "Левые Status", "Функции + иконки"),
                     LegendItem("3–4", "Menu keys", "Меню активного окна"),
@@ -226,7 +240,11 @@ val allProcedures = listOf(
                 title = "Окна интерфейса",
                 text = "До 3 окон одновременно. Клавиша выбора окна переключает; активное — с синим фоном.",
                 imageRes = R.drawable.kcp_hmi_windows,
-                caption = "Рис. 4-7 • Windows в HMI",
+                caption = "Окна KUKA.HMI",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_hmi_windows, "Схема расположения окон в руководстве"),
+                    ReferenceIllustration(R.drawable.photo_hmi_windows, "Пример окон HMI")
+                ),
                 legend = listOf(
                     LegendItem("1", "Главное", "Navigator или программа"),
                     LegendItem("2", "Сообщения", "Ошибки, система, диалоги"),
@@ -259,7 +277,11 @@ val allProcedures = listOf(
                 title = "Элементы status bar",
                 text = "Нижняя строка всегда показывает состояние интерпретатора, приводов, программы и режима.",
                 imageRes = R.drawable.kcp_statusbar,
-                caption = "Рис. 4-14 • Строка состояния",
+                caption = "Строка состояния KUKA.HMI",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_statusbar, "Схема индикаторов Status bar"),
+                    ReferenceIllustration(R.drawable.photo_status_bar, "Пример строки состояния на экране KCP")
+                ),
                 legend = listOf(
                     LegendItem("1", "NUM", "Режим цифровой клавиатуры"),
                     LegendItem("2", "Aa", "Верхний / нижний регистр"),
@@ -354,7 +376,9 @@ val allProcedures = listOf(
                 text = "Опция KR C2: можно снимать KCP на работающем контроллере. На стыке — красный Fault LED и зелёная кнопка Request.",
                 imageRes = R.drawable.ref_kcp_connector,
                 caption = "Рис. 4-5 • KCP connector LEDs",
-                diagram = "interbus-path",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.kcp_connector, "Вид соединителя KCP2")
+                ),
                 legend = listOf(
                     LegendItem("1", "Fault LED", "Красный — неисправность KCP"),
                     LegendItem("2", "Request", "Зелёная кнопка + LED запроса")
@@ -365,7 +389,7 @@ val allProcedures = listOf(
                 title = "Отключение KCP",
                 text = "Перед снятием проверьте, что робот и ячейка находятся в безопасном состоянии. На разъёме KCP нажмите и удерживайте Request не менее 1 секунды. Дождитесь мигания зелёного индикатора и погасания экрана. Отсоедините пульт в пределах 60 секунд после запроса. Не тяните за кабель и не обходите блокировку разъёма.",
                 imageRes = R.drawable.photo_kcp_hotplug,
-                caption = "Фотография процедуры снятия KCP",
+                caption = "Иллюстрация процедуры снятия KCP из руководства KSS",
                 msgType = "danger",
                 msgText = "При снятии без Request контроллер может выполнить аварийный останов. После отсоединения E-STOP на самом KCP недоступен: внешний аварийный останов ячейки должен оставаться работоспособным. Не запускайте робот без проверенной внешней цепи E-STOP.",
                 legend = listOf(
@@ -548,6 +572,11 @@ val allProcedures = listOf(
             Step(
                 title = "Калибровка TCP",
                 text = "TCP (Tool Center Point) — рабочая точка инструмента, относительно которой KSS рассчитывает траекторию. Калибровка состоит из определения положения начала TOOL (XYZ) и ориентации осей инструмента (ABC). Для горелки часто применяют XYZ 4-point: одну и ту же неподвижную точку касаются кончиком проволоки/контрольным штифтом с четырёх различных ориентаций фланца. После этого отдельно задают ориентацию TOOL выбранным методом (например, ABC World или ABC 2-point). Название метода и доступные поля зависят от конфигурации KSS.",
+                imageRes = R.drawable.ref_p085,
+                caption = "KSS 5.5 — направление осей TOOL",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_emt_tool, "Схема измерительного инструмента")
+                ),
                 msgType = "warning",
                 msgText = "Перед калибровкой зафиксируйте горелку и контрольный штифт. Не используйте деформированный или незакреплённый инструмент. После удара горелки, замены шейки/контактного наконечника или ремонта проверьте TCP заново. Числовой допуск берите из технологии и требований вашей ячейки, не из универсального примера.",
                 legend = listOf(
@@ -688,10 +717,11 @@ val allProcedures = listOf(
             Step(
                 title = "RDC → жёсткий диск (первый пуск)",
                 text = "Сообщение о несогласованности RDC и жёсткого диска может возникнуть после первого пуска или замены компонентов. Сначала подтвердите, какой источник данных является правильным для этого робота, проверьте серийный номер и наличие актуального архива. Команду переноса RDC → HDD выполняйте только по сервисной процедуре для конкретной версии контроллера и с правами Expert. Не подтверждайте перенос, если происхождение данных неизвестно.",
-                imageRes = R.drawable.photo_rating_plate,
-                caption = "Справочный экран/материал для сверки паспортных данных",
                 imageRes = R.drawable.ref_comm67,
                 caption = "Окно Robot Data / softkey RDC",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.photo_rating_plate, "Иллюстрация для сверки паспортных данных робота")
+                ),
                 msgType = "warning",
                 msgText = "Нужна группа пользователей Expert. Имя machine data с RDC не переносится.",
                 legend = listOf(
@@ -744,6 +774,9 @@ val allProcedures = listOf(
                 text = "Калибровочный картридж на оси → вкрутить EMT → только потом сигнальный кабель → X32 на base frame.",
                 imageRes = R.drawable.photo_emt,
                 caption = "Фото/иллюстрация EMT и измерительного подключения",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.ref_emt_tool, "Схема Electronic Measuring Tool и соединения кабеля")
+                ),
                 msgType = "danger",
                 msgText = "Соблюдайте именно порядок установки/снятия из руководства для используемого комплекта EMT. Перед перемещением кабеля исключите натяжение и зацепление. Не допускайте столкновения EMT с конструкцией или вращения оси за пределами разрешённой процедуры.",
                 legend = listOf(
@@ -1433,6 +1466,9 @@ val allProcedures = listOf(
                 text = "На задней стороне KCP расположены трёхпозиционные переключатели согласия. В T1/T2 ручное перемещение разрешено только при удержании переключателя в центральном положении. При полном отпускании или сильном сжатии до аварийного положения разрешение снимается и выполняется защитная остановка. Для Jog используйте только штатную комбинацию режима, enabling и органа перемещения. Не фиксируйте переключатель механически и не заклеивайте его.",
                 imageRes = R.drawable.photo_kcp_rear_full,
                 caption = "Задняя сторона пульта KCP2 — расположение переключателей согласия",
+                additionalImages = listOf(
+                    ReferenceIllustration(R.drawable.kcp_rear, "Общий вид задней стороны KCP2")
+                ),
                 diagram = "kcp-enabling",
                 msgType = "danger",
                 msgText = "Enabling KCP относится к ручным режимам T1/T2; он не является разрешением обходить ограждения или safety-цепи. Перед Jog убедитесь, что в опасной зоне никого нет и путь робота свободен. В AUT/AUT EXT действуют другие условия безопасности ячейки.",
