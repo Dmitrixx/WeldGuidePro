@@ -20,3 +20,9 @@ app/release/
 app/build/
 .navigation/
 *.hprof
+
+# Android release signing material (never commit private keys or passwords)
+keystore.properties
+*.jks
+*.keystore
+*.p12
