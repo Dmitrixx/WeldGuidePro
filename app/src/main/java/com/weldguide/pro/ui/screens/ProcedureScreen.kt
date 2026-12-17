@@ -176,7 +176,9 @@ fun ProcedureScreen(
                                     modifier = Modifier.padding(start = 12.dp, top = 11.dp, bottom = 6.dp)
                                 )
                                 step.legend.forEachIndexed { itemIndex, item ->
-                                    val isHighlighted = selectedHotspot == (index to item.num)
+                                    val isHighlighted = selectedHotspot?.let { selected ->
+                                        selected.first == index && (item.num == selected.second || item.num.contains(selected.second))
+                                    } == true
                                     Row(
                                         Modifier.fillMaxWidth()
                                             .background(
