@@ -187,6 +187,7 @@ jobs:
           else
             gh release create "$TAG" "$APK" "$AAB" "$CHECKSUM" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
           fi
+          gh release edit "$TAG" --draft=false
 
       - name: Remove signing material
         if: always()
