@@ -5,6 +5,7 @@ import com.weldguide.pro.R
 
 data class LegendItem(val num: String, val title: String, val desc: String)
 data class Hotspot(val num: String, val x: Float, val y: Float)
+data class ReferenceIllustration(@DrawableRes val imageRes: Int, val caption: String)
 data class Step(
     val title: String,
     val text: String,
@@ -15,7 +16,8 @@ data class Step(
     val legend: List<LegendItem> = emptyList(),
     val checks: List<String> = emptyList(),
     val hotspots: List<Hotspot> = emptyList(),
-    val diagram: String? = null
+    val diagram: String? = null,
+    val additionalImages: List<ReferenceIllustration> = emptyList()
 )
 data class Procedure(
     val id: String,
