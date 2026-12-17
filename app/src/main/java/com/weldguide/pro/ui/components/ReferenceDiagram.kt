@@ -52,6 +52,9 @@ fun ReferenceDiagram(type: String) {
         "q8p-controls" -> "Функции панели SKS Q8p"
         "tcp-base" -> "Связь TOOL, TCP и BASE"
         "io-handshake" -> "Обмен сигналами KRC2 ↔ Q8p"
+        "archive-types" -> "Что входит в архив KSS"
+        "load-payload" -> "Три составляющие данных нагрузки"
+        "kss-diagnostics" -> "Порядок анализа сообщения KSS"
         else -> return
     }
 
@@ -108,6 +111,33 @@ fun ReferenceDiagram(type: String) {
                         DiagramItem("File → Archive → All", "Создаёт полный архив данных для восстановления системы. Существующий архив может быть перезаписан.", KukaOrange),
                         DiagramItem("Проверка архива", "Проверить дату, имя робота, размер и наличие копии вне контроллера.", Success),
                         DiagramItem("Восстановление", "Использовать только архив совместимой версии KSS и утверждённую процедуру восстановления.", Danger)
+                    )
+                )
+                "archive-types" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("All", "Полный архив системы, когда требуется восстановление конфигурации контроллера.", KukaOrange),
+                        DiagramItem("Applications", "Программы и прикладные файлы пользователя.", Info),
+                        DiagramItem("Machine data", "Данные конкретного робота — только подтверждённый комплект.", Danger),
+                        DiagramItem("Configuration / Drivers", "Конфигурация драйверов, включая интерфейсы ввода/вывода.", Warning),
+                        DiagramItem("I/O longtexts", "Текстовые описания сигналов ввода и вывода.", Info),
+                        DiagramItem("TechPack / Log data", "Технологические пакеты и журналы — если нужны для задачи.", Success)
+                    )
+                )
+                "load-payload" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("MASS", "Масса инструмента и навесного оборудования.", Info),
+                        DiagramItem("CENTER OF GRAVITY", "Положение центра тяжести относительно фланца робота: X, Y, Z.", KukaOrange),
+                        DiagramItem("INERTIA", "Моменты инерции, необходимые для корректной динамики манипулятора.", Warning),
+                        DiagramItem("Проверка комплекта", "Сверить номер TOOL и фактическую оснастку; изменения нагрузки требуют новой проверки.", Danger)
+                    )
+                )
+                "kss-diagnostics" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("Сохранить сообщение", "Номер, полный текст, время, режим и состояние S/I/O/R.", Info),
+                        DiagramItem("Найти первое событие", "Не ограничиваться последней ошибкой: она может быть следствием предыдущей.", KukaOrange),
+                        DiagramItem("Проверить условия", "Режим, enabling, приводы, безопасность ячейки, I/O и периферию.", Warning),
+                        DiagramItem("Устранить причину", "Использовать руководство KSS и документацию оборудования; не обходить блокировки.", Danger),
+                        DiagramItem("Квитирование и тест", "Подтвердить сообщение только после устранения причины; проверять в безопасном режиме.", Success)
                     )
                 )
                 "weld-cycle" -> DiagramFlow(
