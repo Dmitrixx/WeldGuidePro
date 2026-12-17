@@ -95,8 +95,9 @@ jobs:
               raise SystemExit("Android simulator must load the bundled, local HTML entry point")
           manifest = Path("app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
           home = Path("app/src/main/java/com/weldguide/pro/ui/screens/HomeScreen.kt").read_text(encoding="utf-8")
-          if 'android:name=".SimulatorActivity"' not in manifest or "SimulatorActivity::class.java" not in home:
-              raise SystemExit("The home screen must provide a launch path to the KCP2 pendant")
+          navigation = Path("app/src/main/java/com/weldguide/pro/ui/screens/AppNavigation.kt").read_text(encoding="utf-8")
+          if 'android:name=".SimulatorActivity"' not in manifest or "onSimulatorClick" not in home or "SimulatorActivity::class.java" not in navigation:
+              raise SystemExit("The home screen must expose a working KCP2 simulator launch callback")
           PY
           mkdir -p app/src/main/assets/simulator
           cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
