@@ -50,7 +50,24 @@ object SmartGuide {
         val thickness: Double,
         val process: String,
         val hi: Double,
-        val risk: Int
+        val risk: Int,
+        val note: String = ""
+    )
+
+    data class QuizQuestion(
+        val question: String,
+        val options: List<String>,
+        val correctIndex: Int,
+        val procedureId: String
+    )
+
+    private data class QuizFact(
+        val procedureId: String,
+        val procedureTitle: String,
+        val category: String,
+        val stepTitle: String,
+        val label: String,
+        val answer: String
     )
 
     val materials = listOf(
@@ -311,4 +328,103 @@ object SmartGuide {
             else -> emptyList()
         }
     }
+
+    /**
+     * SM-2 ease-factor update. Quality is scored from 0 (complete blackout) to 5
+     * (perfect response). Returns the adjusted ease factor and next repetition count.
+     */
+    fun updateSm2(quality: Int, currentEase: Double, repetitions: Int): Pair<Double, Int> {
+        val q = quality.coerceIn(0, 5)
+        val nextEase = (
+            currentEase + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)
+        ).coerceAtLeast(1.3)
+        val nextRepetitions = if (q < 3) 0 else repetitions + 1
+        return nextEase to nextRepetitions
+    }
+
+    fun adaptiveQuizCount(
+        completedIds: Set<String>,
+        weakCategories: Set<String>,
+        lastQuizScore: Int,
+        lastQuizTotal: Int
+    ): Int {
+        if (completedIds.isEmpty()) return 0
+        val completedFacts = allProcedures
+            .filter { it.id in completedIds }
+            .sumOf { procedure -> procedure.steps.sumOf { it.legend.size } }
+        if (completedFacts == 0) return 0
+
+        val base = (completedIds.size * 2 + 3).coerceIn(5, 20)
+        val accuracy = if (lastQuizTotal > 0) lastQuizScore.toDouble() / lastQuizTotal else 0.75
+        val adjusted = when {
+            weakCategories.isNotEmpty() || accuracy < 0.60 -> base + 3
+            accuracy >= 0.90 -> base - 2
+            else -> base
+        }
+        return adjusted.coerceAtLeast(3).coerceAtMost(completedFacts)
+    }
+
+    fun generateQuizQuestions(
+        completedIds: Set<String>,
+        count: Int,
+        weakCategories: Set<String>
+    ): List<QuizQuestion> {
+        if (completedIds.isEmpty() || count <= 0) return emptyList()
+
+        val facts = allProcedures.flatMap { procedure ->
+            procedure.steps.flatMap { step ->
+                step.legend.map { legend ->
+                    QuizFact(
+                        procedureId = procedure.id,
+                        procedureTitle = procedure.title,
+                        category = procedure.category,
+                        stepTitle = step.title,
+                        label = "${legend.num}: ${legend.title}",
+                        answer = legend.desc
+                    )
+                }
+            }
+        }.filter { it.procedureId in completedIds }
+            .distinctBy { "${it.procedureId}|${it.label}|${it.answer}" }
+
+        if (facts.isEmpty()) return emptyList()
+
+        val prioritized = (
+            facts.filter { it.category in weakCategories }.shuffled() +
+                facts.filter { it.category !in weakCategories }.shuffled()
+            ).take(count)
+
+        val distractorPool = allProcedures.flatMap { procedure ->
+            procedure.steps.flatMap { step -> step.legend.map { it.desc.trim() } }
+        }.filter { it.isNotBlank() }.distinct()
+
+        return prioritized.map { fact ->
+            val distractors = distractorPool
+                .asSequence()
+                .filter { it != fact.answer }
+                .shuffled()
+                .take(3)
+                .toList()
+            val options = (listOf(fact.answer) + distractors).distinct().shuffled()
+            QuizQuestion(
+                question = "Процедура «${fact.procedureTitle}», шаг «${fact.stepTitle}»: что означает «${fact.label}»?",
+                options = options,
+                correctIndex = options.indexOf(fact.answer),
+                procedureId = fact.procedureId
+            )
+        }
+    }
+
+    fun generateCertificateText(
+        completedIds: Set<String>,
+        streakDays: Int,
+        score: Int,
+        total: Int
+    ): String {
+        val percent = if (total > 0) (score * 100 / total) else 0
+        return "Учебный результат WeldGuide Pro: освоено процедур — ${completedIds.size}; " +
+            "серия занятий — $streakDays дн.; квиз — $score из $total ($percent%). " +
+            "Материал носит учебный характер и не заменяет WPS и производственные инструкции."
+    }
+
 }
