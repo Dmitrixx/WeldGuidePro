@@ -4,7 +4,7 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
 
 ## KUKA KR C2 / KSS 5.5
 
-- **KUKA System Software 5.5 END V1 EN — Operating and Programming Instructions.** The copy consulted for this reference work is hosted by Manualzz; it is not a current KUKA support portal. Use the original documentation supplied with the controller or obtain the matching manual from KUKA before performing a field operation.
+- **KUKA System Software 5.5 END V1 EN — Operating and Programming Instructions.** The copy consulted for this reference work is a third-party hosted copy on Scribd; it is not a current KUKA support portal. Use the original documentation supplied with the controller or obtain the matching manual from KUKA before performing a field operation.
   - Machine data: section 5.2. The manual states that loaded machine data must be checked against the robot rating plate and warns not to move the robot when incorrect machine data are loaded.
   - TOOL / TCP and orientation: section 5.7.1.4 and related tool calibration sections.
   - BASE calibration: section 5.7.3, including the 3-point method.
@@ -12,7 +12,7 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
   - Archiving media: the manual distinguishes standard KR C2 (floppy disk or network path) from KR C2 edition2005 (floppy disk, writable USB media and network path). USB/network destinations require configuration in KRC Configurator; for USB the manual specifies the KUKA USB stick.
   - Archiving and restoring: archive selections, Archive All, overwriting an existing archive, and compatibility between KSS archive versions.
   - KCP hot-plug and enabling switch: KCP disconnect sequence and the three-position enabling switch.
-  - Reference copy: https://manualzz.com/doc/25648379/kuka-kss-5.5-robot-system-software-operating-and-programming-instructions
+  - Reference copy: https://www.scribd.com/document/401621588/KSS-5-5-Operating-and-Programming-Instructions-for-End-Users-pdf
 
 ## WAGO 750-334 / INTERBUS
 
