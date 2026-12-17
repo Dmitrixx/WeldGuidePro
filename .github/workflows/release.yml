@@ -3,6 +3,8 @@ name: Signed Android Release
 on:
   workflow_dispatch:
   push:
+    branches:
+      - "release/**"
     tags:
       - "v*"
 
@@ -54,6 +56,31 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.2"
+
+      - name: Validate offline KCP2 simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check simulator/robot-profiles.js
+          node --check simulator/robot-kinematics.js
+          node --check simulator/app.js
+          node --check simulator/upgrade-v3.js
+          node simulator/tests/kinematics.test.js
+          node simulator/tests/lesson-library.test.js
+          test -f simulator/index.html
+          test -f simulator/style.css
+          test "$(find simulator/assets/lessons -maxdepth 1 -name '*.svg' | wc -l)" -eq 11
+
+      - name: Bundle offline KCP2 simulator assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/simulator
+          cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
+          mkdir -p app/src/main/assets/simulator/assets/lessons
+          cp simulator/assets/lessons/*.svg app/src/main/assets/simulator/assets/lessons/
+          test -s app/src/main/assets/simulator/index.html
+          test "$(find app/src/main/assets/simulator/assets/lessons -maxdepth 1 -name '*.svg' | wc -l)" -eq 11
 
       - name: Prepare release signing
         shell: bash
