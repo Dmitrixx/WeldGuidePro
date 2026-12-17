@@ -21,20 +21,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore missing Android resources from fixed project archive
+      - name: Restore missing Android source and resources from fixed project archive
         shell: bash
         run: |
           set -euo pipefail
           ARCHIVE="WeldGuidePro_v1.7.1_fixed.zip"
           test -s "$ARCHIVE"
-          rm -rf /tmp/weldguide_release_resources
-          mkdir -p /tmp/weldguide_release_resources
-          unzip -q -o "$ARCHIVE" -d /tmp/weldguide_release_resources
-          RESOURCE_ROOT="/tmp/weldguide_release_resources/WeldGuideNative/app/src/main/res"
-          test -d "$RESOURCE_ROOT"
-          find "$RESOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
-            relative_path="${source_file#"$RESOURCE_ROOT"/}"
-            destination="$GITHUB_WORKSPACE/app/src/main/res/$relative_path"
+          rm -rf /tmp/weldguide_release_project
+          mkdir -p /tmp/weldguide_release_project
+          unzip -q -o "$ARCHIVE" -d /tmp/weldguide_release_project
+          SOURCE_ROOT="/tmp/weldguide_release_project/WeldGuideNative/app/src/main"
+          test -d "$SOURCE_ROOT"
+          find "$SOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
+            relative_path="${source_file#"$SOURCE_ROOT"/}"
+            destination="$GITHUB_WORKSPACE/app/src/main/$relative_path"
             if [ ! -f "$destination" ]; then
               mkdir -p "$(dirname "$destination")"
               cp "$source_file" "$destination"
@@ -42,7 +42,8 @@ jobs:
           done
           test -s app/src/main/res/mipmap-hdpi/ic_launcher.png
           test -s app/src/main/res/mipmap-hdpi/ic_launcher_round.png
-          echo "Restored missing launcher and image resources without overwriting tracked app resources."
+          test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
+          echo "Restored missing app source/resources without overwriting tracked project files."
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
