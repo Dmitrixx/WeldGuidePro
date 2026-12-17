@@ -46,6 +46,7 @@ fun HomeScreen(
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("all") }
     val textScale = if (settings.largeText) 1.18f else 1f
+    val minTouch = if (settings.gloveMode) 56.dp else 48.dp
 
     val filtered = allProcedures.filter { proc ->
         val matchesCategory = selectedCategory == "all" || proc.category == selectedCategory
@@ -82,13 +83,13 @@ fun HomeScreen(
                 Text("Справочник KUKA KR C2 • SKS Q8p", color = KukaOrange, fontSize = (11 * textScale).sp, fontWeight = FontWeight.Medium)
             }
             Row {
-                TextButton(onClick = onSimulatorClick) {
+                TextButton(onClick = onSimulatorClick, modifier = Modifier.heightIn(min = minTouch)) {
                     Text("KCP2", color = KukaOrange, fontWeight = FontWeight.SemiBold)
                 }
-                IconButton(onClick = onCalculatorClick) {
+                IconButton(onClick = onCalculatorClick, modifier = Modifier.size(minTouch)) {
                     Icon(Icons.Rounded.Calculate, "Калькулятор и диагностика", tint = KukaOrange)
                 }
-                IconButton(onClick = onSettingsClick) {
+                IconButton(onClick = onSettingsClick, modifier = Modifier.size(minTouch)) {
                     Icon(Icons.Rounded.Settings, "Настройки", tint = TextSecondary)
                 }
             }
@@ -124,6 +125,7 @@ fun HomeScreen(
         ) {
             listOf("all", "commissioning", "wiring", "welding", "diagnostics", "interface").forEach { key ->
                 FilterChip(
+                    modifier = Modifier.heightIn(min = minTouch),
                     selected = selectedCategory == key,
                     onClick = { selectedCategory = key },
                     label = { Text(categoryLabels[key] ?: key, fontSize = (12 * textScale).sp) },
