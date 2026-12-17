@@ -42,7 +42,8 @@ fun HomeScreen(
     progressVm: ProgressViewModel,
     onProcedureClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    onCalculatorClick: () -> Unit
+    onCalculatorClick: () -> Unit,
+    onSimulatorClick: () -> Unit
 ) {
     val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     var search by remember { mutableStateOf("") }
@@ -73,6 +74,9 @@ fun HomeScreen(
                 Text("KUKA KR C2 (KR2210) • SKS Q8p", color = KukaOrange, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
             Row {
+                TextButton(onClick = onSimulatorClick) {
+                    Text("KCP2", color = KukaOrange, fontWeight = FontWeight.SemiBold)
+                }
                 IconButton(onClick = onCalculatorClick) {
                     Icon(Icons.Rounded.Calculate, "Калькулятор и диагностика", tint = KukaOrange)
                 }
