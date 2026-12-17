@@ -1,14 +1,17 @@
-# WeldGuide Pro
+# WeldGuide Pro — Справочник KUKA KR C2 (KR2210) + SKS Q8p
 
-Offline smart training app for welders / KUKA KCP2 + KSS 5.5.
+Офлайн-справочник наладчика и оператора сварочного робота **KUKA KR C2 (KR2210, KSS 5.5 / KCP2)** с шиной **INTERBUS (WAGO 750-334)** и источником **SKS / Leipold MULTIPROCESS-Q8p**.
 
-- Procedures, interactive steps, progress (SM-2 style)
-- Smart calculator (HI, parameters, risk, multi-material, optimize, t8/5, deposition, suggested filler, gas advice, adaptive insights, predicted defects, recommended wire diameter, deposition rate)
-- Defect & KUKA code diagnostics (expanded)
-- Adaptive quizzes + daily tips + next action
-- Home: streak 🔥, progress bar, last quiz score
-- Simulator assets (KCP2 pendant)
+## Что внутри
+- Убран раздел обучения (квизы, серии дней, прогресс-бар обучения, SM-2, сертификаты).
+- Добавлены практические инструкции по настройке и диагностике:
+  - Питание KR C2 (3×400 В, 13,5 кВА), выбор стабилизатора и АКБ 24 В.
+  - Ручная юстировка осей (`0 часы`, подход от `+` к `−`, поза KR2210, сброс `Justage`).
+  - Диагностика шины **INTERBUS** и **WAGO 750-334** (светодиоды, `Ibus.log`, сброс драйвера).
+  - Полная карта цифровых сигналов E/A **KRC2 ↔ SKS Q8p** (вводы 25–28, выводы 9–30).
+  - Настройка **SKS / Leipold MULTIPROCESS-Q8p** (`EDITMODE`, `CO2/Corgon18`, `P1/P2`, `GASPREFLOW`/`PROG-TIMER`).
+  - Программа **WELD.SRC** с `OUT 25`, рекомендуемые скорости `LIN P3`, защита от прожога (`ArcOff` / `SPS.SUB`).
+  - Реальные коды ошибок: `TPA20` (`$RED_T1_OV_CP`), `Justage`, `106`, `220`, `284`, `1350`, `1355`, `1356`, `1058`, `1376`, `1421`.
+- Расширена диагностика в калькуляторе (`SmartGuide.diagnose`) по всем реальным кодам и симптомам.
 
-Educational tool only. Not a substitute for official KUKA docs, WPS or risk assessment.
-
-AI continuously improves the smart layer (see SMART.md). Latest (v2026.11.21+ enhanced): expanded materials (S690QL, Al5083, Duplex), refined models, deposition rate, larger quiz pool, better diagnostics.
+Не является официальным продуктом KUKA. При работах на реальном роботе приоритет всегда у официальной документации и норм безопасности.

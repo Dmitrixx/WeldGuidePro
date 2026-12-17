@@ -75,7 +75,7 @@ fun SettingsScreen(
                         Text("WeldGuide Pro", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(stringResource(R.string.version, versionName), color = TextSecondary, fontSize = 13.sp)
                         Text(
-                            "Учебное пособие по KSS 5 и пульту KCP.\nНе является продуктом KUKA.",
+                            "Справочник по настройке KUKA KR C2 (KR2210), WAGO 750-334 INTERBUS и SKS / Leipold Q8p.\nНе является официальным продуктом KUKA.",
                             color = TextMuted,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(top = 8.dp)
