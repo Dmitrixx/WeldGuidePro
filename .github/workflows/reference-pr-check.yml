@@ -11,6 +11,10 @@ on:
       - "settings.gradle.kts"
       - ".github/workflows/reference-pr-check.yml"
 
+concurrency:
+  group: reference-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
