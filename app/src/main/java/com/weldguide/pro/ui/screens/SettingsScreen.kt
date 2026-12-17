@@ -49,12 +49,12 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SettingsGroup("ОТОБРАЖЕНИЕ") {
-                SettingsSwitch(stringResource(R.string.large_text), stringResource(R.string.large_text_desc), settings.largeText) { settingsVm.setLargeText(it) }
-                SettingsSwitch(stringResource(R.string.high_contrast), stringResource(R.string.high_contrast_desc), settings.highContrast) { settingsVm.setHighContrast(it) }
-                SettingsSwitch(stringResource(R.string.show_captions), stringResource(R.string.show_captions_desc), settings.showCaptions) { settingsVm.setShowCaptions(it) }
+                SettingsSwitch(stringResource(R.string.large_text), stringResource(R.string.large_text_desc), settings.largeText, minTouch) { settingsVm.setLargeText(it) }
+                SettingsSwitch(stringResource(R.string.high_contrast), stringResource(R.string.high_contrast_desc), settings.highContrast, minTouch) { settingsVm.setHighContrast(it) }
+                SettingsSwitch(stringResource(R.string.show_captions), stringResource(R.string.show_captions_desc), settings.showCaptions, minTouch) { settingsVm.setShowCaptions(it) }
             }
             SettingsGroup("РАБОТА В ЦЕХЕ") {
-                SettingsSwitch(stringResource(R.string.glove_mode), stringResource(R.string.glove_mode_desc), settings.gloveMode) { settingsVm.setGloveMode(it) }
+                SettingsSwitch(stringResource(R.string.glove_mode), stringResource(R.string.glove_mode_desc), settings.gloveMode, minTouch) { settingsVm.setGloveMode(it) }
             }
             SettingsGroup(stringResource(R.string.about)) {
                 Surface(shape = RoundedCornerShape(12.dp), color = BgCard) {
@@ -85,9 +85,9 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 }
 
 @Composable
-private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, minTouch: androidx.compose.ui.unit.Dp, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = minTouch).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
