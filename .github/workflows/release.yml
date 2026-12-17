@@ -9,7 +9,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-release:
@@ -157,8 +157,9 @@ jobs:
           jarsigner -verify "$AAB"
           sha256sum "$APK" "$AAB" | tee app/build/outputs/release-sha256.txt
 
-      - name: Upload signed release artifacts
+      - name: Upload signed release artifacts to Actions (best effort)
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: WeldGuidePro-signed-release
           path: |
@@ -167,6 +168,25 @@ jobs:
             app/build/outputs/release-sha256.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Create draft GitHub Release with signed APK and AAB
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          CHECKSUM="app/build/outputs/release-sha256.txt"
+          test -s "$APK" && test -s "$AAB" && test -s "$CHECKSUM"
+          TAG="v1.7.1"
+          TITLE="WeldGuidePro 1.7.1 — signed Android Release"
+          NOTES="Signed Release APK and Android App Bundle. The workflow verified the APK and AAB signatures and generated SHA-256 checksums. This is a draft release and has not been published to users."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$AAB" "$CHECKSUM" --clobber
+          else
+            gh release create "$TAG" "$APK" "$AAB" "$CHECKSUM" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
+          fi
 
       - name: Remove signing material
         if: always()
