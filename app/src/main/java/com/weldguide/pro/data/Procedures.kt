@@ -210,7 +210,7 @@ val allProcedures = listOf(
             Step(
                 title = "Status keys и Softkeys",
                 text = "Иконки меняются динамически. Status keys — в основном робот и значения; Menu keys — меню активного окна; Softkeys — контекст снизу.",
-                imageRes = R.drawable.ref_hmi_keys,
+                imageRes = R.drawable.kcp_hmi_keys,
                 caption = "Рис. 4-6 • Status / Menu / Softkeys",
                 legend = listOf(
                     LegendItem("1–2", "Левые Status", "Функции + иконки"),
@@ -223,7 +223,7 @@ val allProcedures = listOf(
             Step(
                 title = "Окна интерфейса",
                 text = "До 3 окон одновременно. Клавиша выбора окна переключает; активное — с синим фоном.",
-                imageRes = R.drawable.ref_hmi_windows,
+                imageRes = R.drawable.kcp_hmi_windows,
                 caption = "Рис. 4-7 • Windows в HMI",
                 legend = listOf(
                     LegendItem("1", "Главное", "Navigator или программа"),
@@ -233,8 +233,8 @@ val allProcedures = listOf(
                 checks = listOf("Умею переключать окна")
             ),
             Step(
-                title = "Пример: закрыть сообщение и открыть программу",
-                text = "Типовой сценарий после ошибки.",
+                title = "Пример: прочитать сообщение и открыть программу",
+                text = "Откройте окно сообщений, прочитайте полный текст, номер и источник сообщения. Сначала устраните первопричину: проверьте режим, enabling, приводы, периферию и I/O. Только после устранения причины подтвердите сообщение (Acknowledge). Затем вернитесь в Navigator, выберите требуемую программу и откройте её для просмотра. Перед запуском проверьте имя, путь, Tool/Base и активную строку; не запускайте программу только потому, что сообщение удалось квитировать."
                 legend = listOf(
                     LegendItem("1", "Окно сообщений", "Прочитать и Acknowledge"),
                     LegendItem("2", "Выбор окна", "Вернуться в главное"),
