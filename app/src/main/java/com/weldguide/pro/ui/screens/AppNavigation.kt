@@ -53,7 +53,6 @@ private fun PhoneLayout(
     settings: com.weldguide.pro.data.AppSettings
 ) {
     val navController = rememberNavController()
-    val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
     NavHost(navController = navController, startDestination = "home") {
         composable("home") {
             HomeScreen(
@@ -61,7 +60,6 @@ private fun PhoneLayout(
                 progressVm = progressVm,
                 onProcedureClick = { id -> navController.navigate("procedure/$id") },
                 onSettingsClick = { navController.navigate("settings") },
-                onQuizClick = { navController.navigate("quiz") },
                 onCalculatorClick = { navController.navigate("calculator") }
             )
         }
@@ -86,13 +84,6 @@ private fun PhoneLayout(
                 onBack = { navController.popBackStack() }
             )
         }
-        composable("quiz") {
-            QuizScreen(
-                completedIds = completedIds,
-                progressVm = progressVm,
-                onBack = { navController.popBackStack() }
-            )
-        }
         composable("calculator") {
             CalculatorScreen(onBack = { navController.popBackStack() })
         }
@@ -107,9 +98,7 @@ private fun TabletLayout(
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    var showQuiz by rememberSaveable { mutableStateOf(false) }
     var showCalculator by rememberSaveable { mutableStateOf(false) }
-    val completedIds by progressVm.completedIds.collectAsStateWithLifecycle()
 
     if (showSettings) {
         SettingsScreen(
@@ -118,10 +107,6 @@ private fun TabletLayout(
             progressVm = progressVm,
             onBack = { showSettings = false }
         )
-        return
-    }
-    if (showQuiz) {
-        QuizScreen(completedIds = completedIds, progressVm = progressVm, onBack = { showQuiz = false })
         return
     }
     if (showCalculator) {
@@ -136,7 +121,6 @@ private fun TabletLayout(
                 progressVm = progressVm,
                 onProcedureClick = { id -> selectedId = id },
                 onSettingsClick = { showSettings = true },
-                onQuizClick = { showQuiz = true },
                 onCalculatorClick = { showCalculator = true }
             )
         }
@@ -153,7 +137,7 @@ private fun TabletLayout(
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     androidx.compose.material3.Text(
-                        "Выберите процедуру",
+                        "Выберите инструкцию",
                         color = com.weldguide.pro.ui.theme.TextSecondary
                     )
                 }

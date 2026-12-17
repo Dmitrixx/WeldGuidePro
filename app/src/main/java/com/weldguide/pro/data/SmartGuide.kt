@@ -7,8 +7,8 @@ import kotlin.math.*
  * SMART Layer — WeldGuide Pro
  * Максимально умный экспертный модуль (AI-maintained).
  * v2026.11.21+ enhanced: more materials (S690QL, Al5083, duplex), refined current/voltage/HI/t8/5 models,
- * expanded diagnostics (more defects + KUKA codes), larger adaptive quiz pool, better insights & risk.
- * Все расчёты ориентировочные / учебные. Всегда сверяйте с WPS, AWS D1.1, ISO 15614, EN 1011.
+ * practical KUKA KR C2 (KR2210) + WAGO 750-334 INTERBUS + SKS/Leipold MULTIPROCESS-Q8p reference.
+ * Все расчёты ориентировочные. Всегда сверяйте с WPS, AWS D1.1, ISO 15614, EN 1011.
  */
 object SmartGuide {
 
@@ -51,13 +51,6 @@ object SmartGuide {
         val process: String,
         val hi: Double,
         val risk: Int
-    )
-
-    data class QuizQuestion(
-        val question: String,
-        val options: List<String>,
-        val correctIndex: Int,
-        val procedureId: String
     )
 
     val materials = listOf(
@@ -239,99 +232,82 @@ object SmartGuide {
     fun diagnose(input: String): String {
         val q = input.lowercase().trim()
         return when {
+            q.contains("tpa20") || q.contains("red_t1_ov_cp") || q.contains("custom.dat") ->
+                "TPA20 (\$RED_T1_OV_CP=FALSE в \$CUSTOM.DAT необходима): войдите в Эксперт (пароль kuka), отмените программу (обраб. → Отменить программу), ОТКРОЙТЕ (не Выбрать!) KRC:\\STEU\\MADA\\\$CUSTOM.DAT и измените BOOL \$RED_T1_OV_CP=TRUE на FALSE. В T2 ошибка не блокирует."
+            q.contains("1355") || q.contains("deadman") || q.contains("согласия") ->
+                "1355 (Требуется переключатель согласия): удерживайте кнопку согласия на тыльной стороне KCP2 в среднем положении до включения приводов (I зелёный). В T1 это требуется и для движения, и для ручного включения выходов."
+            q.contains("1376") || q.contains("заблокирован") ->
+                "1376 (Активные команды заблокированы): приводы не готовы или есть блокировка выше по журналу. Проверьте кнопку согласия в среднем положении, I зелёный, нажмите «все квит» и пролистайте сообщения вверх (например, общее разрешение перемещения после реконфигурации I/O)."
+            q.contains("220") || q.contains("промежуточн") ->
+                "220 | KS (напряжение промежуточной схемы ещё загружено): нормальный разряд конденсаторов после выключения приводов. Подождите 5–10 с и нажмите «все квит»."
+            q.contains("284") || q.contains("аккумулятор") || q.contains("батаре") ->
+                "284 (АКБ 24 В / PM1): разряжены буферные аккумуляторы 2×12 В в шкафу KR C2. Замените батареи, иначе после выключения будет слетать юстировка."
+            q.contains("justage") || q.contains("режим пуска") || q.contains("пуска в эксплуатацию") ->
+                "Justage (Режим пуска в эксплуатацию активно): закройте окна юстировки (ESC / прерыв) и выполните холодный старт: конфиг → 8 варианты вкл/выкл → 0 Выполнить пуск в холодном состоянии, затем OFF → 15–30 с → ON."
+            q.contains("106") || q.contains("юстир") || q.contains("master") ->
+                "106 (Произвести юстировку A1–A6): откройте пр. устан → 1 юстировка → 0 часы (для переюстировки сначала 2 деюстировать). Подводите ось строго от + к −."
+            q.contains("1356") || q.contains("1058") || q.contains("sak") ->
+                "1356 / 1058 (Требуется SAK): в T1 зажмите кнопку согласия и удерживайте зелёную кнопку + до остановки на HOME (1350 SAK достигнут), затем повторно нажмите + для запуска цикла."
+            q.contains("1421") || q.contains("sasha1") ->
+                "1421 (ошибка при анализе): синтаксическая ошибка в старой пользовательской программе. На запуск других программ и ручное управление не влияет."
+            q.contains("wago") || q.contains("interbus") || q.contains("750-334") || q.contains("оптоволок") ->
+                "WAGO 750-334 (INTERBUS): проверьте LED (READY, BA, RC, I/O RUN зелёные; RD красный на последнем узле — норма). Если BA и RC погасли — проверьте красный оптический кабель и сделайте: конфиг → 1 вводы/выводы драйвер → 1 Сброс -драйвера → 2 I/O реконфигурировать."
+            q.contains("проволок") || q.contains("feed") || q.contains("q8p") ->
+                "Нет подачи проволоки на Q8p: проверьте, что в WELD.SRC есть LIN P3 и OUT 25 держится дольше GASPREFLOW (0.2s) + PROG-TIMER (0.2s) = 0.4s. Проверьте OUT 27 (feed fwd) в T1 с зажатой кнопкой согласия и скорость WIREFEED1 в P1/P2."
+            q.contains("газ") || q.contains("gas") || q.contains("corgon") || q.contains("co2") ->
+                "Газ: выход OUT 26 (gas test) на вкладке «выводы» (Tab +). На SKS Q8p сверяйте SHIELDGAS (100%CO2 vs Corgon18) и WIRE-DIMENSION (0.8 vs 1.2 mm)."
+            q.contains("прожог") || q.contains("дырк") || q.contains("burn through") || q.contains("arcoff") ->
+                "Прожог при остановке на полшва: обычный OUT 25 'welding on' остаётся TRUE после остановки робота! Используйте ArcOff (ArcTech) или добавьте в SPS.SUB: IF NOT \$PRO_ACT THEN \$OUT[25]=FALSE ENDIF. Также проверьте скорость LIN P3 (ориентир 0.008–0.012 м/с при POV 100%)."
             q.contains("porosity") || q.contains("пористость") || q.contains("поры") ->
-                "Пористость: проверьте расход/чистоту газа, вылет, чистоту поверхности, влажность проволоки. Для Al критично."
+                "Пористость: проверьте расход/чистоту газа (OUT 26), вылет проволоки, чистоту металла и настройку SHIELDGAS на Q8p."
             q.contains("undercut") || q.contains("подрез") ->
-                "Подрез: слишком высокий ток/скорость, неправильный угол горелки. Снизьте ток, замедлите."
+                "Подрез: слишком высокий ток или скорость, неверный угол горелки. Снизьте ток/подачу в P2 и проверьте TCP."
             q.contains("crack") || q.contains("трещин") ->
                 "Трещины: высокий CE, недостаточный подогрев, жёсткое закрепление. Проверьте WPS."
             q.contains("lack of fusion") || q.contains("непровар") || q.contains("lof") ->
-                "Непровар: низкий ток, высокая скорость, плохая подготовка. Увеличьте ток."
-            q.contains("kuka") || q.contains("kss") || q.contains("master") || q.contains("slave") || q.contains("robo") ->
-                "KUKA: проверьте режим (T1/AUT), enabling, drives ON, программу, ошибки в сообщениях. Для RoboTeam — синхронизацию."
+                "Непровар: низкий ток или высокая скорость. Уменьшите скорость LIN P3 или поднимите подачу/ток в P2 на Q8p."
             q.contains("spatter") || q.contains("брызг") ->
-                "Брызги: нестабильная дуга, неверный вылет/газ. Снизьте ток или смените на Ar/СО2."
-            q.contains("burn through") || q.contains("прожог") ->
-                "Прожог: слишком высокий ток/низкая скорость на тонком материале. Снизьте ток."
-            q.contains("code") && q.contains("kuka") ->
-                "Код KUKA: смотрите сообщение на пульте и документацию KSS 5.5. Частые — диск, приводы, безопасность."
-            q.isBlank() -> "Введите описание дефекта или код KUKA для диагностики."
-            else -> "Общая рекомендация: сверьтесь с WPS, проверьте параметры дуги, подготовку и газ. Для KUKA — документация KSS."
+                "Брызги: нестабильная дуга, неверный вылет, коррекция напряжения Uweld или газ (CO2 даёт больше брызг, чем Corgon18)."
+            q.contains("kuka") || q.contains("kss") || q.contains("out 25") ->
+                "KUKA KR C2: проверьте режим (T1/T2), enabling, зелёный I, статус-клавишу горелки (без красного X), связь InterBus (25 welding ready) и OUT 25."
+            q.isBlank() -> "Введите код ошибки (например: TPA20, 1355, 1376, 220, 284, 106, WAGO, Q8p, прожог) или дефект шва."
+            else -> "Проверьте журнал сообщений на KCP2, связь WAGO 750-334 (ввод 25 welding ready), настройки P1/P2 на Q8p и скорость LIN P3."
         }
     }
 
     fun dailyTip(): String {
         val tips = listOf(
-            "Перед сваркой Al всегда зачищайте оксидную плёнку.",
-            "В позиции PG держите короткую дугу и контролируйте ванну.",
-            "Вылет проволоки 10-18 мм для MIG/MAG стабилизирует дугу.",
-            "Подогрев снижает риск холодных трещин на сталях с высоким CE.",
-            "Проверяйте расход газа: для MIG 12-20 л/мин в зависимости от материала.",
-            "На KCP в T1 всегда держите enabling в среднем положении.",
-            "t8/5 важнее абсолютного HI для микроструктуры.",
-            "Для толстых сечений используйте многопроходную с контролем температуры."
+            "На KR C2 вход 25 (welding ready) должен гореть красным после сброса InterBus — иначе Q8p не на связи.",
+            "Если OUT 25 включён с CONT, дуга загорится раньше P2. Убирайте CONT с P2, P3 и OUT 25.",
+            "В T1 при пробной сварке ставьте POV 100%, чтобы LIN P3 шёл ровно на заданной скорости (например, 0.008 м/с).",
+            "Защита от прожога: добавьте в SPS.SUB автосброс IF NOT \$PRO_ACT THEN \$OUT[25]=FALSE ENDIF.",
+            "На SKS Q8p GASPREFLOW (0.2s) + PROG-TIMER (0.2s) = 0.4s: если OUT 25 короче, проволока не пойдёт.",
+            "Для TPA20 в T1 меняйте BOOL \$RED_T1_OV_CP=FALSE в KRC:\\STEU\\MADA\\\$CUSTOM.DAT (через Открыть, не Выбрать).",
+            "Юстируйте оси A1–A6 строго от + к − через «пр. устан → 1 юстировка → 0 часы», чтобы выбрать люфт.",
+            "На WAGO 750-334 (INTERBUS) зелёные READY/BA/RC/I/O RUN — норма; красный RD на последнем узле кольца — тоже норма."
         )
         return tips[(LocalDateTime.now().dayOfYear % tips.size)]
     }
 
-    fun nextAction(completedIds: Set<String>, weakCategories: Set<String>): String {
-        if (completedIds.isEmpty()) return "Начните с обзора пульта KCP и базовых процедур."
-        if (weakCategories.isNotEmpty()) return "Повторите темы: ${weakCategories.joinToString(", ")}. Затем квиз."
-        return "Отличный прогресс! Попробуйте калькулятор на реальных задачах или симулятор."
-    }
-
-    fun generateQuizQuestions(
-        completedIds: Set<String>,
-        count: Int,
-        weakCategories: Set<String>
-    ): List<QuizQuestion> {
-        val pool = listOf(
-            QuizQuestion("Что означает режим T1 на KCP?", listOf("Автомат", "Ручной пониженной скорости", "Внешний автомат", "Тест высокой скорости"), 1, "mode-switch"),
-            QuizQuestion("Enabling switch в T1 должен быть:", listOf("Отпущен", "В центральном положении", "Полностью нажат", "Не важен"), 1, "kcp-overview"),
-            QuizQuestion("Для алюминия рекомендуется газ:", listOf("CO2", "Ar/CO2", "Чистый Ar", "O2"), 2, "calculator"),
-            QuizQuestion("HI измеряется в:", listOf("A", "кДж/мм", "В", "мм/мин"), 1, "calculator"),
-            QuizQuestion("Высокий CE увеличивает риск:", listOf("Пористости", "Холодных трещин", "Брызг", "Непровара"), 1, "calculator"),
-            QuizQuestion("Позиция PA — это:", listOf("Вертикаль", "Нижнее положение", "Потолок", "Горизонталь"), 1, "calculator"),
-            QuizQuestion("На KCP STOP останавливает:", listOf("Только дисплей", "Выполняемую программу", "Приводы навсегда", "Сеть"), 1, "kcp-overview"),
-            QuizQuestion("Для толстых сечений часто нужен:", listOf("Подогрев", "Больше брызг", "Меньше газа", "Только TIG"), 0, "calculator"),
-            QuizQuestion("Полярность для большинства MIG:", listOf("DCEN", "DCEP", "AC", "Не важна"), 1, "calculator"),
-            QuizQuestion("Space Mouse используется для:", listOf("Ввода текста", "Ручного перемещения робота", "Выбора режима", "Сообщений"), 1, "kcp-overview"),
-            QuizQuestion("Режим AUT на KCP:", listOf("Требует enabling", "Автомат с пульта без enabling", "Только для теста", "Внешний"), 1, "mode-switch"),
-            QuizQuestion("Для нержавеющей рекомендуется:", listOf("Обычный стальной газ", "Специальный газ и присадка", "CO2", "Без газа"), 1, "calculator"),
-            QuizQuestion("E-STOP на KCP:", listOf("Останавливает программу мягко", "Аварийный останов, блокируется", "Только для дисплея", "Включает приводы"), 1, "kcp-overview"),
-            QuizQuestion("t8/5 влияет на:", listOf("Цвет шва", "Микроструктуру и твёрдость", "Скорость проволоки", "Потребление газа"), 1, "calculator"),
-            QuizQuestion("Drives ON на KCP:", listOf("Включает приводы робота", "Запускает программу", "Открывает меню", "Сохраняет изменения"), 0, "kcp-overview")
-        )
-        return pool.shuffled().take(count.coerceIn(4, 12))
-    }
-
-    fun adaptiveQuizCount(completedIds: Set<String>, weak: Set<String>, lastScore: Int, lastTotal: Int): Int {
-        val base = 6
-        val boost = if (weak.isNotEmpty()) 3 else 0
-        val penalty = if (lastTotal > 0 && lastScore * 1.0 / lastTotal < 0.5) 2 else 0
-        return (base + boost + penalty).coerceIn(5, 12)
-    }
-
-    fun generateCertificateText(completedIds: Set<String>, streak: Int, score: Int, total: Int): String {
-        val pct = if (total > 0) (score * 100 / total) else 0
-        return "Пройдено процедур: ${completedIds.size}. Серия: $streak дн. Квиз: $score/$total ($pct%). Продолжайте обучение!"
-    }
-
-    fun updateSm2(quality: Int, currentEase: Double, interval: Int): Pair<Double, Int> {
-        val q = quality.coerceIn(0, 5)
-        val newEase = (currentEase + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).coerceAtLeast(1.3)
-        val newInterval = when {
-            q < 3 -> 1
-            interval == 1 -> 6
-            else -> (interval * newEase).toInt().coerceAtLeast(1)
-        }
-        return newEase to newInterval
-    }
-
     fun related(procedureId: String): List<String> {
         return when (procedureId) {
+            "krc2-power-setup" -> listOf("power-on", "manual-mastering-kcp2", "krc2-errors-kcp2")
+            "manual-mastering-kcp2" -> listOf("mastering", "emt-axes", "krc2-errors-kcp2")
+            "interbus-wago-diag" -> listOf("krc2-io-map", "sks-q8p-setup", "krc2-errors-kcp2")
+            "krc2-io-map" -> listOf("interbus-wago-diag", "sks-q8p-setup", "weld-src-out25")
+            "sks-q8p-setup" -> listOf("krc2-io-map", "weld-src-out25", "krc2-errors-kcp2")
+            "weld-src-out25" -> listOf("weld-butt-straight", "weld-fillet-corner", "weld-sps-safety")
+            "weld-butt-straight" -> listOf("weld-fillet-corner", "weld-lap-thin", "sks-q8p-setup")
+            "weld-fillet-corner" -> listOf("weld-butt-straight", "weld-multipass-wide", "sks-q8p-setup")
+            "weld-lap-thin" -> listOf("weld-tack-stitch", "weld-sps-safety", "sks-q8p-setup")
+            "weld-tack-stitch" -> listOf("weld-butt-straight", "weld-lap-thin", "sks-q8p-setup")
+            "weld-circ-pipe" -> listOf("weld-butt-straight", "weld-torch-service", "weld-sps-safety")
+            "weld-multipass-wide" -> listOf("weld-fillet-corner", "weld-torch-service", "weld-sps-safety")
+            "weld-torch-service" -> listOf("krc2-io-map", "weld-multipass-wide")
+            "weld-sps-safety" -> listOf("weld-src-out25", "krc2-io-map", "sks-q8p-setup")
+            "krc2-errors-kcp2" -> listOf("interbus-wago-diag", "weld-src-out25", "manual-mastering-kcp2")
             "kcp-overview" -> listOf("mode-switch", "keypad-numpad", "hmi-keys")
-            "mode-switch" -> listOf("kcp-overview", "hmi-keys")
+            "mode-switch" -> listOf("kcp-overview", "hmi-keys", "krc2-errors-kcp2")
             else -> emptyList()
         }
     }
