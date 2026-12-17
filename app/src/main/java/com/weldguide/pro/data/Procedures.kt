@@ -14,7 +14,8 @@ data class Step(
     val msgText: String? = null,
     val legend: List<LegendItem> = emptyList(),
     val checks: List<String> = emptyList(),
-    val hotspots: List<Hotspot> = emptyList()
+    val hotspots: List<Hotspot> = emptyList(),
+    val diagram: String? = null
 )
 data class Procedure(
     val id: String,
