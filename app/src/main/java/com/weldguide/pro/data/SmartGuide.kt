@@ -292,7 +292,10 @@ object SmartGuide {
 
     fun related(procedureId: String): List<String> {
         return when (procedureId) {
-            "krc2-power-setup" -> listOf("power-on", "manual-mastering-kcp2", "krc2-errors-kcp2")
+            "krc2-power-setup" -> listOf("power-on", "kss-archive", "machine-rdc")
+            "kss-archive" -> listOf("machine-rdc", "krc2-errors-kcp2", "power-on")
+            "machine-rdc" -> listOf("kss-archive", "emt-axes", "krc2-errors-kcp2")
+            "load-data" -> listOf("tool-calib", "base-calib", "machine-rdc")
             "manual-mastering-kcp2" -> listOf("mastering", "emt-axes", "krc2-errors-kcp2")
             "interbus-wago-diag" -> listOf("krc2-io-map", "sks-q8p-setup", "krc2-errors-kcp2")
             "krc2-io-map" -> listOf("interbus-wago-diag", "sks-q8p-setup", "weld-src-out25")
