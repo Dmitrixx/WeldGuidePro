@@ -29,6 +29,7 @@ import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.data.allProcedures
 import com.weldguide.pro.ui.components.ZoomableImageWithHotspots
+import com.weldguide.pro.ui.components.ReferenceDiagram
 import com.weldguide.pro.ui.theme.*
 
 @Composable
@@ -162,6 +163,11 @@ fun ProcedureScreen(
                                 selectedHotspot = if (selectedHotspot == (index to number)) null else Pair(index, number)
                             }
                         )
+                    }
+
+                    if (step.diagram != null) {
+                        Spacer(Modifier.height(14.dp))
+                        ReferenceDiagram(step.diagram)
                     }
 
                     if (step.legend.isNotEmpty()) {
