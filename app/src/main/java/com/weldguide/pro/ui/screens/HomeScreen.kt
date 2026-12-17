@@ -55,7 +55,14 @@ fun HomeScreen(
             proc.steps.any { step ->
                 step.title.contains(search, ignoreCase = true) ||
                     step.text.contains(search, ignoreCase = true) ||
-                    step.legend.any { it.title.contains(search, ignoreCase = true) || it.desc.contains(search, ignoreCase = true) }
+                    step.caption?.contains(search, ignoreCase = true) == true ||
+                    step.msgText?.contains(search, ignoreCase = true) == true ||
+                    step.checks.any { it.contains(search, ignoreCase = true) } ||
+                    step.legend.any {
+                        it.num.contains(search, ignoreCase = true) ||
+                            it.title.contains(search, ignoreCase = true) ||
+                            it.desc.contains(search, ignoreCase = true)
+                    }
             }
         matchesCategory && matchesSearch
     }
