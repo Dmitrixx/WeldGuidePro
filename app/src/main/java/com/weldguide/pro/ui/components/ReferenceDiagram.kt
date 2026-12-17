@@ -55,6 +55,9 @@ fun ReferenceDiagram(type: String) {
         "archive-types" -> "Что входит в архив KSS"
         "load-payload" -> "Три составляющие данных нагрузки"
         "kss-diagnostics" -> "Порядок анализа сообщения KSS"
+        "cable-groups" -> "Группы кабелей KRC2"
+        "x11-role" -> "Назначение внешнего интерфейса X11"
+        "power-sequence" -> "Безопасная последовательность включения"
         else -> return
     }
 
@@ -105,6 +108,33 @@ fun ReferenceDiagram(type: String) {
                         lineHeight = 15.sp
                     )
                 }
+                "cable-groups" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("Моторные кабели", "Силовые линии от контроллера к серводвигателям осей.", Danger),
+                        DiagramItem("Resolver / feedback", "Измерительные линии обратной связи положения осей; не путать с силовыми.", Info),
+                        DiagramItem("KCP", "Кабель пульта и соединитель/опция hot-plug.", KukaOrange),
+                        DiagramItem("X11 / Safety", "Внешние сигналы безопасности по утверждённой схеме ячейки.", Warning),
+                        DiagramItem("INTERBUS / Data", "Полевой обмен, включая оптоволоконный сегмент при такой конфигурации.", Success),
+                        DiagramItem("PE / equipotential", "Защитное заземление и уравнивание потенциалов по проекту шкафа.", Info)
+                    )
+                )
+                "x11-role" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("Контроллер и safety interface", "X11 используется в конфигурации поста для внешних цепей безопасности.", Info),
+                        DiagramItem("E-STOP", "Внешние аварийные устройства должны быть включены в рассчитанную safety-цепь.", Danger),
+                        DiagramItem("Защитные ограждения", "Двери/блокировки — только в соответствии с проектом и оценкой риска.", Warning),
+                        DiagramItem("Проверка", "Функциональный тест выполняют по процедуре производителя и протоколу проверки safety.", Success)
+                    )
+                )
+                "power-sequence" -> DiagramFlow(
+                    listOf(
+                        DiagramItem("До включения", "Проверить крепление, кабели, PE, ограждение и готовность внешней safety-цепи.", Info),
+                        DiagramItem("Питание шкафа", "Включение только после проверки электрических соединений ответственным специалистом.", Warning),
+                        DiagramItem("Старт KSS", "Дождаться загрузки интерфейса и проверить сообщения контроллера.", KukaOrange),
+                        DiagramItem("Проверка данных", "Тип робота, machine data, состояние приводов и I/O.", Danger),
+                        DiagramItem("Первый тест", "Без движения людей в зоне; только утверждённый сухой прогон по процедуре.", Success)
+                    )
+                )
                 "archive-flow" -> DiagramFlow(
                     listOf(
                         DiagramItem("Подготовка", "Остановить программу, зафиксировать версию KSS и выбрать согласованный носитель/сетевой путь.", Info),
