@@ -19,7 +19,6 @@ class SettingsViewModel(private val repo: SettingsRepository) : ViewModel() {
     fun setHighContrast(v: Boolean) = viewModelScope.launch { repo.setHighContrast(v) }
     fun setShowCaptions(v: Boolean) = viewModelScope.launch { repo.setShowCaptions(v) }
     fun setGloveMode(v: Boolean) = viewModelScope.launch { repo.setGloveMode(v) }
-    fun setConfirmSteps(v: Boolean) = viewModelScope.launch { repo.setConfirmSteps(v) }
     fun acceptDisclaimer() = viewModelScope.launch { repo.setDisclaimerAccepted(true) }
 }
 

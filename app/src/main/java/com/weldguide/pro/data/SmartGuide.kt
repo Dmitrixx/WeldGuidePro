@@ -4,9 +4,9 @@ import java.time.LocalDateTime
 import kotlin.math.*
 
 /**
- * SMART Layer — WeldGuide Pro
- * Максимально умный экспертный модуль (AI-maintained).
- * v2026.11.21+ enhanced: more materials (S690QL, Al5083, duplex), refined current/voltage/HI/t8/5 models,
+ * WeldGuide Pro — справочный и расчётный модуль
+ * Практические справочные данные, диагностика и ориентировочные расчёты.
+ * Reference data: materials (S690QL, Al5083, duplex), current/voltage/HI/t8/5 estimates,
  * practical KUKA KR C2 (KR2210) + WAGO 750-334 INTERBUS + SKS/Leipold MULTIPROCESS-Q8p reference.
  * Все расчёты ориентировочные. Всегда сверяйте с WPS, AWS D1.1, ISO 15614, EN 1011.
  */
@@ -54,22 +54,6 @@ object SmartGuide {
         val note: String = ""
     )
 
-    data class QuizQuestion(
-        val question: String,
-        val options: List<String>,
-        val correctIndex: Int,
-        val procedureId: String
-    )
-
-    private data class QuizFact(
-        val procedureId: String,
-        val procedureTitle: String,
-        val category: String,
-        val stepTitle: String,
-        val label: String,
-        val answer: String
-    )
-
     val materials = listOf(
         Material("s355", "S355 / Ст3сп", 0.38, "ER70S-6", "Ar/CO2 82/18", 1.0),
         Material("s355n", "S355N", 0.36, "ER70S-6", "Ar/CO2 82/18", 1.02),
@@ -100,7 +84,7 @@ object SmartGuide {
         val t = thickness.coerceIn(1.0, 40.0)
         val wd = wireDia.coerceIn(0.8, 2.4)
 
-        // Improved base current with more factors (educational)
+        // Approximate base current using process and material factors
         val baseCurrent = when (process.uppercase()) {
             "MIG", "MAG" -> (t * 16 + 50) * mat.processFactor
             "TIG" -> (t * 10 + 40) * mat.processFactor
@@ -136,7 +120,7 @@ object SmartGuide {
         val hi = ((voltage * current * 60.0) / (travelSpeed * 1000.0)) * efficiency
         val hiRounded = (hi * 100).roundToInt() / 100.0
 
-        // Improved t8/5 educational estimate
+        // Approximate t8/5 estimate
         val t85 = (t * t * 0.65 / (hiRounded.coerceAtLeast(0.25) * 8.5)).coerceIn(1.5, 50.0)
         val t85Rounded = (t85 * 10).roundToInt() / 10.0
 
@@ -308,7 +292,10 @@ object SmartGuide {
 
     fun related(procedureId: String): List<String> {
         return when (procedureId) {
-            "krc2-power-setup" -> listOf("power-on", "manual-mastering-kcp2", "krc2-errors-kcp2")
+            "krc2-power-setup" -> listOf("power-on", "kss-archive", "machine-rdc")
+            "kss-archive" -> listOf("machine-rdc", "krc2-errors-kcp2", "power-on")
+            "machine-rdc" -> listOf("kss-archive", "emt-axes", "krc2-errors-kcp2")
+            "load-data" -> listOf("tool-calib", "base-calib", "machine-rdc")
             "manual-mastering-kcp2" -> listOf("mastering", "emt-axes", "krc2-errors-kcp2")
             "interbus-wago-diag" -> listOf("krc2-io-map", "sks-q8p-setup", "krc2-errors-kcp2")
             "krc2-io-map" -> listOf("interbus-wago-diag", "sks-q8p-setup", "weld-src-out25")
@@ -329,102 +316,5 @@ object SmartGuide {
         }
     }
 
-    /**
-     * SM-2 ease-factor update. Quality is scored from 0 (complete blackout) to 5
-     * (perfect response). Returns the adjusted ease factor and next repetition count.
-     */
-    fun updateSm2(quality: Int, currentEase: Double, repetitions: Int): Pair<Double, Int> {
-        val q = quality.coerceIn(0, 5)
-        val nextEase = (
-            currentEase + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)
-        ).coerceAtLeast(1.3)
-        val nextRepetitions = if (q < 3) 0 else repetitions + 1
-        return nextEase to nextRepetitions
-    }
-
-    fun adaptiveQuizCount(
-        completedIds: Set<String>,
-        weakCategories: Set<String>,
-        lastQuizScore: Int,
-        lastQuizTotal: Int
-    ): Int {
-        if (completedIds.isEmpty()) return 0
-        val completedFacts = allProcedures
-            .filter { it.id in completedIds }
-            .sumOf { procedure -> procedure.steps.sumOf { it.legend.size } }
-        if (completedFacts == 0) return 0
-
-        val base = (completedIds.size * 2 + 3).coerceIn(5, 20)
-        val accuracy = if (lastQuizTotal > 0) lastQuizScore.toDouble() / lastQuizTotal else 0.75
-        val adjusted = when {
-            weakCategories.isNotEmpty() || accuracy < 0.60 -> base + 3
-            accuracy >= 0.90 -> base - 2
-            else -> base
-        }
-        return adjusted.coerceAtLeast(3).coerceAtMost(completedFacts)
-    }
-
-    fun generateQuizQuestions(
-        completedIds: Set<String>,
-        count: Int,
-        weakCategories: Set<String>
-    ): List<QuizQuestion> {
-        if (completedIds.isEmpty() || count <= 0) return emptyList()
-
-        val facts = allProcedures.flatMap { procedure ->
-            procedure.steps.flatMap { step ->
-                step.legend.map { legend ->
-                    QuizFact(
-                        procedureId = procedure.id,
-                        procedureTitle = procedure.title,
-                        category = procedure.category,
-                        stepTitle = step.title,
-                        label = "${legend.num}: ${legend.title}",
-                        answer = legend.desc
-                    )
-                }
-            }
-        }.filter { it.procedureId in completedIds }
-            .distinctBy { "${it.procedureId}|${it.label}|${it.answer}" }
-
-        if (facts.isEmpty()) return emptyList()
-
-        val prioritized = (
-            facts.filter { it.category in weakCategories }.shuffled() +
-                facts.filter { it.category !in weakCategories }.shuffled()
-            ).take(count)
-
-        val distractorPool = allProcedures.flatMap { procedure ->
-            procedure.steps.flatMap { step -> step.legend.map { it.desc.trim() } }
-        }.filter { it.isNotBlank() }.distinct()
-
-        return prioritized.map { fact ->
-            val distractors = distractorPool
-                .asSequence()
-                .filter { it != fact.answer }
-                .shuffled()
-                .take(3)
-                .toList()
-            val options = (listOf(fact.answer) + distractors).distinct().shuffled()
-            QuizQuestion(
-                question = "Процедура «${fact.procedureTitle}», шаг «${fact.stepTitle}»: что означает «${fact.label}»?",
-                options = options,
-                correctIndex = options.indexOf(fact.answer),
-                procedureId = fact.procedureId
-            )
-        }
-    }
-
-    fun generateCertificateText(
-        completedIds: Set<String>,
-        streakDays: Int,
-        score: Int,
-        total: Int
-    ): String {
-        val percent = if (total > 0) (score * 100 / total) else 0
-        return "Учебный результат WeldGuide Pro: освоено процедур — ${completedIds.size}; " +
-            "серия занятий — $streakDays дн.; квиз — $score из $total ($percent%). " +
-            "Материал носит учебный характер и не заменяет WPS и производственные инструкции."
-    }
 
 }

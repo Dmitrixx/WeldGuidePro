@@ -17,21 +17,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.weldguide.pro.ui.theme.Border
-import com.weldguide.pro.viewmodel.ProgressViewModel
-import com.weldguide.pro.viewmodel.ProgressViewModelFactory
 import com.weldguide.pro.viewmodel.SettingsViewModel
 
 @Composable
 fun AppNavigation(settingsVm: SettingsViewModel) {
     val context = LocalContext.current
-    val progressVm: ProgressViewModel = viewModel(factory = ProgressViewModelFactory(context))
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
     val config = LocalConfiguration.current
     val isTablet = config.screenWidthDp >= 600
@@ -45,16 +41,15 @@ fun AppNavigation(settingsVm: SettingsViewModel) {
     }
 
     if (isTablet) {
-        TabletLayout(settingsVm, progressVm, settings, onSimulatorClick)
+        TabletLayout(settingsVm, settings, onSimulatorClick)
     } else {
-        PhoneLayout(settingsVm, progressVm, settings, onSimulatorClick)
+        PhoneLayout(settingsVm, settings, onSimulatorClick)
     }
 }
 
 @Composable
 private fun PhoneLayout(
     settingsVm: SettingsViewModel,
-    progressVm: ProgressViewModel,
     settings: com.weldguide.pro.data.AppSettings,
     onSimulatorClick: () -> Unit
 ) {
@@ -63,7 +58,6 @@ private fun PhoneLayout(
         composable("home") {
             HomeScreen(
                 settings = settings,
-                progressVm = progressVm,
                 onProcedureClick = { id -> navController.navigate("procedure/$id") },
                 onSettingsClick = { navController.navigate("settings") },
                 onCalculatorClick = { navController.navigate("calculator") },
@@ -78,7 +72,6 @@ private fun PhoneLayout(
             ProcedureScreen(
                 procedureId = id,
                 settings = settings,
-                progressVm = progressVm,
                 onBack = { navController.popBackStack() },
                 onRelatedClick = { relId -> navController.navigate("procedure/$relId") }
             )
@@ -87,7 +80,6 @@ private fun PhoneLayout(
             SettingsScreen(
                 settings = settings,
                 settingsVm = settingsVm,
-                progressVm = progressVm,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -100,7 +92,6 @@ private fun PhoneLayout(
 @Composable
 private fun TabletLayout(
     settingsVm: SettingsViewModel,
-    progressVm: ProgressViewModel,
     settings: com.weldguide.pro.data.AppSettings,
     onSimulatorClick: () -> Unit
 ) {
@@ -112,7 +103,6 @@ private fun TabletLayout(
         SettingsScreen(
             settings = settings,
             settingsVm = settingsVm,
-            progressVm = progressVm,
             onBack = { showSettings = false }
         )
         return
@@ -126,7 +116,6 @@ private fun TabletLayout(
         Box(Modifier.width(360.dp)) {
             HomeScreen(
                 settings = settings,
-                progressVm = progressVm,
                 onProcedureClick = { id -> selectedId = id },
                 onSettingsClick = { showSettings = true },
                 onCalculatorClick = { showCalculator = true },
@@ -139,14 +128,13 @@ private fun TabletLayout(
                 ProcedureScreen(
                     procedureId = selectedId!!,
                     settings = settings,
-                    progressVm = progressVm,
                     onBack = { selectedId = null },
                     onRelatedClick = { relId -> selectedId = relId }
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     androidx.compose.material3.Text(
-                        "Выберите инструкцию",
+                        "Выберите раздел справочника",
                         color = com.weldguide.pro.ui.theme.TextSecondary
                     )
                 }

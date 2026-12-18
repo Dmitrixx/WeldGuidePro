@@ -1,0 +1,143 @@
+name: Reference PR Release Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "WeldGuidePro_v1.7.1_fixed.zip"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/reference-pr-check.yml"
+
+concurrency:
+  group: reference-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-only:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: ${{ github.workspace }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore missing Android source and images from project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="WeldGuidePro_v1.7.1_fixed.zip"
+          test -s "$ARCHIVE"
+          rm -rf /tmp/weldguide_pr_project
+          mkdir -p /tmp/weldguide_pr_project
+          unzip -q -o "$ARCHIVE" -d /tmp/weldguide_pr_project
+          SOURCE_ROOT="/tmp/weldguide_pr_project/WeldGuideNative/app/src/main"
+          test -d "$SOURCE_ROOT"
+          find "$SOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
+            relative_path="${source_file#"$SOURCE_ROOT"/}"
+            destination="$GITHUB_WORKSPACE/app/src/main/$relative_path"
+            if [ ! -f "$destination" ]; then
+              mkdir -p "$(dirname "$destination")"
+              cp "$source_file" "$destination"
+            fi
+          done
+          test -s app/src/main/res/drawable/ref_comm69.jpg
+          test -s app/src/main/res/drawable/photo_kcp_front_full.jpg
+          test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK platform 34
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          cd /tmp
+          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          rm -rf /tmp/cmdtools-out
+          unzip -q cmdtools.zip -d /tmp/cmdtools-out
+          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+          mv /tmp/cmdtools-out/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/tmp/licenses.out 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+
+      - name: Configure Android SDK
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Set up Gradle 8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2"
+
+      - name: Bundle offline KCP2 simulator assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/simulator
+          cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
+          mkdir -p app/src/main/assets/simulator/assets/lessons
+          cp simulator/assets/lessons/*.svg app/src/main/assets/simulator/assets/lessons/
+          test -s app/src/main/assets/simulator/index.html
+
+      - name: Create temporary validation signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/weldguide-pr-validation.jks"
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE" \
+            -storetype JKS \
+            -storepass "temporary-validation-only" \
+            -keypass "temporary-validation-only" \
+            -alias "pr-validation" \
+            -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=WeldGuidePro PR Validation, O=Temporary"
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE"
+            printf 'storePassword=temporary-validation-only\n'
+            printf 'keyAlias=pr-validation\n'
+            printf 'keyPassword=temporary-validation-only\n'
+          } > keystore.properties
+          chmod 600 keystore.properties "$KEYSTORE"
+
+      - name: Build Release APK and AAB only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
+            chmod +x gradlew
+            bash gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          else
+            gradle assembleRelease bundleRelease --no-daemon --stacktrace
+          fi
+
+      - name: Verify Release outputs and temporary signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          test -n "$AAB" && test -s "$AAB"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          jarsigner -verify "$AAB"
+          echo "Release APK and AAB built and verified with an ephemeral PR-only key."
+
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/weldguide-pr-validation.jks"

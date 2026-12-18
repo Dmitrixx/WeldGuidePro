@@ -179,9 +179,9 @@ jobs:
           AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           CHECKSUM="app/build/outputs/release-sha256.txt"
           test -s "$APK" && test -s "$AAB" && test -s "$CHECKSUM"
-          TAG="v1.7.1"
-          TITLE="WeldGuidePro 1.7.1 — signed Android Release"
-          NOTES="Signed Release APK and Android App Bundle. The workflow verified the APK and AAB signatures and generated SHA-256 checksums. This is a draft release and has not been published to users."
+          TAG="v1.7.2"
+          TITLE="WeldGuidePro 1.7.2 — signed Android Release"
+          NOTES="WeldGuidePro 1.7.2 offline reference update. Signed Release APK and Android App Bundle; APK and AAB signatures were verified and SHA-256 checksums generated."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$AAB" "$CHECKSUM" --clobber
           else
