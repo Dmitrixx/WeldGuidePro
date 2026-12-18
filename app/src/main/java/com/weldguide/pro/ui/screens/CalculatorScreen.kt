@@ -169,29 +169,29 @@ fun CalculatorScreen(
 
             Button(onClick = {
                 result = result?.let { SmartGuide.optimizeRecommendation(it) }
-            }, enabled = result != null) { Text("Оптимизировать") }
+            }, enabled = result != null) { Text("Условный сценарий") }
         }
 
         result?.let { r ->
             Spacer(Modifier.height(16.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Рекомендация", fontWeight = FontWeight.SemiBold, color = KukaOrange)
+                    Text("Условный расчёт — не WPS", fontWeight = FontWeight.SemiBold, color = KukaOrange)
                     Text("Ток: ${r.current} A | Напр.: ${r.voltage} V")
                     Text("Скорость: ${r.travelSpeed} мм/мин | HI: ${r.hi} кДж/мм")
-                    Text("t8/5: ${r.t85} с | Подогрев: ${r.preheat} °C")
+                    Text("t8/5 (оценка): ${r.t85} с | Подогрев (оценка): ${r.preheat} °C")
                     Text("Межпроходная: ${r.interpassTemp} °C | Газ: ${r.gasType} (${r.gasFlow} л/мин)")
                     if (r.wireFeedSpeed > 0) Text("Скорость проволоки: ${r.wireFeedSpeed} м/мин | Вылет: ${r.stickOut} мм")
                     if (r.depositionRate > 0) Text("Скорость наплавки: ${r.depositionRate} кг/ч")
                     Text("Реком. диам. проволоки: ${r.recommendedWireDia} мм")
                     Text("Присадка: ${r.filler} | Полярность: ${r.polarity}")
-                    Text("Риск: ${r.risk}/100", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
+                    Text("Условный индикатор: ${r.risk}/100 (не вероятность дефекта)", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
                     if (r.multiPass) Text("Рекомендуется многопроходная сварка")
                     Spacer(Modifier.height(8.dp))
                     Text("Инсайты:", fontWeight = FontWeight.Medium)
                     r.insights.forEach { Text("• $it", fontSize = 13.sp) }
                     Spacer(Modifier.height(4.dp))
-                    Text("Возможные дефекты:", fontWeight = FontWeight.Medium)
+                    Text("Факторы для проверки:", fontWeight = FontWeight.Medium)
                     r.predictedDefects.forEach { Text("• $it", fontSize = 13.sp, color = TextSecondary) }
                 }
             }
