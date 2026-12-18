@@ -31,6 +31,7 @@ fun CalculatorScreen(
     var result by remember { mutableStateOf<SmartGuide.Recommendation?>(null) }
     var diagnoseInput by remember { mutableStateOf("") }
     var diagnoseResult by remember { mutableStateOf("") }
+    var calculatorInputError by remember { mutableStateOf("") }
 
     var matExpanded by remember { mutableStateOf(false) }
     var procExpanded by remember { mutableStateOf(false) }
