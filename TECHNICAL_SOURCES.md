@@ -20,7 +20,7 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
   - Official WAGO 750-series documentation index: https://www.wago.com/wagoweb/documentation/navigate/ni0d___e.htm
   - WAGO 750-334 product entry: https://www.wago.com/750-334
   - Archived data-sheet copy consulted for terminal/LED identification: https://static6.arrow.com/aropdfconversion/71fe21463ab2a87adc7d05ec8e502d3cc184bd4f/wago750334en.pdf
-  - LED indications must be interpreted against the actual bus topology and the exact module variant. The app deliberately labels the red RD state on the final ring node as specific to the user's documented cell, not a universal rule.
+  - LED indications must be interpreted against the actual bus topology and exact module variant. The app does not assign a universal normal/fault meaning to RD color; use the matching 750-334 manual and master diagnostics.
 
 ## SKS / Q8 family
 
@@ -49,6 +49,8 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
 - **KUKA System Software — Error Messages / Troubleshooting, issued 10.10.2004, version 01.** Used to check the wording of messages 106 (PERFORM MASTERING), 1355 (DEADMAN SWITCH REQUIRED), 1356 (START KEY REQUIRED), 1350 (BCO REACHED), 1351 (DRIFT COMPENSATION ABORTED), 220 (DRIVES CONTACTOR OFF, INTERMEDIATE CIRCUIT LOADED) and 284 (low accumulator voltage during last buffering). This is an older KSS reference; verify each message against the controller's actual KSS version and full message text.
   - Reference copy: https://www.hgpauction.com/wp-content/uploads/2017/02/KR-C-Error-Messages-Troubleshooting.pdf
   - Additional copy for message 220 and intermediate-circuit discharge warning: https://robot.zaab.org/wp-content/uploads/2014/04/KR-C-Error-Messages-Troubleshooting.pdf
+- **KUKA KRC System Messages — message 1058 (SAK travel with START-Plus required).** Used only to distinguish this message from 1356, which is START KEY REQUIRED in the KSS error-message reference. Confirm the exact KSS generation and message text before operating.
+  - Reference copy: https://de.scribd.com/document/703187308/KRC-Systemmeldungen
 - **KUKA KR C2 edition05 Operating Instructions, version 3.3, issued 11.07.2007.** Use the matching controller/robot documentation for the actual battery and maintenance procedure; battery type, voltage thresholds and replacement method must not be generalized across cabinet variants.
   - Reference copy: https://manuals.plus/m/c2454a53453416960fbe8b3f01e64a3095358fbcf55b855b4d48f3ae35c59416.pdf
 - **WAGO 750-334 Fieldbus Coupler INTERBUS, fibre-optic connection.** WAGO's product/documentation index identifies the 750-334 as an INTERBUS fibre-optic coupler. The archived data sheet lists the front-panel LED names and colors, but does not establish that a particular RD color means a normal final-ring-node state. Diagnose LED behavior using the specific 750-334 manual, ring topology and master diagnostics.
