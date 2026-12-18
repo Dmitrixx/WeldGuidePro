@@ -146,6 +146,9 @@ fun CalculatorScreen(
             label = { Text("Диаметр проволоки, мм") },
             modifier = Modifier.fillMaxWidth()
         )
+        if (calculatorInputError.isNotBlank()) {
+            Text(calculatorInputError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
