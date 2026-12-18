@@ -40,6 +40,18 @@ fun CalculatorScreen(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Умный калькулятор", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary)
+        Spacer(Modifier.height(8.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Только ориентировочная оценка — не WPS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Ток, напряжение, скорость, газ, подогрев и t8/5 рассчитываются упрощёнными эвристиками. Их нельзя переносить на реальный пост как готовый режим. Настройки выбирают по действующей квалифицированной WPS, материалу/проволоке/газу и документации источника; индикатор риска не является вероятностью дефекта.",
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontSize = 12.sp
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
