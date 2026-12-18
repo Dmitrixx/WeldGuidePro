@@ -35,6 +35,9 @@ jobs:
           test -d "$SOURCE_ROOT"
           find "$SOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
             relative_path="${source_file#"$SOURCE_ROOT"/}"
+          case "$relative_path" in
+            assets/simulator/*|java/com/weldguide/pro/SimulatorActivity.kt) continue ;;
+          esac
             destination="$GITHUB_WORKSPACE/app/src/main/$relative_path"
             if [ ! -f "$destination" ]; then
               mkdir -p "$(dirname "$destination")"
@@ -82,30 +85,12 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Validate offline KCP2 simulator
+      - name: Ensure simulator and training assets are excluded
         shell: bash
         run: |
           set -euo pipefail
-          node --check simulator/robot-profiles.js
-          node --check simulator/robot-kinematics.js
-          node --check simulator/app.js
-          node --check simulator/upgrade-v3.js
-          node simulator/tests/kinematics.test.js
-          node simulator/tests/lesson-library.test.js
-          test -f simulator/index.html
-          test -f simulator/style.css
-          test "$(find simulator/assets/lessons -maxdepth 1 -name '*.svg' | wc -l)" -eq 11
-
-      - name: Bundle offline KCP2 simulator assets
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p app/src/main/assets/simulator
-          cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
-          mkdir -p app/src/main/assets/simulator/assets/lessons
-          cp simulator/assets/lessons/*.svg app/src/main/assets/simulator/assets/lessons/
-          test -s app/src/main/assets/simulator/index.html
-          test "$(find app/src/main/assets/simulator/assets/lessons -maxdepth 1 -name '*.svg' | wc -l)" -eq 11
+          test ! -e app/src/main/assets/simulator
+          test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
 
       - name: Prepare release signing
         shell: bash
@@ -169,7 +154,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Create draft GitHub Release with signed APK and AAB
+      - name: Publish verified GitHub Release with signed APK and AAB
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -179,9 +164,9 @@ jobs:
           AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           CHECKSUM="app/build/outputs/release-sha256.txt"
           test -s "$APK" && test -s "$AAB" && test -s "$CHECKSUM"
-          TAG="v1.7.2"
-          TITLE="WeldGuidePro 1.7.2 — signed Android Release"
-          NOTES="WeldGuidePro 1.7.2 offline reference update. Signed Release APK and Android App Bundle; APK and AAB signatures were verified and SHA-256 checksums generated."
+          TAG="v1.7.3"
+          TITLE="WeldGuidePro 1.7.3 — reference-only Android Release"
+          NOTES="WeldGuidePro 1.7.3 reference-only update. Robot simulator and training/progress modes removed. Signed Release APK and Android App Bundle; APK and AAB signatures verified and SHA-256 checksums generated."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$AAB" "$CHECKSUM" --clobber
           else

@@ -41,6 +41,9 @@ jobs:
           test -d "$SOURCE_ROOT"
           find "$SOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
             relative_path="${source_file#"$SOURCE_ROOT"/}"
+          case "$relative_path" in
+            assets/simulator/*|java/com/weldguide/pro/SimulatorActivity.kt) continue ;;
+          esac
             destination="$GITHUB_WORKSPACE/app/src/main/$relative_path"
             if [ ! -f "$destination" ]; then
               mkdir -p "$(dirname "$destination")"
@@ -84,15 +87,12 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Bundle offline KCP2 simulator assets
+      - name: Ensure simulator and training assets are excluded
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p app/src/main/assets/simulator
-          cp simulator/index.html simulator/style.css simulator/robot-profiles.js simulator/robot-kinematics.js simulator/app.js simulator/upgrade-v3.js app/src/main/assets/simulator/
-          mkdir -p app/src/main/assets/simulator/assets/lessons
-          cp simulator/assets/lessons/*.svg app/src/main/assets/simulator/assets/lessons/
-          test -s app/src/main/assets/simulator/index.html
+          test ! -e app/src/main/assets/simulator
+          test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
 
       - name: Create temporary validation signing key
         shell: bash

@@ -28,8 +28,8 @@ fun SettingsScreen(
     val minTouch = if (settings.gloveMode) 56.dp else 48.dp
     val context = LocalContext.current
     val versionName = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.7.1"
-    } catch (_: Exception) { "1.7.1" }
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.7.3"
+    } catch (_: Exception) { "1.7.3" }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(color = BgPanel, shadowElevation = 2.dp) {

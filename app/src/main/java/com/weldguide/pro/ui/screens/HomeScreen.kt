@@ -40,8 +40,7 @@ fun HomeScreen(
     settings: AppSettings,
     onProcedureClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    onCalculatorClick: () -> Unit,
-    onSimulatorClick: () -> Unit
+    onCalculatorClick: () -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("all") }
@@ -83,9 +82,6 @@ fun HomeScreen(
                 Text("Справочник KUKA KR C2 • SKS Q8p", color = KukaOrange, fontSize = (11 * textScale).sp, fontWeight = FontWeight.Medium)
             }
             Row {
-                TextButton(onClick = onSimulatorClick, modifier = Modifier.heightIn(min = minTouch)) {
-                    Text("KCP2", color = KukaOrange, fontWeight = FontWeight.SemiBold)
-                }
                 IconButton(onClick = onCalculatorClick, modifier = Modifier.size(minTouch)) {
                     Icon(Icons.Rounded.Calculate, "Калькулятор и диагностика", tint = KukaOrange)
                 }
