@@ -138,6 +138,14 @@ jobs:
           jarsigner -verify "$AAB"
           echo "Release APK and AAB built and verified with an ephemeral PR-only key."
 
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: weldguide-pro-release-apk-validation
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Remove temporary signing material
         if: always()
         run: rm -f keystore.properties "$RUNNER_TEMP/weldguide-pr-validation.jks"
