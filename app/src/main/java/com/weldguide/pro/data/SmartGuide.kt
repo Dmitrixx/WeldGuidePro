@@ -41,7 +41,8 @@ object SmartGuide {
         val multiPass: Boolean,
         val depositionRate: Double, // kg/h approx
         val insights: List<String>,
-        val predictedDefects: List<String>
+        val predictedDefects: List<String>,
+        val efficiencyFactor: Double = 0.78
     )
 
     data class CalcEntry(
@@ -207,17 +208,21 @@ object SmartGuide {
             multiPass = multiPass,
             depositionRate = depRounded,
             insights = insights,
-            predictedDefects = defects
+            predictedDefects = defects,
+            efficiencyFactor = efficiency
         )
     }
 
     fun optimizeRecommendation(rec: Recommendation): Recommendation {
         val newCurrent = (rec.current * 0.85).toInt()
         val newSpeed = (rec.travelSpeed * 1.15).toInt()
-        val efficiency = 0.78
+        val efficiency = rec.efficiencyFactor.coerceIn(0.1, 1.0)
         val newHi = ((rec.voltage * newCurrent * 60.0) / (newSpeed * 1000.0)) * efficiency
         val newHiR = (newHi * 100).roundToInt() / 100.0
-        val newT85 = (rec.t85 * (newHiR / rec.hi.coerceAtLeast(0.1))).coerceIn(1.2, 55.0)
+        // In this simplified model t8/5 is inversely proportional to heat input.
+        val newT85 = (rec.t85 * (rec.hi.coerceAtLeast(0.1) / newHiR.coerceAtLeast(0.1))).coerceIn(1.5, 50.0)
+        val newWireFeed = rec.wireFeedSpeed * 0.85
+        val newDeposition = rec.depositionRate * 0.85
         // This heuristic is not a validated probability model; do not claim risk reduction from this scenario.
         val newRisk = rec.risk
 
@@ -226,6 +231,8 @@ object SmartGuide {
             travelSpeed = newSpeed,
             hi = newHiR,
             t85 = (newT85 * 10).roundToInt() / 10.0,
+            wireFeedSpeed = (newWireFeed * 10).roundToInt() / 10.0,
+            depositionRate = (newDeposition * 100).roundToInt() / 100.0,
             risk = newRisk,
             insights = rec.insights + "Условный сценарий: ток ↓15%, скорость ↑15%; это не подтверждённый способ снизить риск и не замена WPS."
         )
