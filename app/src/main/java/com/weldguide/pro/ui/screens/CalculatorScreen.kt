@@ -153,11 +153,17 @@ fun CalculatorScreen(
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                val t = thickness.toDoubleOrNull() ?: 5.0
-                val wd = wireDia.toDoubleOrNull() ?: 1.2
-                result = SmartGuide.recommendParameters(materialId, t, process, position, joint, wd)
-                result?.let { r ->
-                    onAddHistory(SmartGuide.CalcEntry(LocalDateTime.now(), materialId, t, process, r.hi, r.risk))
+                val t = thickness.replace(',', '.').toDoubleOrNull()
+                val wd = wireDia.replace(',', '.').toDoubleOrNull()
+                if (t == null || t !in 1.0..40.0 || wd == null || wd !in 0.8..2.4) {
+                    calculatorInputError = "Введите толщину от 1 до 40 мм и диаметр проволоки от 0,8 до 2,4 мм."
+                    result = null
+                } else {
+                    calculatorInputError = ""
+                    result = SmartGuide.recommendParameters(materialId, t, process, position, joint, wd)
+                    result?.let { r ->
+                        onAddHistory(SmartGuide.CalcEntry(LocalDateTime.now(), materialId, t, process, r.hi, r.risk))
+                    }
                 }
             }) { Text("Рассчитать") }
 
