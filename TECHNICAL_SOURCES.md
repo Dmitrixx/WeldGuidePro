@@ -58,3 +58,21 @@ This file records the sources used when expanding the KUKA KR C2 / KSS 5.5, WAGO
   - Product entry: https://www.wago.com/750-334
   - Data sheet copy: https://static6.arrow.com/aropdfconversion/71fe21463ab2a87adc7d05ec8e502d3cc184bd4f/wago750334en.pdf
 
+
+
+## KRL point teaching and ArcTech welding-program examples
+
+- **KUKA System Software 5.5 — Operating and Programming Instructions.** Used for the KSS 5.5 motion-programming workflow: insert PTP/LIN motion through the Commands menu; reteach an existing PTP/LIN position through Change → Touch Up; teach CIRC using an auxiliary point and an end point (Teach Aux / Teach End). The copy consulted is hosted by a third party; use the manual supplied for the installed controller and language/version.
+  - Reference copy: https://manualzz.com/doc/25648379/kuka-kss-5.5-robot-system-software-operating-and-programming
+- **KUKA.ArcTech Analog Pro R1.2, KR C2, KSS 5.3–5.6, issued 14.02.2011.** Used to distinguish ARC ON, ARC SWITCH and ARC OFF, exact start/end positioning, the LIN/CIRC welding sections, and mechanical-weaving orientation/amplitude semantics. The copy consulted is hosted by a third party; confirm the installed option/version and its matching manual before using any Inline Form.
+  - Reference copy: https://studylib.net/doc/27576996/arctechanalog-pro-12-en
+- **KUKA ArcTech product overview.** Manufacturer overview used only for the general distinction between ArcTech packages and supported process functions. It is not a substitute for the version-specific KR C2 manual.
+  - Official KUKA page: https://www.kuka.com/en-us/products/robotics-systems/software/application-software/kuka_arctech
+
+## Applicability of the practical welding masterclass
+
+- The new masterclass is a programming/teaching example for KUKA KR C2/KSS 5.5 and the project context SKS Q8p. It explains point creation and program structure; it does not contain an approved robot program or a qualified WPS.
+- ArcTech Analog and ArcTech Digital are not interchangeable. Inline Form names, generated KRL/DAT data, parameter fields, handshake signals and end-cycle behavior must be checked against the installed package and configured source interface.
+- Ordinary KRL examples use a generic Welding On/Off structure. OUT 25 is mentioned only as a project-specific example and must be confirmed against the actual electrical drawing and I/O monitor. The numeric address is not universal.
+- Welding values, seam dimensions, crater/burn-back/postflow settings, weave amplitude/length, multi-pass offsets and interpass limits must come from the approved WPS, the actual source configuration and a verified test coupon. The app does not prescribe universal production values.
+- A standard digital output or a user SPS routine is not a safety function and does not replace the robot/source safety design, emergency stop, enabling switch or protective interlocks.
