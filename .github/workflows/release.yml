@@ -122,7 +122,7 @@ jobs:
           } > keystore.properties
           chmod 600 keystore.properties
 
-      - name: Build signed release APK and App Bundle
+      - name: Build signed Release APK only
         shell: bash
         run: |
           set -euo pipefail
@@ -130,52 +130,46 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
           if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
             chmod +x gradlew
-            bash gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+            bash gradlew assembleRelease --no-daemon --stacktrace
           else
-            gradle assembleRelease bundleRelease --no-daemon --stacktrace
+            gradle assembleRelease --no-daemon --stacktrace
           fi
 
-      - name: Verify signatures and calculate checksums
+      - name: Verify permanent Release APK signature and checksum
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           test -n "$APK" && test -s "$APK"
-          test -n "$AAB" && test -s "$AAB"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
-          jarsigner -verify "$AAB"
-          sha256sum "$APK" "$AAB" | tee app/build/outputs/release-sha256.txt
+          sha256sum "$APK" | tee app/build/outputs/release-sha256.txt
 
-      - name: Upload signed release artifacts to Actions (best effort)
+      - name: Upload signed Release APK to Actions
         uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
-          name: WeldGuidePro-signed-release
+          name: WeldGuidePro-signed-release-apk
           path: |
             app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
             app/build/outputs/release-sha256.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish verified GitHub Release with signed APK and AAB
+      - name: Publish verified GitHub Release with signed APK only
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           CHECKSUM="app/build/outputs/release-sha256.txt"
-          test -s "$APK" && test -s "$AAB" && test -s "$CHECKSUM"
+          test -s "$APK" && test -s "$CHECKSUM"
           TAG="v1.7.4"
           TITLE="WeldGuidePro 1.7.4 — complete v6 reference update"
-          NOTES="WeldGuidePro 1.7.4 final reference-only update. Integrates all 50 procedures and photos/diagrams from the v6 source archive, retains the reference-first app shell, removes simulator/training modes, and includes the KUKA diagnostic and welding-calculator corrections. Signed Release APK and Android App Bundle; APK and AAB signatures verified and SHA-256 checksums generated."
+          NOTES="WeldGuidePro 1.7.4 final reference-only update. Integrates all 50 procedures and photos/diagrams from the v6 source archive, retains the reference-first app shell, removes simulator/training modes, and includes the KUKA diagnostic and welding-calculator corrections. This release contains the permanently signed Release APK only; the APK signature is verified and its SHA-256 checksum is attached."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$AAB" "$CHECKSUM" --clobber
+            gh release upload "$TAG" "$APK" "$CHECKSUM" --clobber
           else
-            gh release create "$TAG" "$APK" "$AAB" "$CHECKSUM" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
+            gh release create "$TAG" "$APK" "$CHECKSUM" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"
           fi
           gh release edit "$TAG" --draft=false
 
