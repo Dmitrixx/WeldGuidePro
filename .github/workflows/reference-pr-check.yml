@@ -24,31 +24,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: List v6 archive content and key project metadata
+      - name: Compare v6 project sources with tracked app files
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import pathlib, zipfile
+          import hashlib, pathlib, re, zipfile
           archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
-          print(f"ARCHIVE={archive} EXISTS={archive.is_file()} SIZE={archive.stat().st_size if archive.exists() else 0}")
           with zipfile.ZipFile(archive) as z:
               names = [n for n in z.namelist() if not n.endswith("/")]
-              print(f"TOTAL_FILES={len(names)}")
-              prefixes = sorted({n.split("/")[0] for n in names if "/" in n})
-              print("ROOTS=" + ", ".join(prefixes))
               src = [n for n in names if "/app/src/main/" in n or n.startswith("app/src/main/")]
-              print(f"APP_MAIN_FILES={len(src)}")
+              print(f"V6_TOTAL_FILES={len(names)} V6_APP_MAIN_FILES={len(src)}")
+              print("V6_MISSING_LAUNCHER_ICONS=" + str(not any("/mipmap-" in n and "ic_launcher" in n for n in src)))
               for n in src:
-                  print("APP_FILE " + n)
-              for n in names:
-                  low=n.lower()
-                  if low.endswith(("app/build.gradle.kts","app/build.gradle","app/src/main/androidmanifest.xml","build.gradle.kts","settings.gradle.kts")):
-                      print(f"--- META {n} ---")
-                      try: print(z.read(n).decode("utf-8")[:12000])
-                      except UnicodeDecodeError: print("[binary]")
-              print("ARCHIVE_SOURCES=" + ", ".join(n for n in names if n.lower().endswith((".zip",".7z",".rar"))))
+                  if "/assets/simulator/" in n or n.endswith("/SimulatorActivity.kt"):
+                      print("EXCLUDED_SIMULATOR " + n)
+                      continue
+                  relative = n.split("/app/src/main/",1)[1] if "/app/src/main/" in n else n.split("app/src/main/",1)[1]
+                  current = pathlib.Path("app/src/main") / relative
+                  data = z.read(n)
+                  state = "MISSING" if not current.exists() else ("MATCH" if current.read_bytes()==data else "DIFF")
+                  if relative.endswith((".kt",".xml")) or state != "MATCH":
+                      print(f"COMPARE {state} {relative} v6_bytes={len(data)}")
+                  if relative.endswith("/Procedures.kt"):
+                      text = data.decode("utf-8")
+                      pairs = re.findall(r'Procedure\\(\\s*id\\s*=\\s*"([^"]+)".*?title\\s*=\\s*"([^"]+)"', text, re.S)
+                      print(f"V6_PROCEDURE_COUNT={len(pairs)}")
+                      for pid,title in pairs:
+                          print(f"V6_PROCEDURE {pid} | {title}")
           PY
+
 
   release-only:
     if: false
