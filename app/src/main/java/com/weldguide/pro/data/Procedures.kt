@@ -29,14 +29,10 @@ data class Procedure(
 )
 
 val allProcedures = listOf(
-
-    // ═══════════════════════════════════════
-    // ПУЛЬТ
-    // ═══════════════════════════════════════
     Procedure(
         id = "kcp-overview",
         title = "Обзор пульта KCP",
-        subtitle = "Передний и задний вид • Все элементы",
+        subtitle = "Проверка меню и конфигурации ArcTech на KR C2; диагностика TPA20 без универсального редактирования CUSTOM.DAT",
         icon = "📱",
         category = "interface",
         steps = listOf(
@@ -114,7 +110,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "keypad-numpad",
         title = "Клавиатура и NumPad",
@@ -177,7 +172,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "mode-switch",
         title = "Переключатель режимов",
@@ -218,7 +212,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "hmi-keys",
         title = "Клавиши KUKA.HMI",
@@ -272,7 +265,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "statusbar",
         title = "Строка состояния",
@@ -319,10 +311,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    // ═══════════════════════════════════════
-    // КАБЕЛИ / ПОДКЛЮЧЕНИЕ
-    // ═══════════════════════════════════════
     Procedure(
         id = "cables",
         title = "Кабели и разъёмы",
@@ -373,7 +361,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "kcp-connect",
         title = "Подключение KCP (hot-plug)",
@@ -426,10 +413,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    // ═══════════════════════════════════════
-    // ИНСТРУМЕНТ / ВВОД В ЭКСПЛ.
-    // ═══════════════════════════════════════
     Procedure(
         id = "optics",
         title = "Оптика и сварочный инструмент",
@@ -462,7 +445,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "mastering",
         title = "Мастеринг осей",
@@ -537,7 +519,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "load-data",
         title = "Данные нагрузки (Load)",
@@ -572,7 +553,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "tool-calib",
         title = "Калибровка инструмента",
@@ -624,8 +604,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-
     Procedure(
         id = "power-on",
         title = "Включение шкафа и первый запуск",
@@ -697,7 +675,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "machine-rdc",
         title = "Machine data и RDC",
@@ -760,8 +737,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-
     Procedure(
         id = "emt-axes",
         title = "EMT по осям A1–A6",
@@ -844,7 +819,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "base-calib",
         title = "Калибровка Base / Frame",
@@ -893,238 +867,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-
-
-    Procedure(
-        id = "examples-pendant",
-        title = "Примеры на пульте с фото",
-        subtitle = "Реальные экраны KCP • пошаговые сценарии",
-        icon = "📷",
-        category = "interface",
-        steps = listOf(
-            Step(
-                title = "Фото: пульт целиком",
-                text = "Ориентир для всех примеров ниже — передняя панель KCP.",
-                imageRes = R.drawable.photo_kcp_front_full,
-                caption = "Руководство KSS 5.5 • вид спереди",
-                legend = listOf(
-                    LegendItem("E-STOP", "Справа сверху", "Красный гриб"),
-                    LegendItem("Режим", "Слева сверху", "T1 / T2 / AUT"),
-                    LegendItem("Start/STOP", "Слева снизу", "Запуск программы"),
-                    LegendItem("Softkeys", "Под экраном", "Контекст и технология")
-                ),
-                checks = listOf("Сверил со своим пультом")
-            ),
-            Step(
-                title = "Фото: задняя сторона (enabling)",
-                text = "Пример: перед любым движением в T1 — enabling в центре.",
-                imageRes = R.drawable.photo_kcp_rear_full,
-                caption = "Задний вид KCP • enabling",
-                msgType = "danger",
-                msgText = "Отпущенный enabling = движения нет. Паника = стоп.",
-                legend = listOf(
-                    LegendItem("Центр", "Разрешение", "Держать при движении"),
-                    LegendItem("Start сзади", "Дубль", "Удобно при удержании")
-                ),
-                checks = listOf("Проверил хват enabling")
-            ),
-            Step(
-                title = "Фото: softkeys и status keys",
-                text = "Пример: смена override и вызов меню технологии — правые/левые status и нижние softkeys.",
-                imageRes = R.drawable.photo_hmi_softkeys,
-                caption = "Status keys • Menu • Softkeys",
-                legend = listOf(
-                    LegendItem("Status", "Сбоку", "Override, jog mode"),
-                    LegendItem("Menu", "Иконки меню", "Активное окно"),
-                    LegendItem("Softkeys", "Снизу", "OK / Technology / Arc")
-                ),
-                checks = listOf("Нашёл, где крутить override")
-            ),
-            Step(
-                title = "Фото: окна HMI",
-                text = "Пример: программа в главном окне, ошибка газа — в окне сообщений.",
-                imageRes = R.drawable.photo_hmi_windows,
-                caption = "Главное / сообщения / опции",
-                legend = listOf(
-                    LegendItem("1", "Программа", "Строки LIN/CIRC"),
-                    LegendItem("2", "Сообщения", "Acknowledge"),
-                    LegendItem("3", "Опции", "Tool, Base, Tech")
-                ),
-                checks = listOf("Умею переключить окно сообщений")
-            ),
-            Step(
-                title = "Фото: строка состояния",
-                text = "Пример диагностики «не едет»: смотрим I/O (приводы), S (интерпретатор), R (программа), режим, override.",
-                imageRes = R.drawable.photo_status_bar,
-                caption = "Status bar KUKA.HMI",
-                legend = listOf(
-                    LegendItem("I/O", "Приводы", "Зелёный = готовы"),
-                    LegendItem("S", "Submit", "Зелёный = бежит"),
-                    LegendItem("R", "Program", "Выбрана / стоп / конец"),
-                    LegendItem("%", "Override", "Скорость")
-                ),
-                checks = listOf("Прочитал status bar на фото")
-            ),
-            Step(
-                title = "Фото: режимы работы",
-                text = "Пример: отладка шва только в T1; серия — AUT после проверки.",
-                imageRes = R.drawable.photo_modes_page,
-                caption = "Переключатель режимов",
-                legend = listOf(
-                    LegendItem("T1", "Отладка", "Enabling обязателен"),
-                    LegendItem("AUT", "Серия", "После dry-run")
-                ),
-                checks = listOf("Не путаю T1 и AUT")
-            )
-        )
-    ),
-
-    Procedure(
-        id = "examples-weld-scenarios",
-        title = "Примеры сварочных задач",
-        subtitle = "Прихватка • прерывистый • отладка на KCP",
-        icon = "🛠️",
-        category = "welding",
-        steps = listOf(
-            Step(
-                title = "Сценарий: отладка шва на пульте",
-                text = "Полная цепочка от T1 до softkey технологии — повторите на своём KCP.",
-                imageRes = R.drawable.weld_debug_steps,
-                caption = "8 шагов отладки на KCP",
-                msgType = "info",
-                msgText = "Сверяйте каждый шаг с фото пульта в соседних процедурах.",
-                legend = listOf(
-                    LegendItem("1–2", "T1 + Drives", "Безопасный режим"),
-                    LegendItem("3–4", "SRC + строка", "Встать на шов"),
-                    LegendItem("5–6", "Override + Start", "Медленный шаг"),
-                    LegendItem("7–8", "STOP + Tech", "Правка и параметры")
-                ),
-                checks = listOf("Прошёл цепочку на тренажёре или роботе")
-            ),
-            Step(
-                title = "Пример: прихватка (tack)",
-                text = "Короткие швы по контуру, чтобы зафиксировать детали перед основным проходом.",
-                imageRes = R.drawable.weld_tack,
-                caption = "Схема прихваток вдоль стыка",
-                legend = listOf(
-                    LegendItem("Tack", "0.3–1 с", "Короткая дуга"),
-                    LegendItem("Шаг", "Равномерно", "По длине стыка"),
-                    LegendItem("SRC", "Несколько LIN", "Или одна с паузами")
-                ),
-                checks = listOf("Понимаю отличие прихватки от основного шва")
-            ),
-            Step(
-                title = "Пример: прерывистый шов",
-                text = "Чередование участка сварки и паузы — меньше поводки на тонком металле.",
-                imageRes = R.drawable.weld_stitch,
-                caption = "Шов – пауза – шов",
-                legend = listOf(
-                    LegendItem("Длина", "мм шва", "В технологии или таймерах"),
-                    LegendItem("Пауза", "мм / с", "Остывание"),
-                    LegendItem("Повтор", "Вдоль P1–P2", "До конца стыка")
-                ),
-                checks = listOf("Могу задать шаг прерывистого шва")
-            ),
-            Step(
-                title = "Пример: прямой шов на образце",
-                text = "P1 и P2 на пластине → LIN → газ → короткий ток → осмотр катета.",
-                imageRes = R.drawable.weld_line,
-                caption = "Прямой шов — схема",
-                legend = listOf(
-                    LegendItem("1", "TCP", "На поверхность"),
-                    LegendItem("2", "LIN", "V = 5–15 мм/с старт"),
-                    LegendItem("3", "Осмотр", "Катет, поры, брызги")
-                ),
-                checks = listOf("Есть план пробного прямого шва")
-            ),
-            Step(
-                title = "Пример: круг на фланце",
-                text = "CIRC с aux → перекрытие → постоянный вылет проволоки.",
-                imageRes = R.drawable.weld_circle,
-                caption = "Круговой шов — схема",
-                legend = listOf(
-                    LegendItem("1", "Плоскость", "Base фланца"),
-                    LegendItem("2", "Aux", "90° на окружности"),
-                    LegendItem("3", "Перекрытие", "5–15°")
-                ),
-                checks = listOf("Продумал aux и перекрытие")
-            ),
-            Step(
-                title = "Фото пульта при отладке",
-                text = "Держите фото перед собой: Start слева, softkeys снизу, E-STOP справа.",
-                imageRes = R.drawable.photo_kcp_front_full,
-                caption = "KCP — опорное фото для примеров",
-                checks = listOf("Могу показать пальцем Start и softkeys")
-            )
-        )
-    ),
-
-    Procedure(
-        id = "examples-commissioning",
-        title = "Примеры ввода в эксплуатацию",
-        subtitle = "Табличка • метки • EMT • фото",
-        icon = "📋",
-        category = "commissioning",
-        steps = listOf(
-            Step(
-                title = "Пример: сверка machine data",
-                text = "Откройте Настройка > Данные робота и сравните с табличкой на базе.",
-                imageRes = R.drawable.photo_rating_plate,
-                caption = "Рейтинговая пластина / machine data",
-                msgType = "danger",
-                msgText = "Несовпадение MADA — робот не двигать.",
-                legend = listOf(
-                    LegendItem("HMI", "Имя machine data", "В окне"),
-                    LegendItem("Табличка", "\$TRAFONAME", "На роботе"),
-                    LegendItem("CD", "Версия MADA", "Как у KSS")
-                ),
-                checks = listOf("Сверил имя data с табличкой")
-            ),
-            Step(
-                title = "Пример: выставить метки A1–A6",
-                text = "В T1, axis jog: совместите риски мастеринга, начиная с A1.",
-                imageRes = R.drawable.photo_master_marks,
-                caption = "Метки освоения на манипуляторе",
-                legend = listOf(
-                    LegendItem("A1", "Низ", "Первой"),
-                    LegendItem("A2–A3", "Рука", "По порядку"),
-                    LegendItem("A4–A6", "Кисть", "Следить за энергоподводом")
-                ),
-                checks = listOf("Знаю, как выглядят метки")
-            ),
-            Step(
-                title = "Пример: установка EMT",
-                text = "Картридж → EMT без кабеля → кабель → X32. На фото — внешний вид EMT.",
-                imageRes = R.drawable.photo_emt,
-                caption = "Electronic Measuring Tool",
-                msgType = "warning",
-                msgText = "Снятие строго: кабель, затем EMT.",
-                legend = listOf(
-                    LegendItem("1", "Картридж", "На оси из окна HMI"),
-                    LegendItem("2", "EMT", "Вкрутить"),
-                    LegendItem("3", "X32", "Сигнал"),
-                    LegendItem("4", "Master+Start", "Enabling")
-                ),
-                checks = listOf("Повторил порядок EMT вслух")
-            ),
-            Step(
-                title = "Пример: hot-plug KCP",
-                text = "Снятие пульта: Request ≥1 с → отключить за 60 с → убрать из зоны.",
-                imageRes = R.drawable.photo_kcp_hotplug,
-                caption = "Соединитель KCP • LED и Request",
-                msgType = "danger",
-                msgText = "Без Request = E-STOP. Нужен внешний E-STOP на X11.",
-                legend = listOf(
-                    LegendItem("Request", "Зелёный", "Мигание"),
-                    LegendItem("60 с", "Окно", "Отсоединить"),
-                    LegendItem("Хранение", "Вне зоны", "Не перепутать E-STOP")
-                ),
-                checks = listOf("Знаю процедуру Request")
-            )
-        )
-    ),
-
     Procedure(
         id = "weld-prep-pendant",
         title = "Подготовка к сварке на пульте",
@@ -1198,103 +940,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    Procedure(
-        id = "weld-line",
-        title = "Сварка по прямой",
-        subtitle = "LIN / SLIN • две точки • скорость",
-        icon = "➖",
-        category = "welding",
-        steps = listOf(
-            Step(
-                title = "Схема прямого шва",
-                text = "Две точки: старт и конец. Движение LIN (или SLIN) с постоянной скоростью вдоль линии.",
-                imageRes = R.drawable.weld_line,
-                caption = "Схема: прямой шов P1 → P2",
-                legend = listOf(
-                    LegendItem("P1", "Старт", "Начало катета / точки зажигания"),
-                    LegendItem("P2", "Конец", "Гашение / вывод"),
-                    LegendItem("V", "Скорость", "мм/с в инструкции LIN")
-                ),
-                checks = listOf("Понимаю P1–P2 и LIN")
-            ),
-            Step(
-                title = "Пример на пульте",
-                text = "Подвести TCP к P1 (Space Mouse) → записать точку → к P2 → записать → вставить технологию между точками.",
-                imageRes = R.drawable.weld_pendant_map,
-                caption = "Используйте Start пошагово на малом override",
-                msgType = "warning",
-                msgText = "Первый проход — dry-run без дуги или с минимальным током на образце.",
-                legend = listOf(
-                    LegendItem("1", "Touch-up P1", "Точка начала"),
-                    LegendItem("2", "Touch-up P2", "Точка конца"),
-                    LegendItem("3", "LIN P1 P2", "Команда в SRC"),
-                    LegendItem("4", "ArcOn/Off", "По технологии пакета"),
-                    LegendItem("5", "T1 Start", "Проверка траектории")
-                ),
-                checks = listOf("Есть LIN между двумя точками")
-            ),
-            Step(
-                title = "Типовые ошибки",
-                text = "Слишком высокая скорость, неверный TCP, Base сдвинут, газ не открыт.",
-                legend = listOf(
-                    LegendItem("1", "Скорость", "Уменьшить V"),
-                    LegendItem("2", "TCP", "Перекалибровать"),
-                    LegendItem("3", "Газ", "Расход и клапан"),
-                    LegendItem("4", "Угол", "Ориентация горелки ABC")
-                ),
-                checks = listOf("Проверил TCP и газ перед швом")
-            )
-        )
-    ),
-
-    Procedure(
-        id = "weld-circle",
-        title = "Сварка по кругу",
-        subtitle = "CIRC • вспомогательная точка • полный оборот",
-        icon = "⭕",
-        category = "welding",
-        steps = listOf(
-            Step(
-                title = "Схема круга",
-                text = "CIRC: старт P1, вспомогательная точка на дуге, конец P2 (для полной окружности P2 ≈ P1 с корректной aux).",
-                imageRes = R.drawable.weld_circle,
-                caption = "Схема: CIRC P1 – aux – P2",
-                legend = listOf(
-                    LegendItem("P1", "Старт", "На окружности"),
-                    LegendItem("C/Aux", "Вспомогательная", "Задаёт плоскость и радиус"),
-                    LegendItem("P2", "Конец", "Доля дуги или полный круг")
-                ),
-                checks = listOf("Понимаю роль вспомогательной точки")
-            ),
-            Step(
-                title = "Пример: кольцевой шов фланца",
-                text = "Подвод к точке на окружности → CIRC с aux на 90° → замкнуть шов → перекрытие 5–15° по технологии.",
-                msgType = "info",
-                msgText = "На круге следите за ориентацией горелки (toolbar / angle), чтобы катет был равномерным.",
-                legend = listOf(
-                    LegendItem("1", "Центр", "Известен из чертежа / Base"),
-                    LegendItem("2", "Радиус", "Через aux или расчёт"),
-                    LegendItem("3", "Перекрытие", "Не рвать дугу на стыке"),
-                    LegendItem("4", "T1", "Медленный круг без детали")
-                ),
-                checks = listOf("Прогнал круг в T1 без столкновений")
-            ),
-            Step(
-                title = "На пульте",
-                text = "Пошаговый Start; при уводе с траектории — STOP, коррекция точки, снова с enabling.",
-                imageRes = R.drawable.ref_kcp_front,
-                caption = "Start / STOP / Space Mouse для подвода",
-                legend = listOf(
-                    LegendItem("Start", "Шаг", "Один сегмент CIRC"),
-                    LegendItem("STOP", "Стоп", "При риске столкновения"),
-                    LegendItem("Override", "%", "Сначала низкий")
-                ),
-                checks = listOf("Умею остановить и продолжить сегмент")
-            )
-        )
-    ),
-
     Procedure(
         id = "weld-arc",
         title = "Сварка по дуге / радиусу",
@@ -1327,7 +972,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-weave",
         title = "Колебания (weave)",
@@ -1362,99 +1006,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    Procedure(
-        id = "weld-multipass",
-        title = "Многопроходная сварка",
-        subtitle = "Слои • смещение • порядок проходов",
-        icon = "📑",
-        category = "welding",
-        steps = listOf(
-            Step(
-                title = "Схема проходов",
-                text = "Несколько LIN/CIRC со смещением по высоте или стороне: корень → заполнение → облицовка.",
-                imageRes = R.drawable.weld_multipass,
-                caption = "Схема: проходы 1, 2, 3",
-                legend = listOf(
-                    LegendItem("1", "Корень", "Узкий, ниже ток"),
-                    LegendItem("2", "Заполнение", "Weave / шире"),
-                    LegendItem("3", "Облицовка", "Внешний вид катета")
-                ),
-                checks = listOf("Понимаю порядок слоёв")
-            ),
-            Step(
-                title = "Пример: толстый стык",
-                text = "Отдельные точки или offset base/tool на каждый проход; между проходами — контроль температуры по технологии.",
-                legend = listOf(
-                    LegendItem("1", "P1a–P2a", "Проход 1"),
-                    LegendItem("2", "Смещение", "Z или side offset"),
-                    LegendItem("3", "P1b–P2b", "Проход 2"),
-                    LegendItem("4", "Пауза", "Остывание при необходимости")
-                ),
-                checks = listOf("Есть план смещений по проходам")
-            )
-        )
-    ),
-
-    Procedure(
-        id = "weld-checklist",
-        title = "Чек-лист перед сваркой",
-        subtitle = "Газ • TCP • пробный шов • безопасность",
-        icon = "✨",
-        category = "welding",
-        steps = listOf(
-            Step(
-                title = "Механика и медиа",
-                text = "Горелка/оптика закреплена, кабели не натянуты, газ и охлаждение открыты и не текут.",
-                legend = listOf(
-                    LegendItem("1", "Фланец", "Болты, штифт ориентации"),
-                    LegendItem("2", "Газ", "Расход, утечки"),
-                    LegendItem("3", "Охлаждение", "Поток, температура"),
-                    LegendItem("4", "Провода", "Изгибы, кабель-канал")
-                ),
-                checks = listOf("Газ и охлаждение в норме", "Нет утечек")
-            ),
-            Step(
-                title = "Данные робота",
-                text = "Load data и TCP соответствуют текущей горелке; Base — текущему столу.",
-                msgType = "warning",
-                msgText = "Смена контактного наконечника/горелки без TCP = смещение шва.",
-                legend = listOf(
-                    LegendItem("Load", "Масса/ЦМ", "Актуальные"),
-                    LegendItem("TCP", "4-point", "Ошибка в допуске"),
-                    LegendItem("Base", "Стол", "Не сдвинут без переучивания"),
-                    LegendItem("Tool/Base №", "В программе", "Те же номера")
-                ),
-                checks = listOf("Load и TCP проверены")
-            ),
-            Step(
-                title = "Безопасность ячейки",
-                text = "T1 для отладки траектории; AUT только после проверки зоны, дверей и E-STOP.",
-                msgType = "danger",
-                msgText = "Пробный шов — сначала без детали или на припуске, на пониженном override.",
-                legend = listOf(
-                    LegendItem("1", "Зона", "Никого в ограждении"),
-                    LegendItem("2", "E-STOP", "KCP и внешний"),
-                    LegendItem("3", "Двери", "X11 закрыт"),
-                    LegendItem("4", "Override", "Низкий % на первом прогоне")
-                ),
-                checks = listOf("E-STOP и двери проверены")
-            ),
-            Step(
-                title = "Пробный цикл",
-                text = "Холостой прогон траектории → короткий шов → осмотр катета/провара → правка скоростей/веберовки.",
-                legend = listOf(
-                    LegendItem("1", "Dry run", "Без дуги"),
-                    LegendItem("2", "Короткий шов", "На образце"),
-                    LegendItem("3", "Визуал", "Геометрия, брызги"),
-                    LegendItem("4", "Параметры", "Ток, скорость, газ"),
-                    LegendItem("5", "Серия", "Только после стабильного результата")
-                ),
-                checks = listOf("Есть успешный пробный шов или dry-run")
-            )
-        )
-    ),
-
     Procedure(
         id = "safety-estop",
         title = "E-STOP и безопасность",
@@ -1510,10 +1061,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    // ═══════════════════════════════════════
-    // НАСТРОЙКА И ДИАГНОСТИКА KR C2 (KR2210) + SKS Q8p
-    // ═══════════════════════════════════════
     Procedure(
         id = "krc2-power-setup",
         title = "Питание KR C2, стабилизатор и АКБ",
@@ -1548,7 +1095,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "manual-mastering-kcp2",
         title = "Ручная юстировка осей (0 часы) на KCP2",
@@ -1594,7 +1140,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "interbus-wago-diag",
         title = "Шина INTERBUS и модуль WAGO 750-334",
@@ -1632,7 +1177,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "krc2-io-map",
         title = "Карта сигналов E/A: KRC2 ↔ SKS Q8p",
@@ -1674,7 +1218,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "sks-q8p-setup",
         title = "Настройка источника SKS / Leipold Q8p",
@@ -1710,7 +1253,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-src-out25",
         title = "WELD.SRC: OUT 25, скорости и защита от прожога",
@@ -1760,7 +1302,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "krc2-errors-kcp2",
         title = "Реальные коды ошибок KUKA KR C2",
@@ -1773,12 +1314,12 @@ val allProcedures = listOf(
                 text = "При появлении сообщения сначала зафиксируйте номер, полный текст, режим робота, состояние приводов и последнее действие оператора. Не исправляйте несколько параметров одновременно. Отделяйте сообщение о требуемом действии (например, enabling) от причины, по которой контроллер запретил движение. Используйте соответствующую процедуру и руководство именно для KSS 5.5 и данного поста.",
                 diagram = "kss-diagnostics",
                 legend = listOf(
-                    LegendItem("TPA20", "RED_T1_OV_CP", "Требуется \$RED_T1_OV_CP=FALSE в KRC:\\STEU\\MADA\\\$CUSTOM.DAT (войти в Эксперт «kuka», отменить программу, нажать Открыть). В T2 не блокирует."),
+                    LegendItem("TPA20", "RED_T1_OV_CP", "Параметр выбирает ограничение CP-скорости в T1; его изменение не является универсальным исправлением TPA20. Сверьте полный текст сообщения, версию KSS и документацию конкретной ячейки."),
                     LegendItem("Justage", "Режим пуска активен", "Закрыть окна (ESC/прерыв) и выполнить холодный старт (конфиг → 8 → 0, затем OFF/ON глав. выключатель)."),
                     LegendItem("106", "Юстировка A1–A6", "Выполнить «пр. устан → 1 юстировка → 0 часы» строго от + к −."),
                     LegendItem("284", "АКБ 24 В / PM1", "Сели буферные батареи 2×12 В в шкафу — заменить, иначе слетит юстировка.")
                 ),
-                checks = listOf("Знаю путь к \$CUSTOM.DAT для TPA20")
+                checks = listOf("Зафиксированы полный текст TPA20, версия KSS, источник (Src.) и конфигурация ячейки")
             ),
             Step(
                 title = "Сообщения приводов, запуска и программ",
@@ -1795,10 +1336,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-    // ═══════════════════════════════════════
-    // ПОДРОБНЫЕ НАСТРОЙКИ РАЗНЫХ ВИДОВ СВАРКИ + ПРОГРАММЫ KRL
-    // ═══════════════════════════════════════
     Procedure(
         id = "weld-butt-straight",
         title = "Стыковой шов (прямой) + WELD_BUTT.SRC",
@@ -1842,7 +1379,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-fillet-corner",
         title = "Угловой / тавровый шов (PB) + WELD_FILLET.SRC",
@@ -1882,7 +1418,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-lap-thin",
         title = "Нахлёсточный и тонкий металл + WELD_LAP.SRC",
@@ -1922,7 +1457,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-tack-stitch",
         title = "Прихватки и прерывистый шов + KRL примеры",
@@ -1963,7 +1497,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-circ-pipe",
         title = "Круговой шов и дуга (CIRC) + WELD_CIRC.SRC",
@@ -2004,7 +1537,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-multipass-wide",
         title = "Многопроходная и маятниковая сварка + WELD_MULTI.SRC",
@@ -2042,7 +1574,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-torch-service",
         title = "Обслуживание горелки + TORCH_CLEAN.SRC",
@@ -2076,7 +1607,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
     Procedure(
         id = "weld-sps-safety",
         title = "Логика OUT 25 и таблица G/T",
@@ -2111,8 +1641,6 @@ val allProcedures = listOf(
             )
         )
     ),
-
-
     Procedure(
         id = "kss-archive",
         title = "Резервное копирование KSS 5.5",
@@ -2176,5 +1704,566 @@ val allProcedures = listOf(
             )
         )
     ),
-
+    Procedure(
+        id = "kcp2-real-photos-guide",
+        title = "Пошаговый фото-разбор экранов KCP2",
+        subtitle = "12 реальных фото вашего пульта с пояснениями",
+        icon = "📸",
+        category = "interface",
+        steps = listOf(
+            Step(
+                title = "Меню юстировки (пр. устан → 1 юстировка)",
+                text = "Здесь выбирается метод юстировки: «0 часы» (ручная / с часовым индикатором) или «1 EMT» (электронный датчик). «2 деюстировать» — только для сброса уже сохранённых осей.",
+                imageRes = R.drawable.kcp2_master_menu,
+                caption = "Фото: меню «пр. устан → 1 юстировка»",
+                checks = listOf("Понимаю, где «0 часы» и «2 деюстировать»")
+            ),
+            Step(
+                title = "Меню сервиса (пр. устан → 4 сервис)",
+                text = "В вашей версии KSS 5.5 здесь нет отдельного пункта «Режим пуска в эксплуатацию» — при зависании Justage нужен холодный старт.",
+                imageRes = R.drawable.kcp2_service_menu,
+                caption = "Фото: подменю «4 сервис» (DSE-RDW, нагрузка, AxisConf)",
+                checks = listOf("Знаю, что режим пуска сбрасывается холодным стартом")
+            ),
+            Step(
+                title = "Холодный старт (конфиг → 8 варианты вкл/выкл)",
+                text = "Нажмите «0 Выполнить пуск в холодном состоянии» — программы и машинные данные НЕ удаляются.",
+                imageRes = R.drawable.kcp2_cold_start,
+                caption = "Фото: пункт «0 Выполнить пуск в холодном состоянии»",
+                checks = listOf("Не нажимать без необходимости во время сварки")
+            ),
+            Step(
+                title = "Подтверждение флага холодного старта",
+                text = "После выбора пункта внизу появится строка «При следующей загрузке форсируется холодный старт.» — теперь выключите главный выключатель (OFF → 15–30 с → ON).",
+                imageRes = R.drawable.kcp2_cold_start_flag,
+                caption = "Фото: флаг форсированного холодного старта",
+                checks = listOf("После появления флага выполнить OFF → ON шкафа")
+            ),
+            Step(
+                title = "Окно деюстировки и выбор оси",
+                text = "Выбор нужной оси в списке делается стрелками ↑ / ↓ справа внизу пульта под жёлтой клавишей ↵. Подтверждение сброса — кнопка «деюстир.» внизу.",
+                imageRes = R.drawable.kcp2_unmaster_menu,
+                caption = "Фото: окно «деюстировка», сообщение «Робот юстирован»",
+                checks = listOf("Знаю кнопки ↑ / ↓ для выбора оси")
+            ),
+            Step(
+                title = "Кнопки ручного перемещения (Jog)",
+                text = "Оси двигаются белыми овальными кнопками − / + справа от экрана, ТОЛЬКО при удержании кнопки согласия на тыльной стороне KCP2 в среднем положении.",
+                imageRes = R.drawable.kcp2_jog_buttons,
+                caption = "Фото: правые кнопки − / + и скорость 30%",
+                checks = listOf("Снижать скорость до 10–30% перед подходом к метке")
+            ),
+            Step(
+                title = "Навигатор и выбор WELD.SRC",
+                text = "Если открыта старая программа (например, SASHA2), сначала нажмите крайнюю левую кнопку «аннулир.», потом выберите нужный файл.",
+                imageRes = R.drawable.kcp2_navigator_weld,
+                caption = "Фото: Навигатор с файлами WELD, sasha2, regim",
+                checks = listOf("Умею сбросить выбор старой программы через «аннулир.»")
+            ),
+            Step(
+                title = "Пустая заготовка WELD.SRC и статус горелки",
+                text = "Обратите внимание на иконку горелки слева: красный крестик означает, что сварка заблокирована. Внизу доступны кнопки «перемещ.», «логика», «Touch Up».",
+                imageRes = R.drawable.kcp2_weld_empty,
+                caption = "Фото: пустой WELD.SRC (горелка перечёркнута красным X)",
+                checks = listOf("Проверяю иконку горелки перед сваркой")
+            ),
+            Step(
+                title = "Меню «команды» и вставка OUT",
+                text = "Если нажимать нижнюю кнопку «логика», подставляется последняя команда (например, WAIT). Для вставки OUT используйте верхнее меню «команды → 3 логика → OUT».",
+                imageRes = R.drawable.kcp2_commands_menu,
+                caption = "Фото: верхнее меню «команды» на KCP2",
+                checks = listOf("Знаю, где искать OUT")
+            ),
+            Step(
+                title = "Inline-форма PTP / LIN и команда OUT 25",
+                text = "В форме OUT 25 ОБЯЗАТЕЛЬНО уберите CONT (оставьте поле пустым), иначе дуга включится раньше P2 или погаснет до P3.",
+                imageRes = R.drawable.kcp2_out25_cont,
+                caption = "Фото: форма OUT 25 State=TRUE CONT — CONT нужно убрать!",
+                checks = listOf("CONT убран с OUT 25 TRUE и OUT 25 FALSE")
+            ),
+            Step(
+                title = "Тест подачи проволоки OUT 27 (feed fwd)",
+                text = "В режиме T1 выделите строку 27 и нажмите кнопку включения. Если появляется сообщение «переключатель согласия», слегка зажмите кнопку согласия сзади.",
+                imageRes = R.drawable.kcp2_out27_on,
+                caption = "Фото: включённый OUT 27 (feed fwd) красным",
+                checks = listOf("После теста сразу выключить OUT 27 обратно")
+            ),
+            Step(
+                title = "Вход в группу «Эксперт»",
+                text = "Нажмите программную клавишу «эксперт» внизу слева (левее «Адми-тратор») и введите пароль по умолчанию kuka.",
+                imageRes = R.drawable.kcp2_user_group,
+                caption = "Фото: окно «Группа Пользователя»",
+                checks = listOf("Могу переключиться в группу Эксперт для правки файлов")
+            ),
+            Step(
+                title = "Подтверждение SAK и старт цикла",
+                text = "При первом старте контроллер просит SAK перемещение: в T1 удерживайте кнопку согласия и зелёную кнопку + до остановки на HOME, затем ещё раз +.",
+                imageRes = R.drawable.kcp2_sak_prompt,
+                caption = "Фото: сообщение «Требуется SAK перемещение: нажать START-Plus.»",
+                checks = listOf("Понимаю последовательность двойного старта")
+            ),
+            Step(
+                title = "Потеря юстировки оси A6",
+                text = "Если в окне сообщений висит «106 Произвести юстировку A6 !» и «Робот не юстирован» — программа не запустится, пока ось не будет заново отъюстирована.",
+                imageRes = R.drawable.kcp2_weld_a6_error,
+                caption = "Фото: сообщение 106 на экране KCP2",
+                checks = listOf("Все 6 осей A1–A6 в статусе «Робот юстирован»")
+            ),
+            Step(
+                title = "Поведение кнопки «логика» и форма PTP P1",
+                text = "Кнопка «логика» внизу подставляет последнюю команду (WAIT Time= 1 sec). А при записи P1 снижайте скорость с 100% до 30–50%.",
+                imageRes = R.drawable.kcp2_wait_default,
+                caption = "Фото: нижняя кнопка «логика» подставила WAIT Time= 1 sec",
+                checks = listOf("Нажимаю «прер. ком.», если подставился не тот блок")
+            )
+        )
+    ),
+    Procedure(
+        id = "visual-welding-atlas",
+        title = "Атлас сварки: фото, углы, дефекты и режимы",
+        category = "welding",
+        subtitle = "Наглядный разбор сварочной ячейки KUKA, угла горелки, оценки валиков шва, подачи проволоки, газа и типовых соединений.",
+        icon = "📸",
+        steps = listOf(
+            Step(
+                title = "Общий вид сварочной ячейки KR2210",
+                text = "Перед запуском программы проверьте жёсткость фиксации детали в кондукторе, надёжность зажима массы на изделии и свободную зону хода всех 6 осей A1–A6 без натяжения шлангового пакета.",
+                imageRes = R.drawable.photo_kuka_welding_cell,
+                caption = "Фото: роботизированная сварка таврового узла на столе с оснасткой",
+                checks = listOf(
+                    "Деталь зажата без люфта, зажим массы закреплён на чистом металле",
+                    "Кабель-пакет не задевает струбцины и элементы ограждения"
+                )
+            ),
+            Step(
+                title = "Положение горелки, дуга и сварочная ванна",
+                text = "Держите горелку «углом вперёд» 10–15° к направлению движения и вылет проволоки (Stick-out) 10–14 мм. Для углового/таврового шва держите наклон 45° по биссектрисе угла и следите за равномерным плавлением обеих кромок.",
+                imageRes = R.drawable.photo_mig_torch_closeup,
+                caption = "Фото: крупный план медного сопла, дуги и чешуйчатого валика",
+                checks = listOf(
+                    "Вылет проволоки стабильно 10–14 мм",
+                    "Горелка ведётся углом вперёд 10–15° без рывков"
+                )
+            ),
+            Step(
+                title = "Типы соединений и стартовые режимы SKS Q8p",
+                text = "Для стали и проволоки 0.8 мм используйте стартовые ориентиры: стыковой — 5.5–6.5 м/мин (V=0.015–0.02 м/с), угловой — 6.0–7.5 м/мин (0.012–0.018 м/с), внахлёст/тонкий металл — 4.0–5.5 м/мин (0.02–0.025 м/с), кольцевой — строго двумя полукругами CIRC.",
+                imageRes = R.drawable.diag_joint_types_krl,
+                caption = "Схема: стыковой, угловой, внахлёст и кольцевой (2×CIRC) швы",
+                checks = listOf(
+                    "Кольцевой шов разбит на 2 дуги по 180° с перекрытием 3–5 мм",
+                    "На тонком металле горелка смещена на 1–2 мм к нижней пластине"
+                )
+            ),
+            Step(
+                title = "Сравнение валиков: норма, брызги и поры (фото)",
+                text = "Верхний валик — эталон: ровная чешуя, плавный переход в основной металл, минимум брызг. Средний — бугристый с избытком брызг (завышена подача или занижено напряжение). Нижний — тёмный с порами и подрезами (нехватка защитного газа, сквозняк или грязь).",
+                imageRes = R.drawable.photo_weld_beads_compare,
+                caption = "Фото: сравнение качественного (верх), неровного (центр) и пористого (низ) швов",
+                checks = listOf(
+                    "Край валика без подрезов, пор и крупных брызг"
+                )
+            ),
+            Step(
+                title = "Визуальная диагностика дефектов и правка Q8p",
+                text = "Если валик бугристый — уменьшите WIREFEED на 1–2 м/мин или добавьте +1.0…+1.5 В. При непроваре снизьте V_WELD до 0.012–0.015 м/с. При порах проверьте газ через OUT 26 (12–16 л/мин). При прожоге тонкой стали снизьте ток/подачу и введите прихватки.",
+                imageRes = R.drawable.diag_weld_defects_guide,
+                caption = "Схема: поперечное сечение дефектов MIG/MAG и быстрые правки",
+                checks = listOf(
+                    "Изменения в P1/P2 делаются по одному параметру с тестовым прогоном"
+                )
+            ),
+            Step(
+                title = "Катушка проволоки, ролики и редуктор газа",
+                text = "Проверяйте прижим 4-роликового подающего механизма (проволока не должна проскальзывать или плющиться), наличие медного слоя без ржавчины и стабильный расход газа по ротаметру: 12–16 л/мин для CO₂ или Corgon18 (проверка через OUT 26 «gas test»).",
+                imageRes = R.drawable.photo_wire_feeder_gas,
+                caption = "Фото: катушка омеднённой проволоки, 4-роликовый механизм и ротаметр газа",
+                checks = listOf(
+                    "Расход газа на выходе горелки 12–16 л/мин",
+                    "Канал горелки и ролики соответствуют диаметру проволоки (0.8 / 1.2 мм)"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "visual-cell-commissioning",
+        title = "Схемы ячейки: подключение, I/O, режимы, TCP и сервис",
+        category = "commissioning",
+        subtitle = "Полный набор блок-схем и фото для наладки питания, INTERBUS/WAGO, карты сигналов Q8p, режимов KCP2, калибровки TCP и станции очистки.",
+        icon = "🗺️",
+        steps = listOf(
+            Step(
+                title = "Общая блок-схема подключения ячейки",
+                text = "Сеть 3×400 В (допуск 360–456 В, 49–61 Гц) → стабилизатор 15–20 кВА (электронный/инверторный с допуском рекуперации) → шкаф KUKA KR C2 (KSS 5.5, батареи 2×12 В) → оптоволокно INTERBUS → WAGO 750-334 → источник SKS Q8p и станция очистки.",
+                imageRes = R.drawable.diag_krc2_wiring_overview,
+                caption = "Схема: полная цепочка питания, шины INTERBUS и управления сваркой",
+                checks = listOf(
+                    "Зафиксированы READY, BA, RC, RD, I/O RUN и I/O ERR; состояния сверены с топологией установленной шины и руководством WAGO",
+                    "Сброс шины при сбое: конфиг → 1 → 1, затем 2"
+                )
+            ),
+            Step(
+                title = "Карта дискретных сигналов KRC2 ↔ SKS Q8p",
+                text = "Вводы (от Q8p к роботу): IN 25 welding ready, IN 26 release, IN 27 allarm, IN 28 kontakt. Выводы (от робота к Q8p/станции): OUT 9 spray, OUT 10 clean torch, OUT 11/12 lock/unlock, OUT 13/14 clean up/down, OUT 17–21 teil, OUT 22–23 group, OUT 25 welding on, OUT 26 gas test, OUT 27/28 feed fwd/rev, OUT 29/30 p1/p2.",
+                imageRes = R.drawable.diag_sks_io_map,
+                caption = "Схема: карта всех рабочих входов и выходов KRCListMonitor",
+                checks = listOf(
+                    "Ручное переключение выходов выполняется только в T1 с кнопкой согласия"
+                )
+            ),
+            Step(
+                title = "Режимы KCP2, кнопка согласия и словарь ошибок",
+                text = "Используйте T1 (≤ 250 мм/с) для наладки и ручных тестов OUT, T2 — для проверки скорости без дуги, AUT — для рабочего цикла. Кнопка согласия на тыльной стороне KCP2 имеет 3 положения: отпущена (стоп/1355), середина (работа), нажата до упора (аварийный стоп).",
+                imageRes = R.drawable.diag_krc2_safety_modes,
+                caption = "Схема: режимы T1/T2/AUT/AUT EXT, кнопка согласия и коды 1350/1355/220/TPA20/284/106",
+                checks = listOf(
+                    "При TPA20 зафиксировать полный текст сообщения, версию KSS, источник (Src.) и имя программы; не менять CUSTOM.DAT по общей подсказке"
+                )
+            ),
+            Step(
+                title = "Калибровка TCP горелки на калибровочной игле",
+                text = "После любого удара, замены гусака или токосъёмного наконечника подведите кончик проволоки с постоянным вылетом (10–14 мм) к острию жёстко закреплённой иглы из 4 разных ориентаций (метод XYZ 4-Point). Ошибка смещения не должна превышать 0.5–1.0 мм.",
+                imageRes = R.drawable.photo_tcp_spike_calib,
+                caption = "Фото: точное касание кончика проволоки вершины калибровочной иглы (TCP)",
+                checks = listOf(
+                    "Вылет проволоки одинаков во всех 4 точках замера",
+                    "Погрешность калибровки инструмента ≤ 1.0 мм"
+                )
+            ),
+            Step(
+                title = "Автоматическая станция очистки горелки",
+                text = "Перед сваркой и каждые 10–15 минут работы отправляйте робота на станцию: подъём/опускание (OUT 13/14), обрезка оплавленного конца проволоки, фрезеровка нагара внутри сопла (OUT 10) и распыление антипригарного спрея (OUT 9).",
+                imageRes = R.drawable.photo_torch_clean_station,
+                caption = "Фото: станция очистки сопла (фреза, отрезчик проволоки и форсунка спрея)",
+                checks = listOf(
+                    "Фреза строго соосна с соплом горелки перед включением OUT 10",
+                    "Спрей не заливает токосъёмник и газовый диффузор"
+                )
+            ),
+            Step(
+                title = "Геометрия сопла и регламент обслуживания",
+                text = "Держите Stick-out в пределах 10–14 мм от торца газового сопла до детали. Меняйте токосъёмный наконечник при овальном износе отверстия. Не считайте OUT 25 или логику SPS.SUB гарантией прекращения дуги: проверяйте штатную реакцию ArcOff/источника на STOP, HOLD и E-STOP по документации и с интегратором.",
+                imageRes = R.drawable.diag_torch_maintenance,
+                caption = "Схема: разрез узла горелки, размер Stick-out и регламент ТО",
+                checks = listOf(
+                    "Перед сменой проверены газ (OUT 26), масса и чистота сопла",
+                    "Дуга гарантированно гаснет при остановке программы"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "arctech-setup-krc2",
+        title = "ArcTech на KR C2: проверка, активация, сигналы и TPA20",
+        category = "commissioning",
+        subtitle = "Как проверить установленный пакет ArcTech на KUKA KR C2 (KSS 5.5), устранить ошибку TPA20 в \$CUSTOM.DAT и привязать сигналы SKS Q8p.",
+        icon = "⚡",
+        steps = listOf(
+            Step(
+                title = "Что такое ArcTech и как понять, что он стоит",
+                text = "TPA20 и значение RED_T1_OV_CP сами по себе не доказывают наличие пакета ArcTech. Проверьте список установленных опций и пунктов меню по документации конкретной версии KSS и комплектации контроллера",
+                imageRes = R.drawable.diag_arctech_tpa20_setup,
+                caption = "Схема: проверка установленного пакета ArcTech и конфигурации",
+                checks = listOf(
+                    "В меню «технология» проверено наличие пункта ArcTech",
+                    "В режиме правки видно команды ArcOn / ArcSwi / ArcOff"
+                )
+            ),
+            Step(
+                title = "TPA20: сбор диагностических данных и проверка конфигурации",
+                text = "Не редактируйте \$CUSTOM.DAT и не меняйте \$RED_T1_OV_CP по универсальной инструкции из этой статьи. Сохраните полный текст TPA20, номер сообщения, источник (Src.), версию KSS, имя программы и параметры конфигурации. Сверьте их с руководством именно этой версии KSS и документацией установленной ячейки; изменение машинных параметров или холодный запуск допускаются только по утверждённой сервисной процедуре квалифицированным специалистом.",
+                imageRes = R.drawable.kcp2_tpa20_error,
+                caption = "Фото: сообщение TPA20 на экране KCP2",
+                checks = listOf(
+                    "Файл открывался именно кнопкой «Открыть»",
+                    "Проверена причина TPA20 по полному тексту сообщения, версии KSS и документации конкретной ячейки"
+                )
+            ),
+            Step(
+                title = "Полный цикл сварки ArcTech против ручного OUT 25",
+                text = "ArcTech сам контролирует последовательность: предгаз → поджиг → ожидание IN 26 (release) → рабочий шов → переключение ArcSwi → заварка кратера + отжиг проволоки + постгаз. При ошибке источника (IN 27) или нажатии STOP дуга гаснет автоматически.",
+                imageRes = R.drawable.diag_arctech_cycle,
+                caption = "Схема: сравнение встроенного цикла ArcTech и ручного OUT 25",
+                checks = listOf(
+                    "Понимаю разницу между ArcOn/ArcOff и ручным OUT 25"
+                )
+            ),
+            Step(
+                title = "Привязка входов и выходов SKS Q8p",
+                text = "Проверьте, что в настройках ArcTech (конфигурация I/O) указаны реальные номера ваших сигналов через WAGO 750-334: IN 25 (welding ready), IN 26 (release), IN 27 (allarm), OUT 25 (welding on), OUT 26 (gas test), OUT 29/30 (выбор программ P1/P2).",
+                imageRes = R.drawable.diag_sks_io_map,
+                caption = "Схема: карта дискретных сигналов KRC2 ↔ SKS Q8p",
+                checks = listOf(
+                    "Все входы IN 25–27 и выход OUT 25 совпадают с KRCListMonitor"
+                )
+            ),
+            Step(
+                title = "Параметры Inline-форм ArcOn / ArcSwi / ArcOff",
+                text = "В форме ArcOn укажите Tool[1]:torch, Base[0], скорость сварки, номер программы Q8p и (при необходимости) колебания Weave. В ArcSwi можно менять режим без гашения дуги. В ArcOff настройте Crater Time (0.2–0.5 с) и постгаз.",
+                imageRes = R.drawable.diag_arctech_inline_forms,
+                caption = "Схема: поля Inline-форм ArcOn, ArcSwi и ArcOff на KCP2",
+                checks = listOf(
+                    "Перед боевой сваркой выполнен сухой прогон в T1"
+                )
+            ),
+            Step(
+                title = "Сухой тест без дуги перед первой сваркой",
+                text = "Выключите сварку на источнике SKS Q8p (или отключите силовую часть / газ), выберите скорость 10–30% в T1 и прогоните программу с ArcOn → LIN → ArcOff. Убедитесь, что траектория чистая и OUT 25 гаснет в точке ArcOff.",
+                imageRes = R.drawable.photo_arctech_seam_weld,
+                caption = "Фото: длинный прямой шов в кондукторе (цикл ArcOn → LIN → ArcOff)",
+                checks = listOf(
+                    "Робот проходит всю траекторию без задевания оснастки",
+                    "После остановки программы OUT 25 сброшен в FALSE"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "arctech-welding-programs",
+        title = "ArcTech сварка: ArcOn/ArcSwi/ArcOff, колебания Weave и KRL",
+        category = "welding",
+        subtitle = "Подробное руководство по настройке колебаний горелки (Triangle, Trapezoid, Spiral, Sine), заварке кратера и готовые шаблоны KRL-программ.",
+        icon = "〰️",
+        steps = listOf(
+            Step(
+                title = "Типы колебаний ArcTech Weave и выбор под шов",
+                text = "Amplitude (A) — полная ширина колебания (обычно 2–5 мм), Length (L) — шаг одного полного периода (4–8 мм). Для угловых и стыковых швов используйте Triangle, для толстой стали с прогревом кромок — Trapezoid, для широкого зазора — Spiral, для тонкой стали — Sine.",
+                imageRes = R.drawable.diag_arctech_weave_patterns,
+                caption = "Схема: 4 основных шаблона колебаний ArcTech Weave",
+                checks = listOf(
+                    "Выбран подходящий тип колебаний под толщину металла и зазор"
+                )
+            ),
+            Step(
+                title = "Пример результата сварки с колебаниями (фото)",
+                text = "При правильном подборе шага L (4–8 мм) и ширины A (3–4 мм) формируется ровный широкий угловой валик с равномерной чешуёй и без подрезов на вертикальной полке.",
+                imageRes = R.drawable.photo_arctech_weave_bead,
+                caption = "Фото: широкий угловой шов с ритмичным рисунком колебаний Weave",
+                checks = listOf(
+                    "Обе кромки сплавлены равномерно, подрезы отсутствуют"
+                )
+            ),
+            Step(
+                title = "Шаблон KRL: прямой шов ArcOn → LIN → ArcOff",
+                text = "Готовая структура программы с ArcTech:\nPTP HOME Vel=100% DEFAULT\nPTP P1 Vel=30% PDAT1 Tool[1]:torch Base[0]\nLIN P2 Vel=0.1 m/s CPDAT1\nArcOn P3 Vel=0.015 m/s S1 W1\nLIN P4 Vel=0.015 m/s\nArcOff P5 Crater=0.3s PostFlow=0.6s\nLIN P6 Vel=0.1 m/s\nPTP HOME Vel=100% DEFAULT",
+                imageRes = R.drawable.photo_arctech_seam_weld,
+                caption = "Фото: проход длинного прямого шва по программе ArcOn → LIN → ArcOff",
+                checks = listOf(
+                    "Подход к P2 и отвод к P6 выполняются на безопасной высоте"
+                )
+            ),
+            Step(
+                title = "Смена режима на ходу командой ArcSwi",
+                text = "Если на длинном шве меняется толщина металла или величина зазора, вставьте точку с командой ArcSwi между ArcOn и ArcOff. Это переключит программу Q8p (например, с P1 на P2), скорость или ширину колебаний Weave без гашения дуги и без кратера в середине шва.",
+                imageRes = R.drawable.diag_arctech_inline_forms,
+                caption = "Схема: поля команды ArcSwi для смены режима без прерывания дуги",
+                checks = listOf(
+                    "Параметры до и после ArcSwi проверены на пробной пластине"
+                )
+            ),
+            Step(
+                title = "Заварка кратера и отжиг проволоки (ArcOff)",
+                text = "Чтобы в конце шва не оставалась ямка (кратер) и проволока не прилипала к детали, в ArcOff задайте Crater Time = 0.2–0.5 с с током на 20–30% ниже рабочего, затем Burn-back (отжиг проволоки) и PostFlow (постгаз) = 0.5–1.0 с.",
+                imageRes = R.drawable.diag_arctech_cycle,
+                caption = "Схема: фаза завершения ArcOff (кратер, отжиг, постгаз)",
+                checks = listOf(
+                    "После завершения шва в конце нет кратера и проволока не влипла"
+                )
+            ),
+            Step(
+                title = "Если на вашем роботе удобнее ручной режим OUT 25",
+                text = "Если часть старых программ написана через OUT 25 (как в WELD.SRC), ArcTech можно использовать параллельно для новых деталей. Главное — не смешивать внутри одного шва ручной OUT 25 и команды ArcOn/ArcOff.",
+                imageRes = R.drawable.photo_weld_beads_compare,
+                caption = "Фото: контрольное сравнение качества шва на тестовой пластине",
+                checks = listOf(
+                    "Внутри одной программы используется либо ArcTech, либо OUT 25"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "aut-ext-no-pendant",
+        title = "Управление без пульта: AUT EXT, заглушка X19 и VNC",
+        category = "commissioning",
+        subtitle = "Как запускать готовые программы сварки без пульта KCP2 в руках: режим AUT EXT через WAGO 750-334, разъём X19, монитор/мышь и доступ по сети.",
+        icon = "🎛️",
+        steps = listOf(
+            Step(
+                title = "Почему нельзя просто выдернуть пульт KCP2",
+                text = "В разъём X19 на шкафу KR C2 заведены кнопка аварийного останова (E-Stop), ключ режимов (T1/T2/AUT/AUT EXT) и кнопка согласия. Если отключить пульт без специальной заглушки (dummy plug с внешним E-Stop), контроллер заблокирует включение приводов.",
+                imageRes = R.drawable.diag_aut_ext_x19,
+                caption = "Схема: варианты работы без пульта — AUT EXT, заглушка X19 и удалённый ПК",
+                checks = listOf(
+                    "Понимаю, что для ручного Jog в T1/T2 пульт KCP2 обязателен"
+                )
+            ),
+            Step(
+                title = "Запуск кнопкой «ПУСК» в режиме AUT EXT",
+                text = "Для серийной сварки оставьте KCP2 подключённым на шкафу в режиме AUT EXT, а на свободные входы WAGO 750-334 заведите сигналы Auto External: \$MOVE_ENABLE (всегда 1), \$DRIVES_ON (импульс), \$CONF_MESS (сброс ошибок) и \$EXT_START (старт). Выбор программы делается через PGNO и файл CELL.SRC.",
+                imageRes = R.drawable.diag_sks_io_map,
+                caption = "Схема: текущая карта дискретных сигналов KRC2 ↔ WAGO 750-334",
+                checks = listOf(
+                    "Свободные входы WAGO проверены в KRCListMonitor"
+                )
+            ),
+            Step(
+                title = "Большой монитор, мышь и удалённый доступ (VNC)",
+                text = "Внутри KR C2 работает промышленный ПК. Можно подключить внешний VGA-монитор, клавиатуру и мышь (либо настроить VNC/RDP по сети) для удобного редактирования WELD.SRC, \$CUSTOM.DAT и диагностики. Ручное движение осей при этом остаётся заблокированным из соображений безопасности.",
+                imageRes = R.drawable.diag_krc2_safety_modes,
+                caption = "Схема: режимы работы KCP2 и требования безопасности",
+                checks = listOf(
+                    "Все изменения в системных файлах делаются с резервной копией (см. «Архив KSS»)"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "krl-frames-tcp-base",
+        title = "Системы координат KR C2: World, Base и Tool (TCP)",
+        category = "welding",
+        subtitle = "Понятный урок по настройке TCP горелки (XYZ 4-Point) и базы стола (Base 3-Point), чтобы программы не «уезжали» при перестановке оснастки.",
+        icon = "🧭",
+        steps = listOf(
+            Step(
+                title = "Зачем нужны три системы координат",
+                text = "World — неподвижная система основания робота. Tool[1] (TCP) — кончик сварочной проволоки (при вылете 10–14 мм). Base[1] — система координат кондуктора/стола. Если сдвинули стол, обновите только Base[1] — все точки швов сместятся вместе с деталью!",
+                imageRes = R.drawable.diag_frames_tcp_base,
+                caption = "Схема: World, Base[1] и Tool[1] (TCP)",
+                checks = listOf(
+                    "В программе указаны правильные Tool[1] и Base[0]/Base[1]"
+                )
+            ),
+            Step(
+                title = "Калибровка TCP методом XYZ 4-Point на игле",
+                text = "Установите постоянный вылет проволоки 10–14 мм. Подведите кончик проволоки к острию закреплённой иглы из 4 сильно отличающихся ориентаций. Чем точнее совпадение, тем ниже погрешность (норма ≤ 1.0 мм).",
+                imageRes = R.drawable.photo_tcp_spike_calib,
+                caption = "Фото: точное касание кончика проволоки вершины калибровочной иглы",
+                checks = listOf(
+                    "Погрешность калибровки TCP не превышает 1.0 мм"
+                )
+            ),
+            Step(
+                title = "Проверка ориентации горелки на детали",
+                text = "После калибровки выберите Tool[1] в системе координат инструмента и попробуйте вращать горелку вокруг осей A/B/C: кончик проволоки должен оставаться на одной точке, не «гуляя» по воздуху.",
+                imageRes = R.drawable.photo_mig_torch_closeup,
+                caption = "Фото: рабочий вылет и наклон горелки над сварочной ванной",
+                checks = listOf(
+                    "При вращении вокруг TCP кончик проволоки не смещается"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "krc2-daily-troubleshooting",
+        title = "Экспресс-чек-лист сменщика и поиск неисправностей KR C2",
+        category = "diagnostics",
+        subtitle = "Быстрый алгоритм действий, если робот не едет, не зажигает дугу, гонит брак по шву или потерял юстировку.",
+        icon = "🧰",
+        steps = listOf(
+            Step(
+                title = "Если робот не едет (1355 / 220 KS / 106 / TPA20)",
+                text = "1355 — проверьте, что enabling-переключатель находится в штатном среднем положении, не фиксируйте его и не обходите safety-цепи. 220 — промежуточная цепь может оставаться заряженной около 2 минут; ожидание не заменяет изоляцию и проверку отсутствия напряжения. 106 — применяйте процедуру mastering для точной модели и измерительного инструмента. TPA20 — сохраните полный текст, Src. и версию KSS; не меняйте \$CUSTOM.DAT или \$RED_T1_OV_CP по общей подсказке",
+                imageRes = R.drawable.diag_krc2_safety_modes,
+                caption = "Схема: кнопка согласия и словарь частых сообщений KCP2",
+                checks = listOf(
+                    "Приводы включаются, статус S/I/R горит зелёным"
+                )
+            ),
+            Step(
+                title = "Если робот едет, но нет дуги или проволоки",
+                text = "Откройте KRCListMonitor и запишите фактические состояния входов/выходов, подтверждённые электрической схемой конкретной ячейки. Номера IN/OUT, их назначение и диагностические последовательности зависят от проекта и конфигурации; не применяйте универсальный сброс драйвера или реконфигурацию без процедуры для установленной версии KSS/INTERBUS.",
+                imageRes = R.drawable.diag_krc2_wiring_overview,
+                caption = "Схема: цепочка управления KR C2 → INTERBUS → WAGO 750-334 → SKS Q8p",
+                checks = listOf(
+                    "IN 25 = TRUE, IN 27 = FALSE, OUT 26 даёт газ 12–16 л/мин"
+                )
+            ),
+            Step(
+                title = "Если шов с порами, брызгами или непроваром",
+                text = "Сверьте валик по фото: поры — ищите сквозняк или нехватку газа (12–16 л/мин), брызги и бугры — снизьте WIREFEED на 1–2 м/мин или добавьте +1.0…+1.5 В, непровар — снизьте скорость V_WELD. И не забывайте раз в 10–15 мин запускать станцию очистки сопла.",
+                imageRes = R.drawable.diag_weld_defects_guide,
+                caption = "Схема: быстрая диагностика дефектов MIG/MAG и правки Q8p",
+                checks = listOf(
+                    "После правки выполнен контрольный шов на пробной пластине"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "krc2-batteries-and-backup",
+        title = "Буферные батареи 2×12 В (ошибка 284) и резервная копия",
+        subtitle = "Безопасная замена аккумуляторов шкафа KR C2 без потери юстировки • Архивация KSS",
+        icon = "🔋",
+        category = "diagnostics",
+        steps = listOf(
+            Step(
+                title = "Признаки разряда буферных батарей (ошибка 284)",
+                text = "В нижней части шкафа KUKA KR C2 установлены два свинцовых аккумулятора 12 В (вместе 24 В). Они питают ПК контроллера во время корректного выключения, чтобы KSS сохранил актуальные данные юстировки осей A1–A6 и состояние файловой системы. При ошибке «284» или мгновенном выключении шкафа при сбросе автомата батареи нужно заменить.",
+                imageRes = R.drawable.diag_krc2_safety_modes,
+                caption = "Схема: словарь частых кодов KR C2 (включая 284, 106, 220 KS)",
+                checks = listOf(
+                    "Напряжение пары батарей измерено мультиметром под нагрузкой",
+                    "Перед заменой проверен статус «Робот юстирован» по всем осям"
+                )
+            ),
+            Step(
+                title = "Сначала сделайте свежий архив KSS",
+                text = "Перед любыми работами с питанием и батареями сохраните полный архив контроллера (см. инструкцию «Архив KSS»): в архиве останутся все программы WELD.SRC, \$CUSTOM.DAT, \$CONFIG.DAT, настройки WAGO и I/O.",
+                imageRes = R.drawable.kcp2_boot_ok,
+                caption = "Фото: нормальный рабочий экран KCP2 перед обслуживанием",
+                checks = listOf(
+                    "Архив KSS сохранён на внешний носитель / сетевую папку"
+                )
+            ),
+            Step(
+                title = "Безопасная замена батарей и контроль холодного старта",
+                text = "Выполните корректное завершение работы KSS через меню «конфиг» (холодный старт / выключение), дождитесь полного погашения экрана и разряда промежуточной цепи, отключите главный рубильник. Меняйте обе батареи 12 В парой, соблюдая полярность (+ к +, − к −). После включения проверьте отсутствие ошибок 284 и 106.",
+                imageRes = R.drawable.kcp2_cold_start,
+                caption = "Фото: меню конфиг для корректного выключения / холодного старта",
+                checks = listOf(
+                    "Обе батареи заменены парой с проверкой полярности",
+                    "После запуска нет ошибок 284 и 106"
+                )
+            )
+        )
+    ),
+    Procedure(
+        id = "q8p-wire-gas-change",
+        title = "Замена проволоки 0.8/1.2 мм, роликов и газа CO₂/Corgon18",
+        subtitle = "Перенастройка подающего механизма • Ротаметр газа • Проверка Q8p и KRCListMonitor",
+        icon = "🧵",
+        category = "welding",
+        steps = listOf(
+            Step(
+                title = "Подбор роликов, канала и токосъёмного наконечника",
+                text = "При переходе между проволокой 0.8 мм и 1.2 мм обязательно замените три вещи: приводные ролики (канавка под диаметр), направляющий канал в шланговом пакете и медный токосъёмный наконечник. Несовпадение диаметра даёт рывки дуги, проскальзывание и «птичье гнездо».",
+                imageRes = R.drawable.photo_wire_feeder_gas,
+                caption = "Фото: катушка омеднённой проволоки, 4-роликовый механизм и ротаметр газа",
+                checks = listOf(
+                    "Ролики, канал и наконечник соответствуют диаметру проволоки",
+                    "Прижим выставлен без заминания и без проскальзывания"
+                )
+            ),
+            Step(
+                title = "Протяжка проволоки кнопкой OUT 27 (feed fwd)",
+                text = "В режиме T1 откройте Монитор → Цифровой E/A → Выводы. Слегка зажмите кнопку согласия на тыльной стороне KCP2, выберите OUT 27 (feed fwd) и протяните проволоку до выхода из наконечника на 10–14 мм. После протяжки обязательно выключите OUT 27!",
+                imageRes = R.drawable.kcp2_out27_on,
+                caption = "Фото: включённый выход OUT 27 (feed fwd) для протяжки проволоки",
+                checks = listOf(
+                    "Проволока ровно выходит из сопла на 10–14 мм",
+                    "После теста OUT 27 выключен (кружок белый)"
+                )
+            ),
+            Step(
+                title = "Проверка расхода газа (OUT 26) и переключение Q8p",
+                text = "Включите OUT 26 (gas test) в режиме T1 и проверьте по ротаметру расход 12–16 л/мин (для CO₂ или Corgon18). Затем переключите материал/газ и диаметр проволоки на экране SKS Q8p и выполните контрольный валик длиной 50–80 мм на пробной пластине.",
+                imageRes = R.drawable.photo_weld_beads_compare,
+                caption = "Фото: контроль качества первого шва после смены проволоки или газа",
+                checks = listOf(
+                    "Расход газа 12–16 л/мин стабилен, нет пор в валике",
+                    "На SKS Q8p выбраны верные газ (CO₂ / Corgon18) и диаметр (0.8 / 1.2 мм)"
+                )
+            )
+        )
+    )
 )
