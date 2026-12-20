@@ -31,6 +31,7 @@ fun CalculatorScreen(
     var result by remember { mutableStateOf<SmartGuide.Recommendation?>(null) }
     var diagnoseInput by remember { mutableStateOf("") }
     var diagnoseResult by remember { mutableStateOf("") }
+    var calculatorInputError by remember { mutableStateOf("") }
 
     var matExpanded by remember { mutableStateOf(false) }
     var procExpanded by remember { mutableStateOf(false) }
@@ -39,6 +40,18 @@ fun CalculatorScreen(
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Умный калькулятор", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = TextPrimary)
+        Spacer(Modifier.height(8.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Только ориентировочная оценка — не WPS", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Ток, напряжение, скорость, газ, подогрев и t8/5 рассчитываются упрощёнными эвристиками. Их нельзя переносить на реальный пост как готовый режим. Настройки выбирают по действующей квалифицированной WPS, материалу/проволоке/газу и документации источника; индикатор риска не является вероятностью дефекта.",
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontSize = 12.sp
+                )
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         OutlinedTextField(
@@ -133,43 +146,52 @@ fun CalculatorScreen(
             label = { Text("Диаметр проволоки, мм") },
             modifier = Modifier.fillMaxWidth()
         )
+        if (calculatorInputError.isNotBlank()) {
+            Text(calculatorInputError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
         Spacer(Modifier.height(12.dp))
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = {
-                val t = thickness.toDoubleOrNull() ?: 5.0
-                val wd = wireDia.toDoubleOrNull() ?: 1.2
-                result = SmartGuide.recommendParameters(materialId, t, process, position, joint, wd)
-                result?.let { r ->
-                    onAddHistory(SmartGuide.CalcEntry(LocalDateTime.now(), materialId, t, process, r.hi, r.risk))
+                val t = thickness.replace(',', '.').toDoubleOrNull()
+                val wd = wireDia.replace(',', '.').toDoubleOrNull()
+                if (t == null || t !in 1.0..40.0 || wd == null || wd !in 0.8..2.4) {
+                    calculatorInputError = "Введите толщину от 1 до 40 мм и диаметр проволоки от 0,8 до 2,4 мм."
+                    result = null
+                } else {
+                    calculatorInputError = ""
+                    result = SmartGuide.recommendParameters(materialId, t, process, position, joint, wd)
+                    result?.let { r ->
+                        onAddHistory(SmartGuide.CalcEntry(LocalDateTime.now(), materialId, t, process, r.hi, r.risk))
+                    }
                 }
             }) { Text("Рассчитать") }
 
             Button(onClick = {
                 result = result?.let { SmartGuide.optimizeRecommendation(it) }
-            }, enabled = result != null) { Text("Оптимизировать") }
+            }, enabled = result != null) { Text("Условный сценарий") }
         }
 
         result?.let { r ->
             Spacer(Modifier.height(16.dp))
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.padding(12.dp)) {
-                    Text("Рекомендация", fontWeight = FontWeight.SemiBold, color = KukaOrange)
+                    Text("Условный расчёт — не WPS", fontWeight = FontWeight.SemiBold, color = KukaOrange)
                     Text("Ток: ${r.current} A | Напр.: ${r.voltage} V")
                     Text("Скорость: ${r.travelSpeed} мм/мин | HI: ${r.hi} кДж/мм")
-                    Text("t8/5: ${r.t85} с | Подогрев: ${r.preheat} °C")
+                    Text("t8/5 (оценка): ${r.t85} с | Подогрев (оценка): ${r.preheat} °C")
                     Text("Межпроходная: ${r.interpassTemp} °C | Газ: ${r.gasType} (${r.gasFlow} л/мин)")
                     if (r.wireFeedSpeed > 0) Text("Скорость проволоки: ${r.wireFeedSpeed} м/мин | Вылет: ${r.stickOut} мм")
                     if (r.depositionRate > 0) Text("Скорость наплавки: ${r.depositionRate} кг/ч")
                     Text("Реком. диам. проволоки: ${r.recommendedWireDia} мм")
                     Text("Присадка: ${r.filler} | Полярность: ${r.polarity}")
-                    Text("Риск: ${r.risk}/100", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
+                    Text("Условный индикатор: ${r.risk}/100 (не вероятность дефекта)", color = if (r.risk > 60) MaterialTheme.colorScheme.error else TextPrimary)
                     if (r.multiPass) Text("Рекомендуется многопроходная сварка")
                     Spacer(Modifier.height(8.dp))
                     Text("Инсайты:", fontWeight = FontWeight.Medium)
                     r.insights.forEach { Text("• $it", fontSize = 13.sp) }
                     Spacer(Modifier.height(4.dp))
-                    Text("Возможные дефекты:", fontWeight = FontWeight.Medium)
+                    Text("Факторы для проверки:", fontWeight = FontWeight.Medium)
                     r.predictedDefects.forEach { Text("• $it", fontSize = 13.sp, color = TextSecondary) }
                 }
             }
