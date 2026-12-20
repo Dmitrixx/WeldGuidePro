@@ -164,7 +164,9 @@ jobs:
               echo "Deleted superseded release ID ${RELEASE_ID}."
             done <<< "$OLD_RELEASE_IDS"
           fi
-          gh release view "$TAG" --json tagName,isLatest --jq '"Latest release: " + .tagName + " (" + (.isLatest|tostring) + ")"'
+          LATEST_TAG="$(gh release list --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          test "$LATEST_TAG" = "$TAG"
+          echo "Confirmed latest GitHub release: $LATEST_TAG"
 
       - name: Remove signing material
         if: always()
