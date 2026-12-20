@@ -54,6 +54,29 @@ jobs:
           test -s app/src/main/res/drawable/photo_kcp_front_full.jpg
           test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
 
+      - name: Inspect v6 project archive and compare app sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
+          print(f"V6_ARCHIVE_EXISTS={archive.is_file()} SIZE={archive.stat().st_size if archive.exists() else 0}")
+          with zipfile.ZipFile(archive) as z:
+              names = [n for n in z.namelist() if not n.endswith("/")]
+              print(f"V6_FILE_COUNT={len(names)}")
+              for n in names:
+                  if n.endswith(("build.gradle", "build.gradle.kts", "AndroidManifest.xml")) or "/src/main/java/" in n or "/src/main/res/" in n:
+                      print("V6_FILE " + n)
+              for n in names:
+                  if n.endswith(("app/build.gradle", "app/build.gradle.kts", "app/src/main/AndroidManifest.xml")):
+                      print(f"--- ARCHIVE FILE: {n} ---")
+                      try:
+                          print(z.read(n).decode("utf-8")[:12000])
+                      except UnicodeDecodeError:
+                          print("[binary]")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
