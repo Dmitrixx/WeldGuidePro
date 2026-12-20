@@ -67,6 +67,12 @@ def main() -> int:
         )
         procedure_source = replace_once(
             procedure_source,
+            r'"Знаю путь к [^"]* для TPA20"',
+            '"Для TPA20 записать полный текст сообщения и сверить процедуру KSS для этого поста"',
+            "generic TPA20 path checklist",
+        )
+        procedure_source = replace_once(
+            procedure_source,
             r'4\)\s*TPA20[^"]*CUSTOM\.DAT\.',
             '4) TPA20 — зафиксируйте полный текст сообщения и проверьте версию KSS, опции '
             'и конфигурацию поста по утверждённой документации; не меняйте параметры '
