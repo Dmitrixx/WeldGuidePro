@@ -49,6 +49,9 @@ jobs:
           test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
           echo "Restored missing app source/resources without overwriting tracked project files."
 
+      - name: Integrate v6 reference procedures and illustrations
+        run: python3 .github/scripts/prepare_v6_reference_content.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -85,12 +88,14 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Ensure simulator and training assets are excluded
+      - name: Ensure simulator and training modes are excluded
         shell: bash
         run: |
           set -euo pipefail
           test ! -e app/src/main/assets/simulator
           test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          ! grep -R -E 'SimulatorActivity|QuizScreen|TrainingScreen|ProgressScreen|CertificateScreen' app/src/main/java
+          ! grep -q 'SimulatorActivity' app/src/main/AndroidManifest.xml
 
       - name: Prepare release signing
         shell: bash
@@ -164,9 +169,9 @@ jobs:
           AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           CHECKSUM="app/build/outputs/release-sha256.txt"
           test -s "$APK" && test -s "$AAB" && test -s "$CHECKSUM"
-          TAG="v1.7.3"
-          TITLE="WeldGuidePro 1.7.3 — reference-only Android Release"
-          NOTES="WeldGuidePro 1.7.3 reference-only update. Robot simulator and training/progress modes removed. Signed Release APK and Android App Bundle; APK and AAB signatures verified and SHA-256 checksums generated."
+          TAG="v1.7.4"
+          TITLE="WeldGuidePro 1.7.4 — complete v6 reference update"
+          NOTES="WeldGuidePro 1.7.4 final reference-only update. Integrates all 50 procedures and photos/diagrams from the v6 source archive, retains the reference-first app shell, removes simulator/training modes, and includes the KUKA diagnostic and welding-calculator corrections. Signed Release APK and Android App Bundle; APK and AAB signatures verified and SHA-256 checksums generated."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" "$AAB" "$CHECKSUM" --clobber
           else
