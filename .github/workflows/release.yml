@@ -154,17 +154,18 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\\1/p' app/build.gradle.kts | head -n 1)"
+          : "${VERSION_NAME:?Could not read versionName from app/build.gradle.kts}"
           TAG="v${VERSION_NAME}"
           gh release edit "$TAG" --latest
-          OLD_RELEASE_IDS="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq ".[] | select(.tag_name != \"${TAG}\") | .id")"
-          if [ -n "$OLD_RELEASE_IDS" ]; then
-            while IFS= read -r RELEASE_ID; do
-              [ -n "$RELEASE_ID" ] || continue
-              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}"
-              echo "Deleted superseded release ID ${RELEASE_ID}."
-            done <<< "$OLD_RELEASE_IDS"
+          OLD_TAGS="$(gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq ".[] | select(.tagName != \"${TAG}\") | .tagName")"
+          if [ -n "$OLD_TAGS" ]; then
+            while IFS= read -r OLD_TAG; do
+              [ -n "$OLD_TAG" ] || continue
+              gh release delete "$OLD_TAG" -y
+              echo "Deleted superseded release $OLD_TAG."
+            done <<< "$OLD_TAGS"
           fi
-          LATEST_TAG="$(gh release list --limit 100 --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')"
+          LATEST_TAG="$(gh release view --json tagName --jq .tagName)"
           test "$LATEST_TAG" = "$TAG"
           echo "Confirmed latest GitHub release: $LATEST_TAG"
 
