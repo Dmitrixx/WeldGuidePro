@@ -10,6 +10,8 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - ".github/workflows/reference-pr-check.yml"
+      - ".github/scripts/**"
+      - "source-archives/**"
 
 concurrency:
   group: reference-pr-${{ github.event.pull_request.number || github.ref }}
@@ -19,37 +21,7 @@ permissions:
   contents: read
 
 jobs:
-  inspect-v6:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Inspect complete v6 procedure excerpts requiring correction
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import pathlib, re, zipfile
-          archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
-          with zipfile.ZipFile(archive) as z:
-              name = next(n for n in z.namelist() if n.endswith("/app/src/main/java/com/weldguide/pro/data/Procedures.kt"))
-              source = z.read(name).decode("utf-8")
-              for marker in ('id = "interbus-wago-diag"', 'id = "krc2-errors-kcp2"', 'id = "weld-src-out25"', 'id = "weld-sps-safety"', 'id = "arctech-setup-krc2"'):
-                  pos = source.find(marker)
-                  if pos < 0: continue
-                  end = source.find("    Procedure(", pos + len(marker))
-                  if end < 0: end = min(len(source),pos+9000)
-                  print(f"--- PROCEDURE {marker} ---")
-                  print(source[max(0,pos-30):min(end,pos+9000)])
-              for term in ("$RED_T1_OV_CP", "CUSTOM.DAT", "$PRO_ACT", "RD", "RD LED", "WAGO", "LED"):
-                  print(f"--- OCCURRENCES {term} ---")
-                  for m in list(re.finditer(re.escape(term), source, re.I))[:12]:
-                      print(source[max(0,m.start()-160):min(len(source),m.start()+220)].replace("\\n"," "))
-          PY
-
-
   release-only:
-    if: false
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
@@ -84,28 +56,8 @@ jobs:
           test -s app/src/main/res/drawable/photo_kcp_front_full.jpg
           test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
 
-      - name: Inspect v6 project archive and compare app sources
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import pathlib, zipfile
-          archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
-          print(f"V6_ARCHIVE_EXISTS={archive.is_file()} SIZE={archive.stat().st_size if archive.exists() else 0}")
-          with zipfile.ZipFile(archive) as z:
-              names = [n for n in z.namelist() if not n.endswith("/")]
-              print(f"V6_FILE_COUNT={len(names)}")
-              for n in names:
-                  if n.endswith(("build.gradle", "build.gradle.kts", "AndroidManifest.xml")) or "/src/main/java/" in n or "/src/main/res/" in n:
-                      print("V6_FILE " + n)
-              for n in names:
-                  if n.endswith(("app/build.gradle", "app/build.gradle.kts", "app/src/main/AndroidManifest.xml")):
-                      print(f"--- ARCHIVE FILE: {n} ---")
-                      try:
-                          print(z.read(n).decode("utf-8")[:12000])
-                      except UnicodeDecodeError:
-                          print("[binary]")
-          PY
+      - name: Integrate v6 reference procedures and illustrations
+        run: python3 .github/scripts/prepare_v6_reference_content.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -140,12 +92,14 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Ensure simulator and training assets are excluded
+      - name: Ensure simulator and training modes are excluded
         shell: bash
         run: |
           set -euo pipefail
           test ! -e app/src/main/assets/simulator
           test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          ! grep -R -E 'SimulatorActivity|QuizScreen|TrainingScreen|ProgressScreen|CertificateScreen' app/src/main/java
+          ! grep -q 'SimulatorActivity' app/src/main/AndroidManifest.xml
 
       - name: Create temporary validation signing key
         shell: bash
@@ -191,8 +145,9 @@ jobs:
           jarsigner -verify "$AAB"
           echo "Release APK and AAB built and verified with an ephemeral PR-only key."
 
-      - name: Upload Release APK artifact
+      - name: Upload Release APK artifact (best effort)
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: weldguide-pro-release-apk-validation
           path: app/build/outputs/apk/release/*.apk
