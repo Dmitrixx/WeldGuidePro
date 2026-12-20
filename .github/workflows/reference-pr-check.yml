@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "app/**"
+      - "WeldGuidePro_1.8.1_KUKA_PRO.zip"
       - "WeldGuidePro_v1.7.1_fixed.zip"
       - "build.gradle.kts"
       - "settings.gradle.kts"
@@ -18,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release-only:
@@ -29,35 +30,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
 
-      - name: Restore missing Android source and images from project archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          ARCHIVE="WeldGuidePro_v1.7.1_fixed.zip"
-          test -s "$ARCHIVE"
-          rm -rf /tmp/weldguide_pr_project
-          mkdir -p /tmp/weldguide_pr_project
-          unzip -q -o "$ARCHIVE" -d /tmp/weldguide_pr_project
-          SOURCE_ROOT="/tmp/weldguide_pr_project/WeldGuideNative/app/src/main"
-          test -d "$SOURCE_ROOT"
-          find "$SOURCE_ROOT" -type f -print0 | while IFS= read -r -d '' source_file; do
-            relative_path="${source_file#"$SOURCE_ROOT"/}"
-          case "$relative_path" in
-            assets/simulator/*|java/com/weldguide/pro/SimulatorActivity.kt) continue ;;
-          esac
-            destination="$GITHUB_WORKSPACE/app/src/main/$relative_path"
-            if [ ! -f "$destination" ]; then
-              mkdir -p "$(dirname "$destination")"
-              cp "$source_file" "$destination"
-            fi
-          done
-          test -s app/src/main/res/drawable/ref_comm69.jpg
-          test -s app/src/main/res/drawable/photo_kcp_front_full.jpg
-          test -s app/src/main/java/com/weldguide/pro/ui/components/ZoomableImage.kt
-
-      - name: Integrate v6 reference procedures and illustrations
-        run: python3 .github/scripts/prepare_v6_reference_content.py
+      - name: Import complete WeldGuidePro 1.8.1 source archive
+        run: python3 .github/scripts/import_weldguidepro_1_8_1.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -133,13 +111,15 @@ jobs:
             gradle assembleRelease --no-daemon --stacktrace
           fi
 
-      - name: Verify Release APK and temporary PR signature
+      - name: Verify Release APK, version and temporary PR signature
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK" && test -s "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK")"
+          grep -F "package: name='com.weldguide.pro' versionCode='12' versionName='1.8.1'" <<< "$BADGING"
           sha256sum "$APK"
           echo "APK validation passed with an ephemeral PR-only key; this artifact is not a distributable release."
 
@@ -151,6 +131,23 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit imported 1.8.1 app source to PR branch
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 1
+          fi
+          git commit -m "Integrate WeldGuidePro 1.8.1 full source"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_HEAD_REF}"
 
       - name: Remove temporary signing material
         if: always()
