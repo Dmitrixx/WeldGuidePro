@@ -1,5 +1,7 @@
 # WeldGuide Pro — Справочник KUKA KR C2 (KR2210) + SKS Q8p
 
+**Актуальная версия приложения: 1.8.1 (versionCode 12).**
+
 Офлайн-справочник наладчика и оператора сварочного робота **KUKA KR C2 (KR2210, KSS 5.5 / KCP2)** с шиной **INTERBUS (WAGO 750-334)** и источником **SKS / Leipold MULTIPROCESS-Q8p**.
 
 ## Принцип интерфейса
