@@ -20,7 +20,7 @@ ARCHIVE_ROOT = "WeldGuidePro-main/app/src/main/"
 
 
 def replace_once(source: str, pattern: str, replacement: str, label: str) -> str:
-    updated, count = re.subn(pattern, replacement, source, count=1, flags=re.MULTILINE)
+    updated, count = re.subn(pattern, lambda _match: replacement, source, count=1, flags=re.MULTILINE)
     if count != 1:
         raise RuntimeError(f"Expected one {label} replacement, found {count}")
     return updated
@@ -54,7 +54,7 @@ def main() -> int:
             procedure_source,
             r'LegendItem\("TPA20",\s*"RED_T1_OV_CP",\s*"[^"]*"\)',
             'LegendItem("TPA20", "Диагностика по документации", '
-            '"Не изменяйте \\\\$RED_T1_OV_CP или \\\\$CUSTOM.DAT как универсальное исправление. '
+            '"Не изменяйте \\$RED_T1_OV_CP или \\$CUSTOM.DAT как универсальное исправление. '
             'Запишите полный текст TPA20 и сверьте его с руководством KSS 5.5, '
             'версией опций и документацией именно этого поста.")',
             "TPA20 diagnostic legend",
@@ -98,7 +98,7 @@ def main() -> int:
         procedure_source = replace_once(
             procedure_source,
             r'text = "Переключитесь в группу «Эксперт»[^"]*"',
-            'text = "Не изменяйте \\\\$CUSTOM.DAT и \\\\$RED_T1_OV_CP как универсальное исправление. '
+            'text = "Не изменяйте \\$CUSTOM.DAT и \\$RED_T1_OV_CP как универсальное исправление. '
             'Сначала запишите полный текст сообщения TPA20, проверьте версию KSS, '
             'установленные технологические опции и журнал сообщений. Сверьте дальнейшие '
             'действия с руководством KSS 5.5 и документацией поставщика именно для этого '
@@ -120,8 +120,8 @@ def main() -> int:
             r'\(через ArcOff или SPS\.SUB:[^"]*?ENDIF\)\.',
             'проверьте реальную реакцию на STOP/HOLD/E-STOP по процедуре данного поста. '
             'Штатный ArcOff относится к технологическому пакету, а пользовательская '
-            'логика SPS.SUB на основе \\\\$PRO_ACT может снять только программный запрос '
-            'OUT 25. \\\\$PRO_ACT не является safety-rated сигналом, не гарантирует '
+            'логика SPS.SUB на основе \\$PRO_ACT может снять только программный запрос '
+            'OUT 25. \\$PRO_ACT не является safety-rated сигналом, не гарантирует '
             'отключение дуги и не заменяет ArcOff, E-STOP или защитные цепи.',
             "OUT 25 and process-status warning",
         )
@@ -142,16 +142,6 @@ def main() -> int:
             'ArcOff, E-STOP или защитным цепям.")',
             "SPS.SUB wording",
         )
-        procedure_source = replace_once(
-            procedure_source,
-            r'LegendItem\("Код",\s*"Пример из проекта",\s*"IF NOT \\\\$PRO_ACT THEN\s+'
-            r'\\\\\$OUT\[25\] = FALSE\s+ENDIF"\)',
-            'LegendItem("Код", "Пример из проекта", "IF NOT \\\\$PRO_ACT THEN '
-            '\\\\$OUT[25] = FALSE ENDIF; \\\\$PRO_ACT — только статус процесса, '
-            'не safety-rated сигнал и не замена ArcOff/E-STOP.")',
-            "PRO_ACT example disclaimer",
-        )
-
         # Preserve the original per-cell WAGO observations without presenting them
         # as universal LED color rules.
         procedure_source = replace_once(
@@ -186,9 +176,9 @@ def main() -> int:
 
         # Guard against accidental regressions in the imported procedure catalogue.
         for forbidden in (
-            "знаю путь к \\\\$custom.dat для tpa20",
+            "знаю путь к \\$custom.dat для tpa20",
             "норма для последнего узла кольца",
-            "при tpa20 проверить \\\\$red_t1_ov_cp",
+            "при tpa20 проверить \\$red_t1_ov_cp",
         ):
             if forbidden in procedure_source.lower():
                 raise RuntimeError(f"Legacy unsafe wording remains in v6 content: {forbidden}")
