@@ -24,7 +24,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Audit safety and diagnostic wording in v6 procedures
+      - name: Inspect complete v6 procedure excerpts requiring correction
         shell: bash
         run: |
           set -euo pipefail
@@ -34,15 +34,17 @@ jobs:
           with zipfile.ZipFile(archive) as z:
               name = next(n for n in z.namelist() if n.endswith("/app/src/main/java/com/weldguide/pro/data/Procedures.kt"))
               source = z.read(name).decode("utf-8")
-              pairs = re.findall(r'Procedure\(\s*id\s*=\s*"([^"]+)".*?title\s*=\s*"([^"]+)"', source, re.S)
-              print(f"V6_PROCEDURE_COUNT={len(pairs)}")
-              for pid,title in pairs:
-                  print(f"V6_PROCEDURE {pid} | {title}")
-              for term in ("$RED_T1_OV_CP", "CUSTOM.DAT", "$PRO_ACT", "WAGO 750-334", "RD LED", "красн", "зелён", "TPA20", "ArcOff"):
-                  positions = [m.start() for m in re.finditer(re.escape(term), source, re.I)]
-                  print(f"TERM {term!r} COUNT={len(positions)}")
-                  for pos in positions[:5]:
-                      print("CONTEXT " + source[max(0,pos-180):min(len(source),pos+260)].replace("\\n"," "))
+              for marker in ('id = "interbus-wago-diag"', 'id = "krc2-errors-kcp2"', 'id = "weld-src-out25"', 'id = "weld-sps-safety"', 'id = "arctech-setup-krc2"'):
+                  pos = source.find(marker)
+                  if pos < 0: continue
+                  end = source.find("    Procedure(", pos + len(marker))
+                  if end < 0: end = min(len(source),pos+9000)
+                  print(f"--- PROCEDURE {marker} ---")
+                  print(source[max(0,pos-30):min(end,pos+9000)])
+              for term in ("$RED_T1_OV_CP", "CUSTOM.DAT", "$PRO_ACT", "RD", "RD LED", "WAGO", "LED"):
+                  print(f"--- OCCURRENCES {term} ---")
+                  for m in list(re.finditer(re.escape(term), source, re.I))[:12]:
+                      print(source[max(0,m.start()-160):min(len(source),m.start()+220)].replace("\\n"," "))
           PY
 
 
