@@ -29,13 +29,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, pathlib, re, zipfile
+          import pathlib, re, zipfile
           archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
           with zipfile.ZipFile(archive) as z:
               names = [n for n in z.namelist() if not n.endswith("/")]
               src = [n for n in names if "/app/src/main/" in n or n.startswith("app/src/main/")]
               print(f"V6_TOTAL_FILES={len(names)} V6_APP_MAIN_FILES={len(src)}")
-              print("V6_MISSING_LAUNCHER_ICONS=" + str(not any("/mipmap-" in n and "ic_launcher" in n for n in src)))
+              print("V6_HAS_LAUNCHER_ICONS=" + str(any("/mipmap-" in n and "ic_launcher" in n for n in src)))
               for n in src:
                   if "/assets/simulator/" in n or n.endswith("/SimulatorActivity.kt"):
                       print("EXCLUDED_SIMULATOR " + n)
@@ -47,8 +47,8 @@ jobs:
                   if relative.endswith((".kt",".xml")) or state != "MATCH":
                       print(f"COMPARE {state} {relative} v6_bytes={len(data)}")
                   if relative.endswith("/Procedures.kt"):
-                      text = data.decode("utf-8")
-                      pairs = re.findall(r'Procedure\\(\\s*id\\s*=\\s*"([^"]+)".*?title\\s*=\\s*"([^"]+)"', text, re.S)
+                      source = data.decode("utf-8")
+                      pairs = re.findall(r'Procedure\(\s*id\s*=\s*"([^"]+)".*?title\s*=\s*"([^"]+)"', source, re.S)
                       print(f"V6_PROCEDURE_COUNT={len(pairs)}")
                       for pid,title in pairs:
                           print(f"V6_PROCEDURE {pid} | {title}")
