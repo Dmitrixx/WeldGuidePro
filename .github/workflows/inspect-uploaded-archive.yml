@@ -38,6 +38,18 @@ jobs:
                 ;;
             esac
           done < <(unzip -Z1 "$ARCHIVE")
+          echo "BUILD FILE CONTENTS:"
+          for path in "WeldGuidePro-1.8.1/build.gradle.kts" "WeldGuidePro-1.8.1/settings.gradle.kts" "WeldGuidePro-1.8.1/gradle.properties" "WeldGuidePro-1.8.1/app/build.gradle.kts"; do
+            echo "===== $path ====="
+            unzip -p "$ARCHIVE" "$path"
+          done
+          echo "PROCEDURE INDEX:"
+          unzip -p "$ARCHIVE" "WeldGuidePro-1.8.1/app/src/main/java/com/weldguide/pro/data/Procedures.kt" | grep -E '^[[:space:]]*id = ' || true
+          echo "SAFETY MARKERS:"
+          for source in "WeldGuidePro-1.8.1/app/src/main/java/com/weldguide/pro/data/SmartGuide.kt" "WeldGuidePro-1.8.1/app/src/main/java/com/weldguide/pro/data/Procedures.kt" "WeldGuidePro-1.8.1/app/src/main/java/com/weldguide/pro/ui/screens/ProcedureScreen.kt"; do
+            echo "===== $source ====="
+            unzip -p "$ARCHIVE" "$source" | grep -ni -E 'TPA20|CUSTOM\\.DAT|PRO_ACT|ArcOff|safety|RD LED|WAGO|квиз|сертификат|обучен|progress|checklist' | head -100 || true
+          done
           echo "ZIP TEST:"
           unzip -tq "$ARCHIVE" | tail -2
           echo "TRACKED APP FILE COUNT: $(git ls-files app | wc -l)"
