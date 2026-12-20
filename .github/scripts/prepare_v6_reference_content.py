@@ -216,6 +216,8 @@ def main() -> int:
             if forbidden in procedure_source.lower():
                 raise RuntimeError(f"Legacy unsafe wording remains in v6 content: {forbidden}")
 
+        procedure_source = normalize_v6_procedure_schema(procedure_source)
+
         destination = APP_MAIN / PROCEDURES_REL
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(procedure_source, encoding="utf-8")
