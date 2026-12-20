@@ -70,6 +70,7 @@ def update_workflows() -> None:
     pr_path = ROOT / ".github/workflows/reference-pr-check.yml"
     pr = pr_path.read_text(encoding="utf-8")
     old_paths = """      - "app/**"
+      - "WeldGuidePro_1.8.1_KUKA_PRO.zip"
       - "WeldGuidePro_v1.7.1_fixed.zip"
       - "build.gradle.kts"
       - "settings.gradle.kts"
