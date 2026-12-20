@@ -28,8 +28,7 @@ jobs:
           echo "ALL ARCHIVE ENTRIES:"
           unzip -Z1 "$ARCHIVE"
           echo "GRADLE FILES:"
-          unzip -Z1 "$ARCHIVE" | grep -E '(^|/)(settings\\.gradle(\\.kts)?|build\\.gradle(\\.kts)?|gradle\\.properties|libs\\.versions\\.toml|gradlew|gradlew\\.bat)
- || true
+          unzip -Z1 "$ARCHIVE" | grep -E 'gradle|gradlew|libs.versions.toml' || true
           echo "VERSION AND APP CONFIG:"
           while IFS= read -r path; do
             case "$path" in
