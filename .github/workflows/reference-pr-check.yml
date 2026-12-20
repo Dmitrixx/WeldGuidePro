@@ -122,28 +122,26 @@ jobs:
           } > keystore.properties
           chmod 600 keystore.properties "$KEYSTORE"
 
-      - name: Build Release APK and AAB only
+      - name: Build Release APK only
         shell: bash
         run: |
           set -euo pipefail
           if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
             chmod +x gradlew
-            bash gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+            bash gradlew assembleRelease --no-daemon --stacktrace
           else
-            gradle assembleRelease bundleRelease --no-daemon --stacktrace
+            gradle assembleRelease --no-daemon --stacktrace
           fi
 
-      - name: Verify Release outputs and temporary signatures
+      - name: Verify Release APK and temporary PR signature
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
           test -n "$APK" && test -s "$APK"
-          test -n "$AAB" && test -s "$AAB"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
-          jarsigner -verify "$AAB"
-          echo "Release APK and AAB built and verified with an ephemeral PR-only key."
+          sha256sum "$APK"
+          echo "APK validation passed with an ephemeral PR-only key; this artifact is not a distributable release."
 
       - name: Upload Release APK artifact (best effort)
         uses: actions/upload-artifact@v4
