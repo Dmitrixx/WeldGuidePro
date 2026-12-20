@@ -1,0 +1,41 @@
+name: Inspect uploaded 1.8.1 source archive
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/inspect-uploaded-archive.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect archive layout without extracting project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="WeldGuidePro_1.8.1_KUKA_PRO.zip"
+          test -s "$ARCHIVE"
+          echo "ARCHIVE: $ARCHIVE"
+          stat -c 'SIZE_BYTES: %s' "$ARCHIVE"
+          echo "TOP LEVEL:"
+          unzip -Z1 "$ARCHIVE" | awk -F/ 'NF { print $1 }' | sort -u | head -80
+          echo "PROJECT FILE CANDIDATES:"
+          unzip -Z1 "$ARCHIVE" | grep -E '(^|/)(settings\\.gradle(\\.kts)?|build\\.gradle(\\.kts)?|gradle\\.properties|AndroidManifest\\.xml)$|(^|/)app/src/main/' | head -180 || true
+          echo "GRADLE ROOTS:"
+          while IFS= read -r path; do
+            case "$path" in
+              */app/build.gradle.kts|app/build.gradle.kts|*/app/build.gradle|app/build.gradle|*/settings.gradle.kts|settings.gradle.kts|*/settings.gradle|settings.gradle)
+                echo "FILE: $path"
+                unzip -p "$ARCHIVE" "$path" | grep -E 'versionCode|versionName|namespace|applicationId|compileSdk|minSdk|targetSdk' | head -30 || true
+                ;;
+            esac
+          done < <(unzip -Z1 "$ARCHIVE")
+          echo "TOTAL_ENTRIES: $(unzip -Z1 "$ARCHIVE" | wc -l)"
