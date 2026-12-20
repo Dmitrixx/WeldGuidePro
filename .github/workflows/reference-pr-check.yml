@@ -19,7 +19,39 @@ permissions:
   contents: read
 
 jobs:
+  inspect-v6:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: List v6 archive content and key project metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, zipfile
+          archive = pathlib.Path("source-archives/WeldGuidePro_KUKA_KRC2_Q8p_v6.zip")
+          print(f"ARCHIVE={archive} EXISTS={archive.is_file()} SIZE={archive.stat().st_size if archive.exists() else 0}")
+          with zipfile.ZipFile(archive) as z:
+              names = [n for n in z.namelist() if not n.endswith("/")]
+              print(f"TOTAL_FILES={len(names)}")
+              prefixes = sorted({n.split("/")[0] for n in names if "/" in n})
+              print("ROOTS=" + ", ".join(prefixes))
+              src = [n for n in names if "/app/src/main/" in n or n.startswith("app/src/main/")]
+              print(f"APP_MAIN_FILES={len(src)}")
+              for n in src:
+                  print("APP_FILE " + n)
+              for n in names:
+                  low=n.lower()
+                  if low.endswith(("app/build.gradle.kts","app/build.gradle","app/src/main/androidmanifest.xml","build.gradle.kts","settings.gradle.kts")):
+                      print(f"--- META {n} ---")
+                      try: print(z.read(n).decode("utf-8")[:12000])
+                      except UnicodeDecodeError: print("[binary]")
+              print("ARCHIVE_SOURCES=" + ", ".join(n for n in names if n.lower().endswith((".zip",".7z",".rar"))))
+          PY
+
   release-only:
+    if: false
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
