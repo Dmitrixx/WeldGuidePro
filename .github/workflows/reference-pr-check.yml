@@ -111,7 +111,7 @@ jobs:
           test -n "$APK" && test -s "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
           BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK")"
-          grep -F "package: name='com.weldguide.pro' versionCode='12' versionName='1.8.1'" <<< "$BADGING"
+          grep -F "package: name='com.weldguide.pro' versionCode='13' versionName='1.8.2'" <<< "$BADGING"
           sha256sum "$APK"
           echo "APK validation passed with an ephemeral PR-only key; this artifact is not a distributable release."
 
