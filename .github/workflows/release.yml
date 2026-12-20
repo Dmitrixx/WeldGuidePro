@@ -153,7 +153,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_NAME="$(awk -F'"' '/versionName[[:space:]]*=/ {print $2; exit}' app/build.gradle.kts)"
           : "${VERSION_NAME:?Could not read versionName from app/build.gradle.kts}"
           TAG="v${VERSION_NAME}"
           gh release edit "$TAG" --latest
