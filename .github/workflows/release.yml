@@ -58,14 +58,18 @@ jobs:
         with:
           gradle-version: "8.2"
 
-      - name: Ensure simulator and training modes are excluded
+      - name: Validate offline KCP2 simulator and no progress tracking
         shell: bash
         run: |
           set -euo pipefail
-          test ! -e app/src/main/assets/simulator
-          test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
-          ! grep -R -E 'SimulatorActivity|QuizScreen|TrainingScreen|ProgressScreen|CertificateScreen' app/src/main/java
-          ! grep -q 'SimulatorActivity' app/src/main/AndroidManifest.xml
+          test -s simulator/index.html
+          test -s simulator/style.css
+          test -s simulator/app.js
+          test -s app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          grep -q 'android:name=".SimulatorActivity"' app/src/main/AndroidManifest.xml
+          ! grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
+          node --check simulator/app.js
+          python3 scripts/validate_simulator.py
 
       - name: Prepare release signing
         shell: bash
