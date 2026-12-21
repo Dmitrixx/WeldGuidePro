@@ -55,6 +55,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Keep the preview installable beside the stable WeldGuide Pro release.
+            applicationIdSuffix = ".kcp2"
+            versionNameSuffix = "-simulator"
         }
     }
     compileOptions {

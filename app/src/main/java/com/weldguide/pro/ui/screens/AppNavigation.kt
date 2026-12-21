@@ -1,5 +1,6 @@
 package com.weldguide.pro.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -19,6 +21,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.weldguide.pro.SimulatorActivity
 import com.weldguide.pro.ui.theme.Border
 import com.weldguide.pro.viewmodel.SettingsViewModel
 
@@ -26,6 +29,10 @@ import com.weldguide.pro.viewmodel.SettingsViewModel
 fun AppNavigation(settingsVm: SettingsViewModel) {
     val settings by settingsVm.settings.collectAsStateWithLifecycle()
     val config = LocalConfiguration.current
+    val context = LocalContext.current
+    val launchSimulator = {
+        context.startActivity(Intent(context, SimulatorActivity::class.java))
+    }
     val isTablet = config.screenWidthDp >= 600
 
     if (!settings.disclaimerAccepted) {
@@ -34,16 +41,17 @@ fun AppNavigation(settingsVm: SettingsViewModel) {
     }
 
     if (isTablet) {
-        TabletLayout(settingsVm, settings)
+        TabletLayout(settingsVm, settings, onSimulatorClick = launchSimulator)
     } else {
-        PhoneLayout(settingsVm, settings)
+        PhoneLayout(settingsVm, settings, onSimulatorClick = launchSimulator)
     }
 }
 
 @Composable
 private fun PhoneLayout(
     settingsVm: SettingsViewModel,
-    settings: com.weldguide.pro.data.AppSettings
+    settings: com.weldguide.pro.data.AppSettings,
+    onSimulatorClick: () -> Unit
 ) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = "home") {
@@ -53,6 +61,7 @@ private fun PhoneLayout(
                 onProcedureClick = { id -> navController.navigate("procedure/$id") },
                 onSettingsClick = { navController.navigate("settings") },
                 onCalculatorClick = { navController.navigate("calculator") },
+                onSimulatorClick = onSimulatorClick,
             )
         }
         composable(
@@ -83,7 +92,8 @@ private fun PhoneLayout(
 @Composable
 private fun TabletLayout(
     settingsVm: SettingsViewModel,
-    settings: com.weldguide.pro.data.AppSettings
+    settings: com.weldguide.pro.data.AppSettings,
+    onSimulatorClick: () -> Unit
 ) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -109,6 +119,7 @@ private fun TabletLayout(
                 onProcedureClick = { id -> selectedId = id },
                 onSettingsClick = { showSettings = true },
                 onCalculatorClick = { showCalculator = true },
+                onSimulatorClick = onSimulatorClick,
             )
         }
         VerticalDivider(color = Border, thickness = 1.dp)
