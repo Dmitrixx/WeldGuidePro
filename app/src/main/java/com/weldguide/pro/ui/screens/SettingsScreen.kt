@@ -1,6 +1,7 @@
 package com.weldguide.pro.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -9,11 +10,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.weldguide.pro.BuildConfig
 import com.weldguide.pro.R
 import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.ui.theme.*
@@ -26,10 +28,7 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val minTouch = if (settings.gloveMode) 56.dp else 48.dp
-    val context = LocalContext.current
-    val versionName = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.7.3"
-    } catch (_: Exception) { "1.7.3" }
+    val versionName = BuildConfig.VERSION_NAME
 
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(color = BgPanel, shadowElevation = 2.dp) {
@@ -87,7 +86,14 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 @Composable
 private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, minTouch: androidx.compose.ui.unit.Dp, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = minTouch).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth()
+            .heightIn(min = minTouch)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -96,7 +102,7 @@ private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, mi
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = TextPrimary,
                 checkedTrackColor = KukaOrange,
