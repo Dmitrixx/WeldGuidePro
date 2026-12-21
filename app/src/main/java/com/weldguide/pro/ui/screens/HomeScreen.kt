@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.data.allProcedures
+import com.weldguide.pro.data.matchesSearchQuery
 import com.weldguide.pro.ui.theme.*
 
 private val categoryLabels = mapOf(
@@ -50,22 +51,7 @@ fun HomeScreen(
 
     val filtered = allProcedures.filter { proc ->
         val matchesCategory = selectedCategory == "all" || proc.category == selectedCategory
-        val matchesSearch = search.isBlank() ||
-            proc.title.contains(search, ignoreCase = true) ||
-            proc.subtitle.contains(search, ignoreCase = true) ||
-            proc.steps.any { step ->
-                step.title.contains(search, ignoreCase = true) ||
-                    step.text.contains(search, ignoreCase = true) ||
-                    step.caption?.contains(search, ignoreCase = true) == true ||
-                    step.msgText?.contains(search, ignoreCase = true) == true ||
-                    step.checks.any { it.contains(search, ignoreCase = true) } ||
-                    step.legend.any {
-                        it.num.contains(search, ignoreCase = true) ||
-                            it.title.contains(search, ignoreCase = true) ||
-                            it.desc.contains(search, ignoreCase = true)
-                    }
-            }
-        matchesCategory && matchesSearch
+        matchesCategory && proc.matchesSearchQuery(search)
     }
 
     val grouped = filtered.groupBy { it.category }

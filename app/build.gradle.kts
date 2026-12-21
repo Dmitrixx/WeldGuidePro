@@ -55,7 +55,7 @@ android {
         }
         debug {
             isMinifyEnabled = false
-            // Keep the preview installable beside the stable WeldGuide Pro release.
+            // Install the simulator preview beside the stable application.
             applicationIdSuffix = ".kcp2"
             versionNameSuffix = "-simulator"
         }
@@ -119,4 +119,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

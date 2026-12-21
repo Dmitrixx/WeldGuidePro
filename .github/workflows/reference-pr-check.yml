@@ -129,7 +129,7 @@ jobs:
           grep -F "package: name='com.weldguide.pro' versionCode='13' versionName='1.8.2'" <<< "$RELEASE_BADGING"
           grep -F "package: name='com.weldguide.pro.kcp2' versionCode='13' versionName='1.8.2-simulator'" <<< "$DEBUG_BADGING"
           sha256sum "$RELEASE_APK" "$DEBUG_APK"
-          echo "Both APK variants passed signature and package/version checks. The debug build installs beside the stable app."
+          echo "Both APK variants passed signatures and package/version checks. The debug build installs beside the stable app."
 
       - name: Upload Release APK artifact (best effort)
         uses: actions/upload-artifact@v4
