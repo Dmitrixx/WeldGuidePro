@@ -89,10 +89,10 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 30 \
             -dname "CN=WeldGuidePro PR Validation, O=Temporary"
           {
-            printf 'storeFile=%s\\n' "$KEYSTORE"
-            printf 'storePassword=temporary-validation-only\\n'
-            printf 'keyAlias=pr-validation\\n'
-            printf 'keyPassword=temporary-validation-only\\n'
+            printf 'storeFile=%s\n' "$KEYSTORE"
+            printf 'storePassword=temporary-validation-only\n'
+            printf 'keyAlias=pr-validation\n'
+            printf 'keyPassword=temporary-validation-only\n'
           } > keystore.properties
           chmod 600 keystore.properties "$KEYSTORE"
 
