@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.gradle.api.tasks.Sync
 
 plugins {
     id("com.android.application")
@@ -22,9 +23,23 @@ val releaseSigningConfigured = releaseStoreFile?.isFile == true &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
+val generatedSimulatorAssets = layout.buildDirectory.dir("generated/simulator-assets")
+val syncSimulatorAssets by tasks.registering(Sync::class) {
+    from(rootProject.file("simulator")) {
+        include("index.html", "app.js", "style.css")
+    }
+    into(generatedSimulatorAssets.map { it.dir("simulator") })
+}
+
 android {
     namespace = "com.weldguide.pro"
     compileSdk = 34
+
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(generatedSimulatorAssets)
+        }
+    }
 
     defaultConfig {
         applicationId = "com.weldguide.pro"
@@ -78,6 +93,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncSimulatorAssets)
 }
 
 // Never silently produce an unsigned artifact when a release task is requested.

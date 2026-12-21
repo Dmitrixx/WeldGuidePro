@@ -128,6 +128,11 @@ jobs:
           DEBUG_BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$DEBUG_APK")"
           grep -F "package: name='com.weldguide.pro' versionCode='13' versionName='1.8.2'" <<< "$RELEASE_BADGING"
           grep -F "package: name='com.weldguide.pro.kcp2' versionCode='13' versionName='1.8.2-simulator'" <<< "$DEBUG_BADGING"
+          for APK in "$DEBUG_APK" "$RELEASE_APK"; do
+            for ASSET in index.html app.js style.css; do
+              unzip -l "$APK" | grep -F "assets/simulator/$ASSET" >/dev/null
+            done
+          done
           sha256sum "$RELEASE_APK" "$DEBUG_APK"
           echo "Both APK variants passed signatures and package/version checks. The debug build installs beside the stable app."
 

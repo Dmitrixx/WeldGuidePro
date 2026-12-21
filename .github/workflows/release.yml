@@ -116,6 +116,9 @@ jobs:
           APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK" && test -s "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK"
+          for ASSET in index.html app.js style.css; do
+            unzip -l "$APK" | grep -F "assets/simulator/$ASSET" >/dev/null
+          done
           sha256sum "$APK" | tee app/build/outputs/release-sha256.txt
 
       - name: Upload signed Release APK to Actions

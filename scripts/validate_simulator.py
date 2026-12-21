@@ -73,6 +73,10 @@ if 'applicationIdSuffix = ".kcp2"' not in BUILD:
     fail("debug APK must use the side-by-side package suffix")
 if 'versionNameSuffix = "-simulator"' not in BUILD:
     fail("debug APK must have a simulator version suffix")
+if "syncSimulatorAssets" not in BUILD or "assets.srcDir(generatedSimulatorAssets)" not in BUILD:
+    fail("Gradle must bundle the root simulator folder into APK assets")
+if 'from(rootProject.file("simulator"))' not in BUILD:
+    fail("Gradle asset source must be the canonical root simulator folder")
 
 for template in ("default", "pulse", "sequence", "ptp", "positioning", "cell-cycle"):
     if not re.search(rf'["\']?{re.escape(template)}["\']?\s*:', JS):

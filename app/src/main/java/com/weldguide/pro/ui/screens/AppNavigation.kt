@@ -33,7 +33,7 @@ fun AppNavigation(settingsVm: SettingsViewModel) {
     val launchSimulator = {
         context.startActivity(Intent(context, SimulatorActivity::class.java))
     }
-    val isTablet = config.screenWidthDp >= 600
+    val isTablet = config.smallestScreenWidthDp >= 600
 
     if (!settings.disclaimerAccepted) {
         DisclaimerScreen(onAccept = { settingsVm.acceptDisclaimer() })
