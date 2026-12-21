@@ -62,6 +62,10 @@ jobs:
         with:
           gradle-version: "8.2"
 
+      - name: Run offline reference search unit tests
+        shell: bash
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
       - name: Ensure simulator and training modes are excluded
         shell: bash
         run: |
@@ -85,10 +89,10 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 30 \
             -dname "CN=WeldGuidePro PR Validation, O=Temporary"
           {
-            printf 'storeFile=%s\n' "$KEYSTORE"
-            printf 'storePassword=temporary-validation-only\n'
-            printf 'keyAlias=pr-validation\n'
-            printf 'keyPassword=temporary-validation-only\n'
+            printf 'storeFile=%s\\n' "$KEYSTORE"
+            printf 'storePassword=temporary-validation-only\\n'
+            printf 'keyAlias=pr-validation\\n'
+            printf 'keyPassword=temporary-validation-only\\n'
           } > keystore.properties
           chmod 600 keystore.properties "$KEYSTORE"
 
