@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "app/**"
+      - "simulator/**"
+      - "scripts/**"
+      - "README.md"
       - "WeldGuidePro_1.8.1_KUKA_PRO.zip"
       - "build.gradle.kts"
       - "settings.gradle.kts"
@@ -66,14 +69,18 @@ jobs:
         shell: bash
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Ensure simulator and training modes are excluded
+      - name: Validate offline KCP2 simulator and no progress tracking
         shell: bash
         run: |
           set -euo pipefail
-          test ! -e app/src/main/assets/simulator
-          test ! -e app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
-          ! grep -R -E 'SimulatorActivity|QuizScreen|TrainingScreen|ProgressScreen|CertificateScreen' app/src/main/java
-          ! grep -q 'SimulatorActivity' app/src/main/AndroidManifest.xml
+          test -s simulator/index.html
+          test -s simulator/style.css
+          test -s simulator/app.js
+          test -s app/src/main/java/com/weldguide/pro/SimulatorActivity.kt
+          grep -q 'android:name=".SimulatorActivity"' app/src/main/AndroidManifest.xml
+          ! grep -q 'android.permission.INTERNET' app/src/main/AndroidManifest.xml
+          node --check simulator/app.js
+          python3 scripts/validate_simulator.py
 
       - name: Create temporary validation signing key
         shell: bash
@@ -96,35 +103,47 @@ jobs:
           } > keystore.properties
           chmod 600 keystore.properties "$KEYSTORE"
 
-      - name: Build Release APK only
+      - name: Build debug and Release APK variants
         shell: bash
         run: |
           set -euo pipefail
           if [ -f gradlew ] && [ "$(wc -c < gradlew)" -gt 1000 ]; then
             chmod +x gradlew
-            bash gradlew assembleRelease --no-daemon --stacktrace
+            bash gradlew :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
           else
-            gradle assembleRelease --no-daemon --stacktrace
+            gradle :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
           fi
 
       - name: Verify Release APK, version and temporary PR signature
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
-          test -n "$APK" && test -s "$APK"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
-          BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK")"
-          grep -F "package: name='com.weldguide.pro' versionCode='13' versionName='1.8.2'" <<< "$BADGING"
-          sha256sum "$APK"
-          echo "APK validation passed with an ephemeral PR-only key; this artifact is not a distributable release."
+          RELEASE_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          DEBUG_APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$RELEASE_APK" && test -s "$RELEASE_APK"
+          test -n "$DEBUG_APK" && test -s "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$RELEASE_APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$DEBUG_APK"
+          RELEASE_BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$RELEASE_APK")"
+          DEBUG_BADGING="$("$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$DEBUG_APK")"
+          grep -F "package: name='com.weldguide.pro' versionCode='13' versionName='1.8.2'" <<< "$RELEASE_BADGING"
+          grep -F "package: name='com.weldguide.pro.kcp2' versionCode='13' versionName='1.8.2-simulator'" <<< "$DEBUG_BADGING"
+          for APK in "$DEBUG_APK" "$RELEASE_APK"; do
+            for ASSET in index.html app.js style.css; do
+              unzip -l "$APK" | grep -F "assets/simulator/$ASSET" >/dev/null
+            done
+          done
+          sha256sum "$RELEASE_APK" "$DEBUG_APK"
+          echo "Both APK variants passed signatures and package/version checks. The debug build installs beside the stable app."
 
       - name: Upload Release APK artifact (best effort)
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: weldguide-pro-release-apk-validation
-          path: app/build/outputs/apk/release/*.apk
+          name: weldguide-pro-v2-simulator-apk-validation
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
 

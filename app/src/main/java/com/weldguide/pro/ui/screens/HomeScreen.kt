@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.sp
 import com.weldguide.pro.data.AppSettings
 import com.weldguide.pro.data.SmartGuide
 import com.weldguide.pro.data.allProcedures
-import com.weldguide.pro.data.matchesSearchQuery
 import com.weldguide.pro.ui.theme.*
 
 private val categoryLabels = mapOf(
@@ -41,7 +40,8 @@ fun HomeScreen(
     settings: AppSettings,
     onProcedureClick: (String) -> Unit,
     onSettingsClick: () -> Unit,
-    onCalculatorClick: () -> Unit
+    onCalculatorClick: () -> Unit,
+    onSimulatorClick: () -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("all") }
@@ -50,7 +50,22 @@ fun HomeScreen(
 
     val filtered = allProcedures.filter { proc ->
         val matchesCategory = selectedCategory == "all" || proc.category == selectedCategory
-        matchesCategory && proc.matchesSearchQuery(search)
+        val matchesSearch = search.isBlank() ||
+            proc.title.contains(search, ignoreCase = true) ||
+            proc.subtitle.contains(search, ignoreCase = true) ||
+            proc.steps.any { step ->
+                step.title.contains(search, ignoreCase = true) ||
+                    step.text.contains(search, ignoreCase = true) ||
+                    step.caption?.contains(search, ignoreCase = true) == true ||
+                    step.msgText?.contains(search, ignoreCase = true) == true ||
+                    step.checks.any { it.contains(search, ignoreCase = true) } ||
+                    step.legend.any {
+                        it.num.contains(search, ignoreCase = true) ||
+                            it.title.contains(search, ignoreCase = true) ||
+                            it.desc.contains(search, ignoreCase = true)
+                    }
+            }
+        matchesCategory && matchesSearch
     }
 
     val grouped = filtered.groupBy { it.category }
@@ -68,6 +83,9 @@ fun HomeScreen(
                 Text("Справочник KUKA KR C2 • SKS Q8p", color = KukaOrange, fontSize = (11 * textScale).sp, fontWeight = FontWeight.Medium)
             }
             Row {
+                IconButton(onClick = onSimulatorClick, modifier = Modifier.size(minTouch)) {
+                    Text("3D", color = KukaOrange, fontWeight = FontWeight.ExtraBold)
+                }
                 IconButton(onClick = onCalculatorClick, modifier = Modifier.size(minTouch)) {
                     Icon(Icons.Rounded.Calculate, "Калькулятор и диагностика", tint = KukaOrange)
                 }
